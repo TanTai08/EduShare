@@ -5,7 +5,7 @@ import { formatAppointment } from '../../../packages/contracts/appointment.js';
 import { connectDatabase } from './config/database.js';
 import { startupError } from './config/startup-error.js';
 import { communityDemoId as id, communityDemoNumber as label, communityDemoRegions as regions, samplePdf } from './demo-fixtures.js';
-import { demoCoverFor } from './demo-covers.js';
+import { communityPointsListings, demoCoverFor } from './demo-covers.js';
 import { models } from './models.js';
 import { listMajors } from './modules/academic/catalog.js';
 
@@ -98,12 +98,14 @@ async function seed(password: string) {
       { condition: 'Bản in mẫu, còn sạch, không ghi chú' };
     return {
       _id: id('document', item.index), title: category + ' ' + item.subject,
-      owner: item.user, subject: item.subject, category, type, price: priceOf(item.pattern), ...file, ...demoCoverFor({ type, subject: item.subject }),
+      owner: item.user, subject: item.subject, category, type, price: priceOf(item.pattern), ...file,
+      ...demoCoverFor({ type, subject: item.subject, category }),
       description: type === 'digital' ? 'Đề cương PDF minh họa để đọc thử và làm quen với Study Copilot.' :
         'Bài mẫu giao nhận tại ' + item.region.name + '. Dùng để thử quy trình đặt hẹn và xác nhận QR.',
       status: 'approved', approvedAt: item.createdAt, submittedAt: item.createdAt, createdAt: item.createdAt, updatedAt: item.updatedAt,
     };
   });
+  const pointsListings = communityPointsListings(new Set(learners.map(item => item.user)));
   const reviews = deals.flatMap((deal, index) => [
     { _id: id('review-buyer', index), from: deal.buyer, to: deal.seller, rating: [5, 4, 5, 3, 4][index % 5],
       text: '[Mẫu] Tài liệu đúng mô tả và nhận được tại điểm hẹn.' },
@@ -149,7 +151,7 @@ async function seed(password: string) {
 
   await mongoose.connection.transaction(async session => {
     if (newUsers.length) await models.users.bulkWrite(upserts(newUsers), { session });
-    await models.docs.bulkWrite(upserts(documents), { session });
+    await models.docs.bulkWrite([...upserts(documents), ...upserts(pointsListings)], { session });
     await models.deals.bulkWrite(upserts(deals), { session });
     await models.reviews.bulkWrite(upserts(reviews), { session });
     await models.messages.bulkWrite(upserts(messages), { session });
@@ -164,7 +166,7 @@ async function seed(password: string) {
   });
 
   console.log('Đã tạo bộ dữ liệu cộng đồng mẫu trong database ' + mongoose.connection.name + '.');
-  console.table({ users: learners.length, documents: documents.length, completedDeals: deals.length, reviews: reviews.length,
+  console.table({ users: learners.length, documents: documents.length + pointsListings.length, completedDeals: deals.length, reviews: reviews.length,
     messages: messages.length, communityPosts: posts.length, comments: comments.length, reactions: votes.length });
   console.log('Đăng nhập bằng ' + email(0) + ' đến ' + email(accountCount - 1) + ' và DEMO_PASSWORD tại lần seed đầu tiên.');
 }

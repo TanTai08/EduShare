@@ -7,7 +7,8 @@ try {
     throw new Error('Đặt MONGODB_URI với tên database trong apps/api/.env.');
   }
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 6000 });
-  console.log('Đã bổ sung ảnh bìa cho ' + await updateDemoCovers() + ' bài bán mẫu trong database ' + mongoose.connection.name + '.');
+  const { updated, created } = await updateDemoCovers();
+  console.log('Database ' + mongoose.connection.name + ' đã bổ sung ảnh cho ' + updated + ' bài mẫu, tạo ' + created + ' bài đổi điểm mẫu.');
 } catch (error) {
   console.error(error instanceof Error && error.message.startsWith('Đặt MONGODB_URI')
     ? error.message

@@ -34,7 +34,8 @@ export type PublicUser = { id: string; name: string; school: string; region: str
 export type SessionUser = PublicUser & { points: number; saved: string[]; role: 'student' | 'admin'; schoolId?: string; majorId?: string; major?: string; customSchool?: string; customMajor?: string; specializationId?: string; specialization?: string };
 export type Listing = {
   id: string; title: string; subject: string; category: string; description: string;
-  type: ListingType; price: number; cover?: string; coverSource?: string; fileUrl?: string; fileName?: string; owner: PublicUser;
+  type: ListingType; price: number; cover?: string; coverSource?: string; coverIllustration?: boolean;
+  fileUrl?: string; fileName?: string; owner: PublicUser;
   fulfilled?: boolean; condition?: string; studyAvailable?: boolean;
   status: 'pending' | 'approved' | 'revision' | 'rejected' | 'removed'; feedback?: string;
 };

@@ -40,7 +40,7 @@ export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: 
         <BookCover doc={doc} large />
         {doc.cover && coverSource ? <Text accessibilityRole="link" style={[detail.coverLabel, detail.coverLink]}
           onPress={() => void Linking.openURL(coverSource).catch(() => {})}>Xem nguồn ảnh</Text> :
-          <Text style={detail.coverLabel}>{doc.cover ? 'Ảnh bìa do người đăng cung cấp' : 'Bìa minh họa'}</Text>}
+          <Text style={detail.coverLabel}>{doc.cover && !doc.coverIllustration ? 'Ảnh bìa do người đăng cung cấp' : 'Ảnh minh họa'}</Text>}
       </View>
       <View style={styles.row}>
         <Text style={[detail.tag, points && detail.pointsTag]}>{points ? 'Đổi điểm' : 'Bản in bán'}</Text>

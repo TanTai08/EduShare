@@ -89,7 +89,7 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, onScope,
           <View style={s.art}>
             <BookCover doc={item} />
             <Text style={[s.badge, { color: appearance.ink, backgroundColor: appearance.surface }]}>{appearance.label}</Text>
-            {(digital ? item.studyAvailable : !!item.cover && !item.coverSource) && <Text style={[s.artNote, digital && s.aiNote]}>
+            {(digital ? item.studyAvailable : !!item.cover && !item.coverSource && !item.coverIllustration) && <Text style={[s.artNote, digital && s.aiNote]}>
               {digital ? 'Study Copilot' : 'Ảnh bìa thực'}
             </Text>}
           </View>
