@@ -24,7 +24,8 @@ async function visiblePost(user: Viewer, id: string) {
 router.get('/community', async (req, res) => {
   const user = await requireStudent(req);
   const { scope, topic } = z.object({ scope: scopes.default('local'), topic: topics.optional() }).parse(req.query);
-  const posts = await models.communityPosts.find({ ...area(user, scope), ...(topic && { topic }) }).sort({ _id: -1 }).limit(30);
+  const posts = await models.communityPosts.find({ ...area(user, scope), ...(topic && { topic }) })
+    .sort({ createdAt: -1, _id: -1 }).limit(30);
   const ids = posts.map(item => item.id);
   const [people, votes, comments] = await Promise.all([
     models.users.find({ _id: { $in: posts.filter(item => !item.anonymous).map(item => item.author) } }),

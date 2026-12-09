@@ -530,7 +530,9 @@ export default function EduShare() {
       {page === 'study' && me && <StudyScreen key={doc.id} doc={doc} api={api} print={() => open('printing')} />}
       {page === 'printCatalog' && me && <PrintCatalog api={api} onSelect={item => { setDoc(item); open('printing'); }} />}
       {page === 'printing' && me && <PrintScreen key={doc.id} doc={doc} api={api} />}
-      {page === 'community' && me && <CommunityScreen api={api} region={me.region} viewer={me} inbox={openInbox} openProfile={showPeer} openDoc={id => void run(async () => showListing(await api<Listing>('/documents/' + id)))} />}
+      {page === 'community' && me && <CommunityScreen api={api} region={me.region} viewer={me} inbox={openInbox} openProfile={showPeer}
+        scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })}
+        openDoc={id => void run(async () => showListing(await api<Listing>('/documents/' + id)))} />}
       {page === 'barter' && me && <BarterScreen api={api} region={me.region} chat={startChat} userId={me.id} />}
       {page === 'profile' && <><View style={styles.hero}><Avatar user={peer} /><Text style={styles.heading}>{peer.name}</Text><Text>{peer.school}</Text><Text>{reputation?.rating ? reputation.rating.toFixed(1) + ' ★' : 'Chưa có đánh giá'}</Text>
         {reputation && <Text>{reputation.qrDeals} đơn đã quét QR · {reputation.pdfs} PDF đã chia sẻ</Text>}

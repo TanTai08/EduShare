@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
@@ -18,8 +18,9 @@ type Post = { id: string; body: string; topic: Topic; author?: PublicUser; mine:
   reactions: { kind: Reaction; count: number; mine: boolean }[] };
 type Comment = { id: string; author?: PublicUser; parent?: string; body: string; best?: boolean; doc?: { id: string; title: string } };
 
-export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inbox }: {
+export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inbox, scrollToTop }: {
   api: Api; region: string; viewer: PublicUser; openDoc: (id: string) => void; openProfile: (user: PublicUser) => void; inbox: () => void;
+  scrollToTop: () => void;
 }) {
   const [scope, setScope] = useState<'local' | 'national'>('local');
   const [postScope, setPostScope] = useState(scope);
@@ -29,6 +30,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
   const [anonymous, setAnonymous] = useState(false);
   const [draft, setDraft] = useState('');
   const [composing, setComposing] = useState(false);
+  const [published, setPublished] = useState(false);
   const [selected, select] = useState('');
   const feed = useFeature<Post[]>(api, '/community?scope=' + scope + (filter ? '&topic=' + filter : ''));
   const comments = useFeature<Comment[]>(api, selected ? '/community/' + selected + '/comments' : '');
@@ -51,11 +53,29 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
     select(id); setShowAttachments(false); setReply(''); setParent(undefined); attach(undefined); setTerm(''); setSearch('');
   }
   function startPost() {
+    setPublished(false);
     setPostScope(scope);
     setComposing(true);
   }
   function closePost() {
     if (!publish.busy) setComposing(false);
+  }
+  function submitPost() {
+    const body = draft.trim();
+    if (!body) return;
+    Keyboard.dismiss();
+    void publish.run(async () => {
+      await api('/community', 'POST', { body, scope: postScope, topic, anonymous });
+      setDraft('');
+      setAnonymous(false);
+      setComposing(false);
+      setScope(postScope);
+      setFilter('');
+      choose('');
+      feed.refresh();
+      setPublished(true);
+      scrollToTop();
+    });
   }
   return <>
     <View style={feedStyle.header}>
@@ -73,7 +93,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
       </View>
       <Segments items={[{ id: 'local', label: 'Khu vực ' + region, icon: 'location-outline' },
         { id: 'national', label: 'Toàn quốc', icon: 'globe-outline', iconColor: '#E59A24' }]}
-        value={scope} change={value => { setScope(value); choose(''); }} />
+        value={scope} change={value => { setPublished(false); setScope(value); choose(''); }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={screen.chips}>
         <TopicChip label="Tất cả chủ đề" selected={!filter} select={() => { setFilter(''); choose(''); }} />
         {topicKeys.map(key => <TopicChip key={key} label={topics[key]} selected={filter === key}
@@ -85,6 +105,9 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
       <Text style={[feedStyle.subtitle, styles.flex]}>Bạn đang cần hỏi bài tập hay tìm giáo trình gì?...</Text>
       <Text style={feedStyle.ask}>Hỏi ngay</Text>
     </Pressable>
+    {published && <Text accessibilityLiveRegion="polite" role="status" style={feedStyle.posted}>
+      Đã đăng bài viết trong {scope === 'local' ? 'khu vực ' + region : 'bảng tin Toàn quốc'}.
+    </Text>}
     {feed.loading && <Text style={styles.small}>Đang tải bảng tin…</Text>}
     {feed.data?.length === 0 && <Text style={styles.small}>Chưa có bài viết trong mục này.</Text>}
     {feed.data?.map(post => {
@@ -204,10 +227,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
               <Text style={[feedStyle.switch, anonymous && feedStyle.switchOn]}>{anonymous ? 'Đang bật' : 'Tắt'}</Text>
             </Pressable>
             {!!publish.error && <Text accessibilityRole="alert" style={styles.notice}>{publish.error}</Text>}
-            <Button caption="Đăng bài viết" disabled={publish.busy || !draft.trim()} onPress={() => void publish.run(async () => {
-              await api('/community', 'POST', { body: draft.trim(), scope: postScope, topic, anonymous });
-              setDraft(''); setAnonymous(false); setComposing(false); setScope(postScope); setFilter(''); choose(''); feed.refresh();
-            })} />
+            <Button caption={publish.busy ? 'Đang đăng bài…' : 'Đăng bài viết'} disabled={publish.busy || !draft.trim()} onPress={submitPost} />
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
@@ -337,6 +357,7 @@ const screen = StyleSheet.create({
 });
 
 const feedStyle = StyleSheet.create({
+  posted: { borderRadius: 12, padding: 11, backgroundColor: '#E6F4EE', color: '#0F3D2E', fontSize: 13, fontWeight: '700' },
   header: { gap: 11, paddingBottom: 12, borderBottomWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff', marginHorizontal: -16, marginTop: -12, paddingHorizontal: 16, paddingTop: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   title: { fontSize: 17, fontWeight: '700', color: '#0F3D2E' },
