@@ -1,39 +1,21 @@
-import type { ReactNode } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
-import type { Listing, PublicUser } from '../../../../../../packages/contracts';
+import type { PublicUser } from '../../../../../../packages/contracts';
 import { Button, Avatar, Field } from '../../ui';
 import { styles } from '../../styles';
 import { WebButton } from '../../Workspace';
-import { money, price, status, type Deal, type User } from '../../models';
+import { money, status, type Deal, type User } from '../../models';
 import type { Api } from '../../../services/api';
-import { useFeature } from '../network/useFeature';
 import { DealQr } from '../network/DealQr';
-import { AppointmentPicker } from './AppointmentPicker';
-import type { Appointment } from '../../../../../../packages/contracts/appointment';
 
-export function DealsScreen({ page, desktop, doc, listingCard, place, setPlace, pickup, setPickup, appointment, setAppointment, onBook, dealFilter, setDealFilter, visibleDeals, deals,
+export function DealsScreen({ page, desktop, dealFilter, setDealFilter, visibleDeals, deals,
   selectedDeal, onSelectDeal, showPeer, startChat, me, act, onReview, rating, setRating, message, setMessage, onReviewSubmit, api, onUpdate }: {
-  page: 'appointment' | 'deals' | 'dealProgress' | 'review'; desktop: boolean; doc: Listing; listingCard: ReactNode;
-  place: string; setPlace: (value: string) => void; pickup: string; setPickup: (value: string) => void; appointment: Appointment | null; setAppointment: (value: Appointment) => void; onBook: () => void;
+  page: 'deals' | 'dealProgress' | 'review'; desktop: boolean;
   dealFilter: string; setDealFilter: (value: string) => void; visibleDeals: Deal[]; deals: Deal[]; selectedDeal: string; onSelectDeal: (id: string) => void;
   showPeer: (user: PublicUser) => void; startChat: (user: PublicUser) => void; me: User | null;
   act: (id: string, action: string) => void; onReview: (id: string) => void; rating: number; setRating: (value: number) => void;
   message: string; setMessage: (value: string) => void; onReviewSubmit: () => void; api: Api; onUpdate: (deal: Deal) => void;
 }) {
 
-  const places = useFeature<{ _id: string; name: string; address: string; kind: string; demo: boolean }[]>(api, page === 'appointment' ? '/handoff/places' : '');
-  if (page === 'appointment') return <>
-    {listingCard}
-    <Text style={styles.small}>{doc.type === 'sale' ? 'Trả ' + price(doc) + ' trực tiếp khi nhận tài liệu.' : 'Giữ ' + price(doc) + ' khi gửi yêu cầu. Hoàn điểm nếu hủy trước khi giao.'}</Text>
-    <Field label="Điểm hẹn" value={place} change={value => { setPlace(value); setPickup(''); }} />
-    {places.data?.map(item => <View key={item._id} style={styles.panel}>
-      <Button caption={(item.kind === 'locker' ? 'Tủ · ' : '') + item.name} alt={pickup !== item._id}
-        onPress={() => { setPlace(item.name); setPickup(item._id); }} />
-      <Text style={styles.small}>{item.address}{item.demo ? ' · Mô phỏng' : ''}</Text>
-    </View>)}
-    <AppointmentPicker value={appointment} onChange={setAppointment} />
-    <Button caption="Gửi yêu cầu đặt hẹn" onPress={onBook} />
-  </>;
   if (page === 'deals') return <>
     {desktop && <View style={styles.wrap}>
     {[

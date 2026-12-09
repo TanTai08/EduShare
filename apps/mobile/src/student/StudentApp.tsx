@@ -14,6 +14,7 @@ import { Button,Field,Avatar,Cover,Nav } from './ui';
 import { blank,emptyLibrary,price,searchable,status,type AiTurn,type LibraryData,type Deal,type Message,type ModerationNotice,type Page,type Point,type Review,type User } from './models';
 import { emptyEducation, type EducationDraft } from './features/academic/EducationFields';
 import { AccountScreen, EditProfileScreen, WalletCard } from './features/account/AccountScreen';
+import { AppointmentForm, AppointmentSubmit } from './features/deals/AppointmentForm';
 import { DealsScreen } from './features/deals/DealsScreen';
 import { appointmentTimestamp, formatAppointment, pastAppointmentMessage, type Appointment } from '../../../../packages/contracts/appointment';
 import { AuthScreen } from './features/auth/AuthScreen';
@@ -426,7 +427,7 @@ export default function EduShare() {
   const active = ['preview', 'posted'].includes(page) ? 'publish' : ['edit', 'education', 'mine', 'wallet'].includes(page) ? 'account' :
     page === 'chat' ? 'inbox' : ['appointment', 'dealProgress', 'review'].includes(page) ? 'deals' : page;
   const isWidePage = ['home', 'saved'].includes(page);
-  const sitePage = ['community', 'account', 'edit', 'education', 'publish', 'wallet', 'detail'].includes(page);
+  const sitePage = ['community', 'account', 'edit', 'education', 'publish', 'wallet', 'detail', 'appointment'].includes(page);
   const ownHeading = page === 'community' || page === 'account' || page === 'detail';
   const formHeading = page === 'publish' || page === 'edit' || page === 'education';
   const goBack = () => { if (!back()) open('home'); };
@@ -501,18 +502,10 @@ export default function EduShare() {
         ? <StudyScreen key={doc.id} doc={doc} api={api} signedIn={!!me} onSignIn={() => secured('detail')} onProfile={showPeer} onReport={reportListing} />
         : <DocumentScreen doc={detailDocument} api={api} viewerRegion={viewerRegion} onReport={reportListing} onProfile={showPeer} />)}
       {page === 'pdfOpened' && <OpenedPdf doc={doc} onBack={() => { if (!back()) open('detail'); }} onHome={() => open('home')} />}
-      {(page === 'appointment' || page === 'deals' || page === 'dealProgress' || page === 'review') && <DealsScreen page={page} desktop={desktop} doc={doc}
-        listingCard={page === 'appointment' ? card(doc) : null} place={place} setPlace={setPlace} pickup={pickup} setPickup={setPickup} appointment={appointment}
-        setAppointment={value => { setAppointment(value); setNotice(''); }}
-        onBook={() => void run(async () => {
-          if (!place.trim()) throw new Error('Vui lòng nhập điểm hẹn.');
-          if (!appointment) throw new Error('Vui lòng chọn ngày và giờ hẹn.');
-          if (appointmentTimestamp(appointment) <= Date.now()) throw new Error(pastAppointmentMessage);
-          const created = await api<Deal>('/deals', 'POST', { doc: doc.id, location: place.trim(), pickup: pickup || undefined, time: formatAppointment(appointment) });
-          setSelectedDeal(created._id);
-          setDeals(current => [{ ...created, document: { title: doc.title, cover: doc.cover }, counterparty: doc.owner }, ...current]);
-          open('dealProgress');
-        })}
+      {page === 'appointment' && <AppointmentForm doc={doc} api={api} place={place} pickup={pickup} appointment={appointment}
+        onPlace={(value, pickupId) => { setPlace(value); setPickup(pickupId || ''); setNotice(''); }}
+        onTime={value => { setAppointment(value); setNotice(''); }} />}
+      {(page === 'deals' || page === 'dealProgress' || page === 'review') && <DealsScreen page={page} desktop={desktop}
         dealFilter={dealFilter} setDealFilter={setDealFilter} visibleDeals={visibleDeals} deals={deals} selectedDeal={selectedDeal} onSelectDeal={openDeal}
         showPeer={showPeer} startChat={startChat} me={me} act={act} api={api}
         onUpdate={result => { libraryDirty.current = true; setDeals(current => current.map(deal => deal._id === result._id ? { ...deal, ...result } : deal)); }}
@@ -595,6 +588,16 @@ export default function EduShare() {
         doc.type === 'sale' ? 'Đặt mua & giao nhận' : 'Đổi điểm & hẹn nhận'}
         wide icon="calendar-outline" onPress={() => bookListing()} disabled={!!detailDocument.fulfilled || outsideRegion || busy} />
     </DocumentActions>}
+    {page === 'appointment' && <AppointmentSubmit ready={!!place.trim() && !!appointment} busy={busy}
+      onSubmit={() => void run(async () => {
+        if (!place.trim()) throw new Error('Vui lòng nhập điểm hẹn.');
+        if (!appointment) throw new Error('Vui lòng chọn ngày và giờ hẹn.');
+        if (appointmentTimestamp(appointment) <= Date.now()) throw new Error(pastAppointmentMessage);
+        const created = await api<Deal>('/deals', 'POST', { doc: doc.id, location: place.trim(), pickup: pickup || undefined, time: formatAppointment(appointment) });
+        setSelectedDeal(created._id);
+        setDeals(current => [{ ...created, document: { title: doc.title, cover: doc.cover }, counterparty: doc.owner }, ...current]);
+        open('dealProgress');
+      })} />}
     {page === 'publish' && <View style={styles.siteFooter}>
       <View style={styles.siteFooterInner}><Button caption="Xem trước bài đăng" onPress={previewDraft} disabled={busy} /></View>
     </View>}
