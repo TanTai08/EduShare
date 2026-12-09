@@ -156,3 +156,16 @@ Lệnh chuẩn bị 10 tài khoản sinh viên tại Đà Nẵng và Huế, mỗ
 | `demo.hue@edushare.example` | Huế | Danh sách Huế và giới hạn giao nhận |
 
 Bảy tài khoản bổ sung dùng email từ `demo04@edushare.example` đến `demo10@edushare.example`. Dùng mật khẩu bạn đặt khi mỗi tài khoản được tạo lần đầu. Nếu đang đăng nhập tài khoản thật, đăng xuất để đổi sang tài khoản mẫu.
+
+
+### Bộ dữ liệu cộng đồng gồm 100 sinh viên
+
+Trên database dùng để trình diễn, đặt `MONGODB_URI` và `DEMO_PASSWORD` trong `apps/api/.env`, sau đó chạy từ thư mục gốc:
+
+```sh
+npm run seed:community
+```
+
+Lệnh tạo 50 sinh viên ở Đà Nẵng và 50 ở Huế. Mỗi sinh viên có một bài đăng học liệu, một giao dịch hoàn tất và một đánh giá. Bảng tin có 100 bài, chia đều cho bốn chủ đề, cùng 200 bình luận và trả lời, 100 lượt cảm xúc và một số thẻ tài liệu đính kèm. Có 50 cuốn sách đã giao, 25 bản in còn có thể đặt và 25 PDF đọc thử.
+
+Đăng nhập bằng `demo100.001@edushare.example` đến `demo100.100@edushare.example`, dùng `DEMO_PASSWORD` của lần chạy đầu tiên. Chạy lại lệnh giữ nguyên tài khoản mẫu, mật khẩu, số điểm và nội dung đã có. Bài đăng, đánh giá và hội thoại tạo sẵn có nhãn mẫu để nhận biết khi trình diễn.

@@ -1,5 +1,6 @@
-import { createHash, randomBytes, scryptSync } from 'node:crypto';
-import mongoose, { Types } from 'mongoose';
+import { randomBytes, scryptSync } from 'node:crypto';
+import mongoose from 'mongoose';
+import { demoId, samplePdf } from './demo-fixtures.js';
 import { models } from './models.js';
 
 const accounts = [
@@ -36,26 +37,6 @@ const pendingListings = pendingTopics.map((subject, owner) => {
     status: 'pending',
   };
 });
-const demoId = (key: string) => new Types.ObjectId(createHash('sha256').update('edushare-demo:v1:' + key).digest('hex').slice(0, 24));
-function samplePdf() {
-  const stream = 'BT /F1 22 Tf 48 748 Td (EduShare - De on tap mau) Tj /F1 12 Tf 0 -36 Td (1. Tinh ky vong va phuong sai cua bien ngau nhien.) Tj 0 -24 Td (2. Neu vi du ve phan phoi nhi thuc.) Tj ET';
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream',
-  ];
-  let file = '%PDF-1.4\n';
-  const offsets = objects.map((object, index) => {
-    const offset = file.length;
-    file += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
-    return offset;
-  });
-  const start = file.length;
-  file += 'xref\n0 6\n0000000000 65535 f \n' + offsets.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('');
-  return Buffer.from(file + 'trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n' + start + '\n%%EOF\n');
-}
 let stage = 'đọc cấu hình';
 
 async function seed() {
