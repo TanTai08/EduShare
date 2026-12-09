@@ -10,6 +10,9 @@ import { findSchool } from '../academic/catalog.js';
 import { hashToken } from '../auth/session.js';
 import { credentials } from '../auth/validation.js';
 import { serializeDoc } from '../documents/service.js';
+import { pdfBytes } from '../media/storage.js';
+import { disconnectRealtime } from '../realtime/socket.js';
+import { prepareStudy } from '../study/content.js';
 import { delta } from '../points/service.js';
 import { publicUser } from '../users/profile.js';
 
@@ -57,8 +60,9 @@ export function createAdminRouter() {
     const doc = await models.docs.findOneAndUpdate({ _id: id, status: 'pending' }, {
       status: decision, feedback, ...(decision === 'approved' && { approvedAt: new Date() }),
     }, { session, new: true }) || fail(409, 'Bài đăng đã được xử lý.');
-    if (decision === 'approved' && doc.type === 'digital') {
-      await delta(doc.owner!, 'document:' + doc.id, 10, 'Tài liệu số được duyệt', session);
+    if (decision === 'approved') {
+      await delta(doc.owner!, 'document:' + doc.id, doc.type === 'digital' ? 10 : 3,
+        doc.type === 'digital' ? 'Tài liệu số được duyệt' : 'Bản in được duyệt', session);
     }
     await audit(actor, doc.id, 'post', decision, feedback, session);
   }
@@ -71,6 +75,7 @@ export function createAdminRouter() {
     if (!legacy && input.decision !== 'approved' && !input.feedback) return fail(400, 'Hãy nhập lý do.');
     const feedback = input.feedback || (input.decision === 'revision' ? 'Vui lòng kiểm tra thông tin tài liệu.' : '');
     await mongoose.connection.transaction(session => decidePost(admin.id, id, input.decision, feedback, session));
+    if (input.decision === 'approved') void prepareStudy(id).catch(() => undefined);
     res.json({ ok: true });
   }
 
@@ -85,6 +90,7 @@ export function createAdminRouter() {
     await mongoose.connection.transaction(async session => {
       for (const id of ids) await decidePost(admin.id, id, 'approved', '', session);
     });
+    for (const id of ids) void prepareStudy(id).catch(() => undefined);
     res.json({ ok: true });
   });
   router.post('/admin/posts/:id/decision', (req, res) => decide(req, res));
@@ -120,7 +126,7 @@ export function createAdminRouter() {
       if (!doc.fileUrl.startsWith('https://')) return fail(400, 'Liên kết tài liệu không hợp lệ.');
       res.json({ url: doc.fileUrl }); return;
     }
-    if (!doc.fileName || !await models.docs.exists({ _id: doc.id, pdf: { $exists: true } })) return fail(404, 'Bài đăng không đính kèm PDF.');
+    if (!doc.fileName || !await models.docs.exists({ _id: doc.id, $or: [{ pdf: { $exists: true } }, { storedPdfUrl: { $exists: true } }] })) return fail(404, 'Bài đăng không đính kèm PDF.');
     const token = randomBytes(32).toString('hex');
     await models.previews.create({ hash: hashToken(token), doc: doc.id, user: admin.id,
       session: hashToken(req.get('authorization')!.slice(7)), expires: new Date(Date.now() + 60_000) });
@@ -132,11 +138,11 @@ export function createAdminRouter() {
     const [valid, admin, doc] = await Promise.all([
       models.tokens.exists({ hash: preview.session, user: preview.user, expires: { $gt: new Date() } }),
       models.users.exists({ _id: preview.user, role: 'admin', status: { $ne: 'locked' } }),
-      models.docs.findById(preview.doc).select('+pdf'),
+      models.docs.findById(preview.doc).select('+pdf +storedPdfUrl'),
     ]);
-    if (!valid || !admin || !doc?.pdf) return fail(404, 'Không tìm thấy tệp PDF.');
+    if (!valid || !admin || (!doc?.pdf && !doc?.storedPdfUrl)) return fail(404, 'Không tìm thấy tệp PDF.');
     res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
-    res.send(Buffer.from(doc.pdf));
+    res.send(await pdfBytes(doc));
   });
 
   function userRow(user: User) {
@@ -200,6 +206,7 @@ export function createAdminRouter() {
       if (status === 'locked') await models.tokens.deleteMany({ user: id }, { session });
       await audit(admin.id, id, 'user', status, reason, session);
     });
+    if (status === 'locked') disconnectRealtime(req, { userId: id });
     res.json({ ok: true });
   });
 

@@ -81,10 +81,17 @@ async function seed() {
     }
     const documents = [...listings.map(listing => ({ ...listing, status: 'approved' })), ...pendingListings];
     for (const { key, owner, ...listing } of documents) {
-      const file = listing.type === 'digital' ? { fileName: 'de-on-tap-mau.pdf', pdf: samplePdf() } : {};
+      const file = listing.type === 'digital' ? { fileName: 'de-on-tap-mau.pdf', pdf: samplePdf() } : { condition: 'Bản in mẫu · còn sạch, không ghi chú' };
       await models.docs.updateOne({ _id: demoId(key) }, { $setOnInsert: { ...listing, ...file, owner: String(demoId(accounts[owner].email)), createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, session, timestamps: false });
     }
   });
+  await Promise.all(['Đà Nẵng', 'Huế'].map(region => models.printStations.updateOne({ _id: demoId('print:' + region) }, {
+    $setOnInsert: { name: 'Trạm in demo · ' + region, region, address: 'Môi trường thử nghiệm',
+      pagePrice: 350, duplexPrice: 250, bindingPrice: 5000, active: true, demo: true },
+  }, { upsert: true })));
+  await Promise.all(['Đà Nẵng', 'Huế'].map(region => models.pickupPlaces.updateOne({ _id: demoId('locker:' + region) }, {
+    $setOnInsert: { name: 'Tủ hẹn demo · ' + region, region, address: 'Điểm hẹn mô phỏng', kind: 'locker', active: true, demo: true },
+  }, { upsert: true })));
   console.log('Đã chuẩn bị dữ liệu mẫu trong database ' + mongoose.connection.name + '.');
   for (const { email } of accounts) console.log(email);
   console.log('Dùng DEMO_PASSWORD đã đặt lúc chạy seed lần đầu.');

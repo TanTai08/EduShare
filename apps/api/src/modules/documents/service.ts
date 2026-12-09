@@ -9,7 +9,7 @@ export async function findAvailableDocuments(match: Record<string, unknown>, lim
   return models.docs.aggregate<StoredDocument>([
     { $match: match },
     { $sort: { createdAt: -1 } },
-    { $project: { pdf: 0 } },
+    { $project: { pdf: 0, storedPdfUrl: 0 } },
     { $set: { listingId: { $toString: '$_id' } } },
     { $lookup: {
       from: models.deals.collection.name,
@@ -26,8 +26,8 @@ export async function findAvailableDocuments(match: Record<string, unknown>, lim
 
 async function serialize(item: Document, fulfilled?: boolean) {
   const user = await models.users.findById(item.owner);
-  const { pdf: _pdf, ...data } = item.toObject();
-  return { ...data, id: item.id, owner: user ? publicUser(user) : null, fulfilled };
+  const { pdf: _pdf, storedPdfUrl: _storedPdfUrl, ...data } = item.toObject();
+  return { ...data, studyAvailable: item.type === 'digital' && !!item.fileName && !item.fileUrl, id: item.id, owner: user ? publicUser(user) : null, fulfilled };
 }
 
 export function serializeDoc(item: Document) {

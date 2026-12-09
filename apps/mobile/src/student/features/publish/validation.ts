@@ -3,7 +3,7 @@ import {
 } from '../../../../../../packages/contracts';
 import type { blank } from '../../models';
 
-type PublishField = ListingTextField | 'cost' | 'fileUrl';
+type PublishField = ListingTextField | 'cost' | 'fileUrl' | 'condition' | 'cover';
 export type PublishErrors = Partial<Record<PublishField, string>>;
 
 export function validatePublish(form: typeof blank, type: ListingType, keepsExistingPdf: boolean): PublishErrors {
@@ -16,10 +16,12 @@ export function validatePublish(form: typeof blank, type: ListingType, keepsExis
     const fileUrl = form.fileUrl.trim();
     if (fileUrl && !isListingPdfUrl(fileUrl)) {
       errors.fileUrl = 'Vui lòng nhập liên kết PDF bắt đầu bằng HTTPS hợp lệ.';
-    } else if (!fileUrl && !form.pdf && !keepsExistingPdf) {
-      errors.fileUrl = 'Vui lòng chọn tệp PDF hoặc nhập liên kết HTTPS.';
+    } else if (!form.pdf && !keepsExistingPdf) {
+      errors.fileUrl = 'Vui lòng chọn tệp PDF toàn văn.';
     }
   } else {
+    if (!form.cover) errors.cover = 'Hãy thêm ảnh bìa thực tế.';
+    if (!form.condition.trim()) errors.condition = 'Hãy mô tả tình trạng sách.';
     const amount = Number(form.cost);
     if (!Number.isInteger(amount) || amount < 1 || amount > listingPriceLimits[type]) errors.cost = listingPriceErrors[type];
   }

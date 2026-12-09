@@ -5,6 +5,7 @@ import { auth } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
 import { image, objectId, text } from '../../validation.js';
 import { educationSchema, validateEducation } from '../academic/selection.js';
+import { serializeDocuments } from '../documents/service.js';
 import { privateUser, publicUser } from './profile.js';
 
 const router = Router();
@@ -24,8 +25,34 @@ router.patch('/me', async (req, res) => {
 router.get('/users/:id', async (req, res) => {
   const id = objectId.parse(req.params.id);
   const user = await models.users.findById(id) || fail(404, 'Không tìm thấy hồ sơ.');
-  const reviews = await models.reviews.find({ to: id }).sort({ createdAt: -1 }).limit(30);
-  res.json({ ...publicUser(user), reviews });
+  const [reviews, averages, qrDeals, pdfs, physical, messages] = await Promise.all([
+    models.reviews.find({ to: id }).sort({ createdAt: -1 }).limit(30),
+    models.reviews.aggregate<{ _id: null; rating: number }>([{ $match: { to: id } }, { $group: { _id: null, rating: { $avg: '$rating' } } }]),
+    models.deals.countDocuments({ seller: id, status: 'completed', qrVerifiedAt: { $exists: true } }),
+    models.docs.countDocuments({ owner: id, type: 'digital', status: 'approved' }),
+    models.docs.find({ owner: id, type: { $in: ['sale', 'points'] }, status: 'approved' }).sort({ _id: -1 }).limit(30),
+    models.messages.find({ $or: [{ from: id }, { to: id }] }).sort({ _id: -1 }).limit(500).select('from to createdAt'),
+  ]);
+  const deals = await models.deals.find({ _id: { $in: reviews.map(item => item.deal) } }).select('doc');
+  const docs = await models.docs.find({ _id: { $in: deals.map(item => item.doc) } }).select('title');
+  const titles = new Map(docs.map(item => [item.id, item.title]));
+  const byDeal = new Map(deals.map(item => [item.id, titles.get(item.doc ?? '')]));
+  const received = new Map<string, number>();
+  const durations: number[] = [];
+  for (const message of messages.reverse()) {
+    if (message.to === id && message.from && !received.has(message.from)) received.set(message.from, message.createdAt.getTime());
+    if (message.from === id && message.to && received.has(message.to)) {
+      durations.push(message.createdAt.getTime() - received.get(message.to)!);
+      received.delete(message.to);
+    }
+  }
+  const conversations = received.size + durations.length;
+  res.json({ ...publicUser(user), rating: averages[0]?.rating, qrDeals, pdfs,
+    replyRate: conversations ? Math.round(durations.length * 100 / conversations) : undefined,
+    replyMinutes: durations.length ? Math.round(durations.reduce((total, duration) => total + duration, 0) / durations.length / 60000) : undefined,
+    books: (await serializeDocuments(physical)).filter(book => !book.fulfilled),
+    reviews: reviews.map(item => ({ ...item.toObject(), book: byDeal.get(item.deal ?? '') })),
+  });
 });
 
 export default router;

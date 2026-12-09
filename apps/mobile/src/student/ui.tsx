@@ -1,22 +1,24 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../packages/contracts';
 import { LabeledField, TextButton } from '../components/FormControls';
 import { styles } from './styles';
 
 export function Button({ caption, onPress, alt = false, fill = false, disabled = false }: { caption: string; onPress: () => void; alt?: boolean; fill?: boolean; disabled?: boolean }) {
-  return <TextButton label={caption} labelStyle={styles.bold} onPress={onPress} disabled={disabled}
+  return <TextButton label={caption} labelStyle={[styles.bold, !alt && styles.primaryText]} onPress={onPress} disabled={disabled}
     style={[styles.button, alt && styles.alt, fill && styles.flex, disabled && { opacity: 0.48 }]} />;
 }
-export function Field({ label, value, change, secret = false, error, multiline, maxLength }: {
+export function Field({ label, value, change, secret = false, error, multiline, maxLength, appearance, placeholder, keyboardType }: {
   label: string; value: string; change: (s: string) => void; secret?: boolean; error?: string;
-  multiline?: boolean; maxLength?: number;
+  multiline?: boolean; maxLength?: number; appearance?: 'site'; placeholder?: string;
+  keyboardType?: React.ComponentProps<typeof LabeledField>['keyboardType'];
 }) {
   return <View>
-    <LabeledField label={label} labelStyle={styles.small} fieldStyle={styles.field}
+    <LabeledField label={label} labelStyle={appearance === 'site' ? book.fieldLabel : styles.small} fieldStyle={appearance === 'site' ? book.field : styles.field}
       autoCapitalize="none" secureTextEntry={secret} value={value} onChangeText={change}
-      multiline={multiline} maxLength={maxLength} accessibilityHint={error}
-      style={[styles.input, multiline && { minHeight: 80, textAlignVertical: 'top' }]} />
+      multiline={multiline} maxLength={maxLength} keyboardType={keyboardType} placeholder={placeholder ?? label} accessibilityHint={error}
+      style={[styles.input, appearance === 'site' && book.fieldInput, multiline && { minHeight: 80, textAlignVertical: 'top' }]} />
     {!!error && <Text accessibilityRole="alert" style={styles.notice}>{error}</Text>}
   </View>;
 }
@@ -25,21 +27,75 @@ export function Avatar({ user, large = false }: { user: PublicUser; large?: bool
 }
 export function Cover({ doc, wide = false, hero = false, desktop = false }: { doc: Listing; wide?: boolean; hero?: boolean; desktop?: boolean }) {
   const size = [styles.cover, wide && styles.wideCover, hero && styles.detailCover, desktop && styles.desktopCover];
-  return doc.cover ? <Image source={{ uri: doc.cover }} resizeMode={desktop ? 'contain' : 'cover'} style={size} /> : <View style={[size, { backgroundColor: desktop ? (doc.type === 'sale' ? '#fff0c5' : doc.type === 'points' ? '#e0f3e9' : '#eee8fb') : (doc.type === 'sale' ? '#234569' : doc.type === 'points' ? '#355D53' : '#554579') }]}><Ionicons name="book-outline" color={desktop ? "#826009" : "#ffdc55"} size={desktop ? 48 : 24} /><Text style={[styles.coverTitle, desktop && styles.desktopCoverTitle]} numberOfLines={3}>{doc.title}</Text></View>;
+  return doc.cover ? <Image source={{ uri: doc.cover }} resizeMode={desktop ? 'contain' : 'cover'} style={size} /> : <View style={[size, { backgroundColor: desktop ? (doc.type === 'sale' ? '#E3F4EB' : doc.type === 'points' ? '#FCEDD3' : '#E4F5F7') : (doc.type === 'sale' ? '#1B7F5A' : doc.type === 'points' ? '#925B12' : '#0D7490') }]}><Ionicons name="book-outline" color={desktop ? "#826009" : "#ffdc55"} size={desktop ? 48 : 24} /><Text style={[styles.coverTitle, desktop && styles.desktopCoverTitle]} numberOfLines={3}>{doc.title}</Text></View>;
 }
-export function AccountRow({ glyph, caption, press }: { glyph: React.ComponentProps<typeof Ionicons>['name']; caption: string; press: () => void }) {
-  return <Pressable accessibilityRole="button" style={styles.accountRow} onPress={press}>
-    <Ionicons name={glyph} size={20} color="#33599e" /><Text style={[styles.bold, styles.flex]}>{caption}</Text><Ionicons name="chevron-forward" size={15} color="#171815" />
+export function Segments<T extends string>({ items, value, change }: {
+  items: readonly { id: T; label: string; icon?: React.ComponentProps<typeof Ionicons>['name']; iconColor?: string }[]; value: T; change: (value: T) => void;
+}) {
+  return <View style={book.segments}>{items.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label}
+    accessibilityState={{ selected: item.id === value }} aria-pressed={item.id === value} onPress={() => change(item.id)} style={[book.segment, item.id === value && book.segmentActive]}>
+    {item.icon && <Ionicons name={item.icon} size={16} color={item.iconColor || (item.id === value ? '#fff' : '#1B7F5A')} />}
+    <Text style={[book.segmentText, item.id === value && book.segmentTextActive]}>{item.label}</Text>
+  </Pressable>)}</View>;
+}
+
+export function PanelGradient({ from, to }: { from: string; to: string }) {
+  return <View pointerEvents="none" aria-hidden style={StyleSheet.absoluteFill}>
+    <Svg width="100%" height="100%" preserveAspectRatio="none">
+      <Defs><LinearGradient id="panel" x1="0%" y1="0%" x2="100%" y2="65%">
+        <Stop offset="0%" stopColor={from} /><Stop offset="100%" stopColor={to} />
+      </LinearGradient></Defs>
+      <Rect width="100%" height="100%" fill="url(#panel)" />
+    </Svg>
+  </View>;
+}
+
+const bookColors = {
+  digital: { back: '#0D7490', spine: '#083344', accent: '#7DD3FC' },
+  sale: { back: '#1B7F5A', spine: '#0F3D2E', accent: '#E59A24' },
+  points: { back: '#A5560B', spine: '#713C0B', accent: '#FBBF24' },
+};
+export function BookCover({ doc, large = false }: { doc: Pick<Listing, 'type' | 'title' | 'cover'>; large?: boolean }) {
+  const color = bookColors[doc.type];
+  const dimensions = large ? book.large : book.small;
+  return doc.cover ? <Image source={{ uri: doc.cover }} resizeMode="cover" style={[book.frame, dimensions]} /> :
+    <View style={[book.frame, dimensions, { backgroundColor: color.back }]}>
+      <View style={[book.spine, { backgroundColor: color.spine }]} />
+      <View style={book.circle} />
+      <View style={book.caption}><View style={[book.stripe, { backgroundColor: color.accent }]} />
+        <Text style={book.code}>{doc.type === 'digital' ? 'PDF' : 'SÁCH IN'}</Text></View>
+      <Text numberOfLines={3} style={book.title}>{doc.title}</Text>
+    </View>;
+}
+export function Nav({ icon, label, press, active, create = false }: {
+  icon: React.ComponentProps<typeof Ionicons>['name']; label: string; press: () => void; active?: boolean; create?: boolean;
+}) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={create ? undefined : { selected: active }}
+    onPress={press} style={styles.navItem}>
+    <View style={create ? book.create : undefined}><Ionicons name={icon} size={create ? 25 : 20} color={create ? '#fff' : active ? '#1B7F5A' : '#5C7267'} /></View>
+    {!create && <Text numberOfLines={1} style={[styles.small, active && book.active]}>{label}</Text>}
   </Pressable>;
 }
-export function HomeTile({ name, glyph, color, circle, active, press }: { name: string; glyph: React.ComponentProps<typeof Ionicons>['name']; color: string; circle?: boolean; active?: boolean; press: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected: Boolean(active) }} onPress={press} style={styles.tile}>
-    <View style={[styles.tileIcon, { backgroundColor: color }, circle && styles.circle, active && styles.tileSelected]}>
-      <Ionicons name={glyph} size={21} color="#203448" />
-    </View>
-    <Text style={styles.tileText}>{name}</Text>
-  </Pressable>;
-}
-export function Nav({ icon, label, press }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; press: () => void }) {
-  return <Pressable accessibilityRole="button" onPress={press} style={styles.navItem}><Ionicons name={icon} size={21} color="#213347" /><Text style={styles.small}>{label}</Text></Pressable>;
-}
+
+const book = StyleSheet.create({
+  frame: { overflow: 'hidden', borderRadius: 9, justifyContent: 'space-between', padding: 8, paddingLeft: 11 },
+  small: { width: 73, height: 91 },
+  large: { width: 104, height: 131 },
+  spine: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },
+  circle: { position: 'absolute', width: 65, height: 65, borderRadius: 40, right: -24, bottom: -16, backgroundColor: '#ffffff24' },
+  stripe: { width: 17, height: 3, borderRadius: 3 },
+  caption: { gap: 4 },
+  code: { color: '#fff', fontSize: 9, fontWeight: '800' },
+  title: { color: '#fff', fontSize: 10, lineHeight: 13, fontWeight: '700' },
+  create: { marginTop: -12, width: 46, height: 46, borderRadius: 25, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#1B7F5A', borderWidth: 2, borderColor: '#fff' },
+  active: { color: '#1B7F5A', fontWeight: '800' },
+  segments: { flexDirection: 'row', gap: 4, padding: 4, backgroundColor: '#E6EFEA', borderRadius: 13 },
+  segment: { flex: 1, minWidth: 0, minHeight: 37, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 9 },
+  segmentActive: { backgroundColor: '#1B7F5A' },
+  segmentText: { color: '#0F3D2E', fontSize: 12, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  field: { padding: 11, gap: 2, borderRadius: 13, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E2ECE7' },
+  fieldLabel: { fontSize: 12, fontWeight: '600', color: '#526B5F' },
+  fieldInput: { fontSize: 14, fontWeight: '600', padding: 0 },
+  segmentTextActive: { color: '#fff' },
+});

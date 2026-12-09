@@ -10,6 +10,7 @@
     "mobile": "npm run start -w @edushare/mobile",
     "web": "npm run web -w @edushare/mobile",
     "check": "npm run check --workspaces --if-present",
+    "db:update": "npm run db:update -w @edushare/api",
     "seed:demo": "npm run seed:demo -w @edushare/api",
     "test": "npm run test -w @edushare/api",
     "catalog:sync": "npm run catalog:sync -w @edushare/api --"

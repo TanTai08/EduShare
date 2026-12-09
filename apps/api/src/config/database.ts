@@ -11,7 +11,7 @@ export function databaseStatus() {
   return configured ? 'disconnected' : 'not_configured';
 }
 
-export async function connectDatabase(uri: string | undefined) {
+export async function connectDatabase(uri: string | undefined, { strictCatalog = false } = {}) {
   configured = Boolean(uri);
   indexesReady = false;
   if (!uri) return;
@@ -30,12 +30,16 @@ export async function connectDatabase(uri: string | undefined) {
   try {
     await writeCatalog(bundledCatalog, true);
   } catch (error) {
-    console.warn(startupError('catalog-seed', error));
+    const message = startupError('catalog-seed', error);
+    if (strictCatalog) throw new Error(message);
+    console.warn(message);
   }
   try {
     await loadStoredCatalog();
   } catch (error) {
-    console.warn(startupError('catalog-read', error) + ' API đang dùng danh mục đi kèm.');
+    const message = startupError('catalog-read', error);
+    if (strictCatalog) throw new Error(message);
+    console.warn(message + ' API đang dùng danh mục đi kèm.');
   }
   indexesReady = true;
 }

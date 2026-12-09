@@ -2,7 +2,7 @@ import mongoose, { Schema } from 'mongoose';
 
 export const models = {
   users: mongoose.model('User', new Schema({
-    name: String, email: { type: String, unique: true }, password: String, schoolId: String, majorId: String, specializationId: String,
+    name: String, email: { type: String, unique: true }, password: String, schoolId: String, majorId: String, specializationId: String, customSchool: String, customMajor: String, region: String,
     avatar: String, points: { type: Number, default: 0 }, role: { type: String, default: 'student' },
     saved: [String], status: { type: String, default: 'active' }, dealVersion: Number,
   }, { timestamps: true })),
@@ -11,20 +11,53 @@ export const models = {
   })),
   docs: mongoose.model('Document', new Schema({
     title: String, subject: String, category: String, description: String, type: String,
-    price: Number, cover: String, fileUrl: String, fileName: String,
+    price: Number, cover: String, condition: String, fileUrl: String, fileName: String, storedPdfUrl: { type: String, select: false },
     pdf: { type: Buffer, select: false }, owner: String, status: String, feedback: String,
     approvedAt: Date, submittedAt: Date, revisions: Number, dealVersion: Number,
   }, { timestamps: true })),
   deals: mongoose.model('Deal', new Schema({
     doc: String, buyer: String, seller: String, type: String, price: Number, location: String,
-    time: String, status: String, confirmations: [String],
+    time: String, status: String, confirmations: [String], pickup: String, qrRequired: Boolean, qrVerifiedAt: Date,
+    qrHash: { type: String, select: false }, qrExpires: { type: Date, select: false },
   }, { timestamps: true })),
   points: mongoose.model('PointEntry', new Schema({
     key: { type: String, unique: true }, user: String, amount: Number, reason: String,
   }, { timestamps: true })),
   messages: mongoose.model('Message', new Schema({
-    from: String, to: String, text: String,
+    from: String, to: String, text: String, doc: String,
   }, { timestamps: true })),
+  study: mongoose.model('StudyMaterial', new Schema({
+    doc: { type: String, unique: true }, pages: [{ _id: false, page: Number, text: String }],
+    pageCount: Number, summary: [String], quiz: Schema.Types.Mixed,
+  }, { timestamps: true })),
+  pickupPlaces: mongoose.model('PickupPlace', new Schema({
+    name: String, address: String, region: String, kind: String, active: Boolean, demo: Boolean,
+  }).index({ region: 1, active: 1 })),
+  printStations: mongoose.model('PrintStation', new Schema({
+    name: String, address: String, region: String, pagePrice: Number, duplexPrice: Number, bindingPrice: Number,
+    active: Boolean, demo: Boolean,
+  }).index({ region: 1, active: 1 })),
+  printOrders: mongoose.model('PrintOrder', new Schema({
+    user: String, doc: String, station: String, pages: Number, duplex: Boolean, binding: Boolean, points: Number,
+    total: Number, pickupCode: String, status: String, requestId: String,
+  }, { timestamps: true }).index({ user: 1, requestId: 1 }, { unique: true })),
+  swapPreferences: mongoose.model('SwapPreference', new Schema({
+    user: { type: String, unique: true }, have: String, want: String, wants: [String],
+  }, { timestamps: true })),
+  swapOffers: mongoose.model('SwapOffer', new Schema({
+    region: String, members: [String], accepted: [String], verified: [String], status: String,
+    activeKey: { type: String, unique: true, sparse: true, select: false },
+    books: [{ _id: false, doc: String, owner: String, receiver: String, title: String, value: Number }],
+  }, { timestamps: true }).index({ members: 1, status: 1, createdAt: -1 })),
+  communityPosts: mongoose.model('CommunityPost', new Schema({
+    author: String, region: String, scope: String, topic: String, body: String, anonymous: Boolean, best: String,
+  }, { timestamps: true }).index({ scope: 1, region: 1, createdAt: -1 })),
+  communityComments: mongoose.model('CommunityComment', new Schema({
+    post: String, author: String, parent: String, body: String, doc: String,
+  }, { timestamps: true }).index({ post: 1, createdAt: 1 })),
+  communityReactions: mongoose.model('CommunityReaction', new Schema({
+    post: String, user: String, kind: String,
+  }).index({ post: 1, user: 1 }, { unique: true })),
   reports: mongoose.model('Report', new Schema({
     user: String, doc: String, reason: String, description: String, image: String, status: String,
     resolvedAt: Date, resolution: String, note: String,

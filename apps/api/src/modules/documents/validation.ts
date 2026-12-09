@@ -17,7 +17,7 @@ export const listing = z.object({
   category: requiredText('category'), description: requiredText('description'),
   type: z.enum(['digital', 'sale', 'points']),
   price: z.number({ invalid_type_error: 'Giá bán hoặc số điểm phải là số.' }).default(0),
-  cover: image.optional(), fileUrl: url.optional(),
+  cover: image.optional(), condition: text(180).optional(), fileUrl: url.optional(),
   fileName: text(160).optional(),
   pdf: z.string().max(4_200_000, 'Tệp PDF quá lớn.').regex(/^JVBERi0[A-Za-z0-9+/=]+$/, 'Tệp đính kèm không phải PDF hợp lệ.').optional(),
 }).superRefine(({ type, price, fileUrl, pdf }, ctx) => {

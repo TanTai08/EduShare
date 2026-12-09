@@ -1,19 +1,43 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { models } from '../../models.js';
-import { auth, checkParticipation, requireStudent } from '../../middlewares/auth.js';
-import { objectId } from '../../validation.js';
-import { createDeal, updateDeal } from './service.js';
+import { auth, checkParticipation, requireAdmin, requireStudent } from '../../middlewares/auth.js';
+import { academicRegions } from '../../../../../packages/contracts/index.js';
+import { objectId, text } from '../../validation.js';
+import { createDeal, issueHandoff, scanHandoff, updateDeal } from './service.js';
 import { dealInput } from './validation.js';
-import { publicUser } from '../users/profile.js';
+import { publicUser, userRegion } from '../users/profile.js';
+
+import { notify } from '../realtime/socket.js';
 
 const router = Router();
 
+router.get('/handoff/places', async (req, res) => {
+  const user = await requireStudent(req);
+  res.json(await models.pickupPlaces.find({ region: userRegion(user) || null, active: true }).sort('name'));
+});
+router.get('/admin/handoff/places', async (req, res) => {
+  await requireAdmin(req);
+  res.json(await models.pickupPlaces.find().sort('region name'));
+});
+router.post('/admin/handoff/places', async (req, res) => {
+  await requireAdmin(req);
+  const input = z.object({ name: text(100), address: text(120), kind: z.enum(['campus', 'locker']),
+    region: z.string().refine(region => academicRegions.some(item => item.name === region), 'Khu vực không hợp lệ.') }).parse(req.body);
+  res.status(201).json(await models.pickupPlaces.create({ ...input, active: true, demo: false }));
+});
+router.patch('/admin/handoff/places/:id', async (req, res) => {
+  await requireAdmin(req);
+  const { active } = z.object({ active: z.boolean() }).parse(req.body);
+  const place = await models.pickupPlaces.findByIdAndUpdate(objectId.parse(req.params.id), { $set: { active } }, { new: true });
+  res.status(place ? 200 : 404).json(place || { error: 'Không tìm thấy điểm hẹn.' });
+});
 router.post('/deals', async (req, res) => {
   const user = await requireStudent(req);
   checkParticipation(user);
   const input = dealInput.parse(req.body);
   const deal = await createDeal(user, input);
+  notify(req, [deal.buyer, deal.seller], 'deal:changed', deal.id);
   res.status(201).json(deal);
 });
 router.get('/deals', async (req, res) => {
@@ -29,7 +53,21 @@ router.post('/deals/:id/action', async (req, res) => {
   const user = await requireStudent(req);
   const { action } = z.object({ action: z.enum(['accept', 'cancel', 'confirm']) }).parse(req.body);
   const entry = await updateDeal(user.id, objectId.parse(req.params.id), action);
+  notify(req, [entry.buyer, entry.seller], 'deal:changed', entry.id);
   res.json(entry);
+});
+
+router.post('/deals/:id/qr', async (req, res) => {
+  const user = await requireStudent(req);
+  res.json(await issueHandoff(user.id, objectId.parse(req.params.id)));
+});
+router.post('/deals/:id/scan', async (req, res) => {
+  const user = await requireStudent(req);
+  const { code } = z.object({ code: z.string().trim().regex(/^[a-f0-9]{32}$/i) }).parse(req.body);
+  const entry = await scanHandoff(user.id, objectId.parse(req.params.id), code.toLowerCase());
+  const { qrHash: _hash, qrExpires: _expires, ...data } = entry.toObject();
+  notify(req, [entry.buyer, entry.seller], 'deal:changed', entry.id);
+  res.json(data);
 });
 
 export default router;

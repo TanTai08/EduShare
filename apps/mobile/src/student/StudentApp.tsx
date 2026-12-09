@@ -13,32 +13,37 @@ import { styles } from './styles';
 import { Button,Field,Avatar,Cover,Nav } from './ui';
 import { blank,emptyLibrary,price,searchable,status,type AiTurn,type LibraryData,type Deal,type Message,type ModerationNotice,type Page,type Point,type Review,type User } from './models';
 import { emptyEducation, type EducationDraft } from './features/academic/EducationFields';
-import { AccountScreen } from './features/account/AccountScreen';
+import { AccountScreen, EditProfileScreen, WalletCard } from './features/account/AccountScreen';
 import { DealsScreen } from './features/deals/DealsScreen';
 import { appointmentTimestamp, formatAppointment, pastAppointmentMessage, type Appointment } from '../../../../packages/contracts/appointment';
 import { AuthScreen } from './features/auth/AuthScreen';
-import { MobileHome } from './features/catalog/MobileHome';
+import { DiscoveryHome } from './features/catalog/DiscoveryHome';
 import { DocumentScreen } from './features/documents/DocumentScreen';
 import { PublishScreen } from './features/publish/PublishScreen';
 import { validatePublish } from './features/publish/validation';
 import { readPickedPdf } from './features/publish/readPdf';
 import { MessagingScreen } from './features/messages/MessagingScreen';
-import { LibraryHome,StudentLibrary } from './features/catalog/LibraryHome';
+import { StudyAssistant } from './features/assistant/StudyAssistant';
+import { StudentLibrary } from './features/catalog/LibraryHome';
 import { Workspace,palette,type Destination } from './Workspace';
 
 import { useAuth } from '../context/AuthContext';
+import { BarterScreen, CommunityScreen } from './features/network/CommunityScreens';
+import { StudyScreen, PrintCatalog, PrintScreen } from './features/network/StudyScreens';
+import { useRealtime } from './features/network/useRealtime';
 import { endpoint } from '../services/api';
 
 export default function EduShare() {
   const { width } = useWindowDimensions();
   const desktop = Platform.OS === 'web' && width >= 900;
-  const [page, go] = useState<Page>('welcome');
+  const [page, go] = useState<Page>(() => desktop ? 'home' : 'welcome');
   const history = useRef<Page[]>([]);
   const scroll = useRef<ScrollView>(null);
-  const libraryStart = useRef(0);
   const afterLogin = useRef<Page>('home');
   const { token, user: me, restoredUser, api, signIn, signOut, updateUser } = useAuth();
   const previousToken = useRef('');
+  const currentToken = useRef(token);
+  currentToken.current = token;
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [items, setItems] = useState<Listing[]>([]);
@@ -55,8 +60,9 @@ export default function EduShare() {
   const [list, setList] = useState<Listing[]>([]);
   const [doc, setDoc] = useState<Listing>(sample[0]);
   const [q, setQ] = useState('');
-  const [category, setCategory] = useState('');
   const [region, setRegion] = useState('Đà Nẵng');
+  const [scope, setScope] = useState<'national' | 'local'>('national');
+  const [regionQuery, setRegionQuery] = useState('');
   const [filter, setFilter] = useState<ListingType | ''>('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -70,17 +76,20 @@ export default function EduShare() {
   const [aiFields, setAiFields] = useState<string[]>([]);
   const [editing, setEditing] = useState('');
   const [place, setPlace] = useState('');
+  const [pickup, setPickup] = useState('');
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [peer, setPeer] = useState<PublicUser>(sample[0].owner);
   const [contacts, setContacts] = useState<PublicUser[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [chatDocument, setChatDocument] = useState<Listing | null>(null);
   const [reviewItems, setReviews] = useState<Review[]>([]);
+  const [reputation, setReputation] = useState<{ rating?: number; qrDeals: number; pdfs: number; replyRate?: number; replyMinutes?: number; books: Listing[] }>();
   const [deals, setDeals] = useState<Deal[]>([]);
   const [selectedDeal, setSelectedDeal] = useState('');
   const [points, setPoints] = useState<{ balance: number; entries: Point[] }>({ balance: 0, entries: [] });
   const [message, setMessage] = useState('');
   const [turns, setTurns] = useState<AiTurn[]>([]);
+  const [question, setQuestion] = useState('');
   const [reason, setReason] = useState('');
   const [evidence, setEvidence] = useState('');
   const [rating, setRating] = useState(5);
@@ -108,12 +117,16 @@ export default function EduShare() {
     return true;
   }
   useEffect(() => {
-    if (desktop) scroll.current?.scrollTo({ y: 0, animated: false });
-  }, [desktop, page]);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [page]);
 
   function secured(next: Page) {
     if (!me) { afterLogin.current = next; open('login'); return; }
     open(next);
+  }
+  function openAssistant(prompt?: string) {
+    if (prompt) setQuestion(prompt);
+    secured('assistant');
   }
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', back);
@@ -128,21 +141,21 @@ export default function EduShare() {
     const previous = previousToken.current;
     previousToken.current = token;
     if (!previous || token) return;
-    setTurns([]); setDeals([]); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
+    setTurns([]); setQuestion(''); setDeals([]); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
     setMessage(''); setChatDocument(null); setReviews([]); setPoints({ balance: 0, entries: [] }); setForm(blank); setPublishChecked(false); setAiFields([]); setEditing('');
-    setProfileName(''); setAvatar(''); setEducation(emptyEducation); setEvidence(''); setReason(''); setReviewDeal(''); setPlace(''); setAppointment(null);
+    setProfileName(''); setAvatar(''); setEducation(emptyEducation); setEvidence(''); setReason(''); setReviewDeal(''); setPlace(''); setPickup(''); setAppointment(null);
     activeChat.current = ''; libraryDirty.current = false; setLibrary(emptyLibrary); setLibraryFilter(''); setLibraryQuery(''); setModerationNotices([]);
-    afterLogin.current = 'home'; history.current = []; go('welcome');
-  }, [token]);
+    afterLogin.current = 'home'; history.current = []; go(desktop ? 'home' : 'welcome');
+  }, [token, desktop]);
   useEffect(() => {
     if (page !== 'home' || me?.role === 'admin') return;
     let alive = true;
     setCatalogState('loading');
-    void api<Listing[]>('/documents?region=' + encodeURIComponent(region) + (filter ? '&type=' + filter : '')).then(rows => {
+    void api<Listing[]>('/documents?region=' + encodeURIComponent(region) + '&scope=' + (scope === 'national' ? 'network' : 'local') + (filter ? '&type=' + filter : '')).then(rows => {
       if (alive) { setItems(rows); setCatalogState('ready'); }
     }).catch(() => { if (alive) { setItems([]); setCatalogState('error'); } });
     return () => { alive = false; };
-  }, [page, region, filter, catalogRefresh, me?.role]);
+  }, [page, region, scope, filter, catalogRefresh, me?.role]);
   useEffect(() => {
     if (page !== 'detail' || doc.status !== 'approved' || doc.type === 'digital' || doc.fulfilled || doc.id.startsWith('sample')) return;
     let active = true;
@@ -163,8 +176,7 @@ export default function EduShare() {
     if (page === 'register' && password !== confirmation) throw new Error('Mật khẩu xác nhận chưa khớp.');
     if (page === 'register' && !registration.schoolId) throw new Error('Vui lòng chọn khu vực và trường.');
     const response = page === 'register'
-      ? await signIn('register', { name, email, password, schoolId: registration.schoolId, majorId: registration.majorId,
-        specializationId: registration.specializationId })
+      ? await signIn('register', { name, email, password, ...registration })
       : await signIn('login', { email, password });
     setRegistration(emptyEducation); setRegion(response.user.region); setPassword(''); setConfirmation('');
     const destination = afterLogin.current;
@@ -175,8 +187,10 @@ export default function EduShare() {
       go(destination);
     }
   });
-  async function pick(): Promise<string | undefined> {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], base64: true, quality: 0.45 });
+  async function pick(camera = false): Promise<string | undefined> {
+    if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) throw new Error('Hãy cấp quyền camera để chụp bìa sách.');
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], base64: true, quality: 0.45 };
+    const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
     const value = result.assets?.[0];
     if (result.canceled || !value?.base64) return;
     const encoded = 'data:image/jpeg;base64,' + value.base64;
@@ -207,8 +221,7 @@ export default function EduShare() {
     void run(async () => { await loadWorkspaceData(destination); open(destination); });
   }
   function openInbox() {
-    if (!me) { open('login'); return; }
-    void run(async () => { setContacts(await api<PublicUser[]>('/chat')); open('inbox'); });
+    openWorkspacePage('inbox');
   }
   function openDeal(id: string) { setSelectedDeal(id); open('dealProgress'); }
   function showDeals(destination: 'deals' | 'notifications' = 'deals') { openWorkspacePage(destination); }
@@ -222,11 +235,32 @@ export default function EduShare() {
     const draft = message.trim();
     if (!draft) return;
     const recipient = peer.id;
-    const sent = await api<Message>('/chat/' + recipient, 'POST', { text: draft });
+    const sent = await api<Message>('/chat/' + recipient, 'POST', { text: draft, doc: chatDocument?.id });
     if (activeChat.current !== recipient) return;
     setMessage(current => current.trim() === draft ? '' : current);
     setMessages(rows => rows.some(row => row._id === sent._id) ? rows : [...rows, sent]);
   }
+  useRealtime(token, event => {
+    if (event === 'chat:changed') {
+      const recipient = peer.id;
+      if (page === 'chat') void api<Message[]>('/chat/' + recipient).then(rows => {
+        if (currentToken.current === token && activeChat.current === recipient) setMessages(rows);
+      }).catch(() => {});
+      if (page === 'inbox' || page === 'chat') void api<PublicUser[]>('/chat').then(rows => {
+        if (currentToken.current === token) setContacts(rows);
+      }).catch(() => {});
+    } else void api<Deal[]>('/deals').then(rows => {
+      if (currentToken.current === token) setDeals(rows);
+    }).catch(() => {});
+  });
+  useEffect(() => {
+    if (page !== 'chat' || chatDocument) return;
+    const id = [...messages].reverse().find(item => item.doc)?.doc;
+    if (!id) return;
+    let active = true;
+    void api<Listing>('/documents/' + encodeURIComponent(id)).then(item => { if (active) setChatDocument(item); }).catch(() => {});
+    return () => { active = false; };
+  }, [page, messages, chatDocument, api]);
   const fulfilledIds = new Set(deals.filter(deal => deal.status === 'completed').map(deal => deal.doc));
   function withAvailability(value: Listing) {
     return !value.fulfilled && fulfilledIds.has(value.id) ? { ...value, fulfilled: true } : value;
@@ -235,7 +269,7 @@ export default function EduShare() {
     if (withAvailability(doc).fulfilled) { setNotice('Tài liệu đã được giao.'); return; }
     if (me && doc.owner.id === me.id) { setNotice('Đây là tài liệu của bạn.'); return; }
     if (me && doc.owner.region !== me.region) { setNotice('Tài liệu này giao nhận tại ' + doc.owner.region + '. Hãy chọn tài liệu cùng khu vực với trường của bạn.'); return; }
-    setPlace(''); setAppointment(null); secured('appointment');
+    setPlace(''); setPickup(''); setAppointment(null); secured('appointment');
   }
   function saveListing() {
     if (!me) { secured('detail'); return; }
@@ -247,11 +281,10 @@ export default function EduShare() {
   }
   function reportListing() { setReason(''); setEvidence(''); secured('report'); }
   function showListing(value: Listing) { setDoc(value); open('detail'); }
-  function clearCatalog() { setQ(''); setCategory(''); setFilter(''); }
+  function clearCatalog() { setQ(''); setFilter(''); }
   function submitSearch() {
-    setCategory(''); setFilter('');
+    setFilter('');
     if (page !== 'home') open('home');
-    else scroll.current?.scrollTo({ y: libraryStart.current, animated: true });
   }
   function openPdf() {
     if (busy) return;
@@ -282,8 +315,11 @@ export default function EduShare() {
     return () => { alive = false; clearInterval(timer); };
   }, [token, page]);
   function showPeer(user: PublicUser) {
-    setPeer(user); setReviews([]); open('profile');
-    if (!user.id.startsWith('sample')) void run(async () => setReviews((await api<{ reviews: Review[] }>('/users/' + user.id)).reviews));
+    setPeer(user); setReviews([]); setReputation(undefined); open('profile');
+    if (!user.id.startsWith('sample')) void run(async () => {
+      const profile = await api<NonNullable<typeof reputation> & { reviews: Review[] }>('/users/' + user.id);
+      setReviews(profile.reviews); setReputation(profile);
+    });
   }
   function startChat(user: PublicUser, listing: Listing | null = null) {
     if (!me) { open('login'); return; }
@@ -292,12 +328,12 @@ export default function EduShare() {
     activeChat.current = user.id; setPeer(user); setChatDocument(listing); setMessages([]); setMessage(''); open('chat');
   }
   useEffect(() => {
-    if (!desktop || !token || page !== 'chat') return;
+    if (!token || page !== 'chat') return;
     let alive = true;
     void api<PublicUser[]>('/chat').then(rows => { if (alive) setContacts(rows); }).catch(() => {});
     void api<Deal[]>('/deals').then(rows => { if (alive) setDeals(rows); }).catch(() => {});
     return () => { alive = false; };
-  }, [desktop, token, page, api]);
+  }, [token, page, api]);
   useEffect(() => {
     if (!token || Platform.OS !== 'web' || page !== 'saved' || !libraryDirty.current) return;
     let alive = true;
@@ -316,6 +352,10 @@ export default function EduShare() {
     setPublishChecked(true);
     setNotice('');
     if (!Object.keys(validateDraft()).length) open('preview');
+    else {
+      setNotice('Vui lòng kiểm tra các mục được đánh dấu trong biểu mẫu.');
+      scroll.current?.scrollTo({ y: 0, animated: true });
+    }
   }
   const submit = () => run(async () => {
     if (Object.keys(validateDraft()).length) {
@@ -329,6 +369,7 @@ export default function EduShare() {
       fileUrl: type === 'digital' ? form.fileUrl.trim() || undefined : undefined,
       pdf: type === 'digital' ? form.pdf || undefined : undefined,
       fileName: type === 'digital' ? form.fileName || undefined : undefined,
+      condition: type === 'digital' ? undefined : form.condition,
     });
     setForm(blank); setPublishChecked(false); setAiFields([]); setEditing(''); open('posted');
   });
@@ -337,16 +378,11 @@ export default function EduShare() {
       <Cover doc={value} /><View style={styles.flex}><Text style={styles.bold}>{value.title}</Text><Text style={styles.small}>{value.owner?.name}</Text><Text style={styles.small}>{value.owner?.school}</Text><Text style={styles.price}>{price(withAvailability(value))}</Text></View>
     </Pressable>;
   }
-  function toggleFilter(value: ListingType) { setQ(''); setCategory(''); setFilter(current => current === value ? '' : value); }
-  const keyword = desktop ? searchable(q.trim()) : q.toLowerCase();
-  const matches = items.filter(item => {
-    if (item.fulfilled || fulfilledIds.has(item.id)) return false;
-    const values = [item.title, item.subject, item.category, item.owner?.school];
-    if (desktop) values.push(item.owner?.name);
-    const matchesKeyword = values.some(value => (desktop ? searchable(value || '') : (value || '').toLowerCase()).includes(keyword));
-    return matchesKeyword && (!desktop || !category || searchable(item.category || '').includes(searchable(category)));
-  });
-  if (me?.role === 'admin') return <AdminConsole api={api} endpoint={endpoint} me={me} logout={logout} logoutBusy={busy} logoutError={notice} />;
+  const keyword = searchable(q.trim());
+  const matches = items.filter(item => !item.fulfilled && !fulfilledIds.has(item.id) &&
+    [item.title, item.subject, item.category, item.owner?.school, item.owner?.name]
+      .some(value => searchable(value || '').includes(keyword)));
+  if (me?.role === 'admin') return <AdminConsole api={api} endpoint={endpoint} token={token} me={me} logout={logout} logoutBusy={busy} logoutError={notice} />;
   if (page === 'welcome' || page === 'login' || page === 'register') {
     return <AuthScreen page={page} desktop={desktop} open={open} leaveAuth={() => {
       const previous = history.current.at(-1);
@@ -355,23 +391,39 @@ export default function EduShare() {
     }} name={name} setName={setName} email={email} setEmail={setEmail} password={password} setPassword={setPassword}
       confirmation={confirmation} setConfirmation={setConfirmation} education={registration} setEducation={setRegistration} notice={notice} busy={busy} authenticate={authenticate} />;
   }
-  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Hồ sơ của tôi', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ công khai', assistant: 'Trợ lý AI', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', pdfOpened: 'Tài liệu PDF', reportSent: 'Đã gửi báo cáo' };
+  function openProfileEditor(destination: 'edit' | 'education') {
+    if (!me) return;
+    setProfileName(me.name);
+    setAvatar(me.avatar || '');
+    setEducation({ region: academicRegions.find(item => item.name === me.region)?.id || '', schoolId: me.schoolId || '',
+      majorId: me.majorId, specializationId: me.specializationId, customSchool: me.customSchool, customMajor: me.customMajor });
+    open(destination);
+  }
+  const printCatalog = () => secured('printCatalog');
+  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ công khai', assistant: 'Trợ lý học liệu', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', pdfOpened: 'Tài liệu PDF', reportSent: 'Đã gửi báo cáo', study: 'Study Copilot', printing: 'Trạm in nội vùng', printCatalog: 'Chọn PDF để in', community: 'Cộng đồng', barter: 'Đổi sách' };
   const destinations: Destination[] = [
     { key: 'home', label: 'Trang chủ', icon: 'home-outline', open: () => { clearCatalog(); open('home'); scroll.current?.scrollTo({ y: 0 }); } },
     { key: 'saved', label: 'Thư viện', icon: 'bookmark-outline', open: () => { setLibraryFilter(''); setLibraryQuery(''); openWorkspacePage('saved'); } },
     { key: 'publish', label: 'Đăng tài liệu', icon: 'add-circle-outline', open: startPublish },
     { key: 'inbox', label: 'Tin nhắn', icon: 'chatbubble-outline', open: () => openWorkspacePage('inbox') },
+    { key: 'community', label: 'Cộng đồng', icon: 'people-outline', open: () => secured('community') },
+    { key: 'barter', label: 'Đổi sách', icon: 'repeat-outline', open: () => secured('barter') },
     { key: 'deals', label: 'Giao dịch', icon: 'swap-horizontal-outline', open: () => { setDealFilter(''); showDeals(); } },
-    { key: 'assistant', label: 'Trợ lý AI', icon: 'sparkles-outline', open: () => secured('assistant') },
-    { key: 'account', label: 'Hồ sơ', icon: 'person-circle-outline', open: () => secured('account') },
+    { key: 'assistant', label: 'Trợ lý học liệu', icon: 'sparkles-outline', open: openAssistant },
+    { key: 'account', label: 'Cá nhân', icon: 'person-outline', open: () => secured('account') },
   ];
-  const active = ['preview', 'posted'].includes(page) ? 'publish' : ['edit', 'mine', 'wallet'].includes(page) ? 'account' :
+  const active = ['preview', 'posted'].includes(page) ? 'publish' : ['edit', 'education', 'mine', 'wallet'].includes(page) ? 'account' :
     page === 'chat' ? 'inbox' : ['appointment', 'dealProgress', 'review'].includes(page) ? 'deals' : page;
-  const isWidePage = ['home', 'saved', 'detail', 'account', 'publish'].includes(page);
+  const isWidePage = ['home', 'saved', 'detail'].includes(page);
+  const sitePage = ['community', 'account', 'edit', 'education', 'publish', 'wallet'].includes(page);
+  const ownHeading = page === 'community' || page === 'account';
+  const formHeading = page === 'publish' || page === 'edit' || page === 'education';
+  const goBack = () => { if (!back()) open('home'); };
   const readCover = () => void run(async () => {
-      const result = await api<Partial<typeof blank>>('/ai/cover', 'POST', { cover: form.cover });
+      const { suggestedPrice, referenceCount, ...result } = await api<Partial<typeof blank> & { suggestedPrice?: number; referenceCount?: number }>('/ai/cover', 'POST', { cover: form.cover });
+      if (type === 'sale' && suggestedPrice) setNotice('Giá tham chiếu ' + suggestedPrice.toLocaleString('vi-VN') + ' ₫ từ ' + referenceCount + ' sách cùng tên. Bạn có thể chỉnh giá.');
       setAiFields(Object.entries(result).filter(([, value]) => Boolean(value)).map(([key]) => key));
-      setForm(old => ({ ...old, title: result.title || old.title, subject: result.subject || old.subject, category: result.category || old.category, description: result.description || old.description }));
+      setForm(old => ({ ...old, title: result.title || old.title, subject: result.subject || old.subject, category: result.category || old.category, description: result.description || old.description, cost: old.cost || (type === 'sale' && suggestedPrice ? String(suggestedPrice) : '') }));
     });
   const pickPdf = () => void run(async () => {
     const selected = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', multiple: false, copyToCacheDirectory: true });
@@ -383,29 +435,35 @@ export default function EduShare() {
   const visibleDeals = !desktop || !dealFilter ? deals : deals.filter(deal =>
     deal.status === dealFilter || (dealFilter === 'scheduled' && deal.status === 'waiting'));
   const visibleContacts = desktop ? contacts.filter(user => searchable(user.name).includes(searchable(contactQuery.trim()))) : contacts;
-  const relatedDeal = desktop && page === 'chat' ? deals.find(deal =>
-    deal.counterparty?.id === peer.id && ['requested', 'scheduled', 'waiting'].includes(deal.status)) : undefined;
+  const relatedDeal = page === 'chat' ? deals.find(deal =>
+    deal.counterparty?.id === peer.id && (!chatDocument || deal.doc === chatDocument.id) &&
+      ['requested', 'scheduled', 'waiting', 'completed'].includes(deal.status)) : undefined;
   const content = (
-    <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={desktop && styles.webScroll}
-      contentContainerStyle={[styles.content, desktop && (isWidePage ? styles.webWide : styles.webPage)]}>
-      {heading[page] && (desktop ? <View style={styles.webHeading}>
+    <><ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={desktop && styles.webScroll}
+      contentContainerStyle={[styles.content, desktop && (isWidePage ? styles.webWide : styles.webPage), sitePage && styles.sitePage]}>
+      {formHeading && <View style={styles.siteHeading}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.siteBack}>
+          <Ionicons name="arrow-back" size={19} color="#0F3D2E" />
+        </Pressable>
+        <Text accessibilityRole="header" aria-level={1} style={styles.siteTitle}>{heading[page]}</Text>
+        <View style={styles.siteBackSpacer} />
+      </View>}
+      {heading[page] && !ownHeading && !formHeading && (desktop ? <View style={styles.webHeading}>
         <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={() => { if (!back()) open('home'); }} style={styles.webBack}><Ionicons name="arrow-back" size={19} color={palette.navy} /></Pressable>
         <Text accessibilityRole="header" aria-level={1} style={styles.webTitle}>{heading[page]}</Text>
-      </View> : <Pressable accessibilityRole="button" onPress={() => { if (!back()) open('home'); }} style={styles.row}><Ionicons name="arrow-back" size={22} /><Text style={styles.heading}>{heading[page]}</Text></Pressable>)}
+      </View> : <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.row}><Ionicons name="arrow-back" size={22} /><Text style={styles.heading}>{heading[page]}</Text></Pressable>)}
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
-      {page === 'home' && desktop && <LibraryHome rows={matches} status={catalogState} width={width} region={region} filter={filter}
-        keyword={q} category={category} onCategory={value => { setFilter(''); setQ(''); setCategory(current => current === value ? '' : value); }}
-        onFilter={toggleFilter} onReset={clearCatalog} onRetry={() => setCatalogRefresh(n => n + 1)}
-        onChat={() => openWorkspacePage('inbox')} onRegion={() => open('region')} onAssistant={() => secured('assistant')}
-        onBrowse={() => scroll.current?.scrollTo({ y: libraryStart.current, animated: true })}
-        onCatalogLayout={offset => { libraryStart.current = offset; }} onOpen={showListing} />}
-      {page === 'home' && !desktop && <MobileHome q={q} setQ={setQ} filter={filter} setFilter={setFilter} toggleFilter={toggleFilter}
-        catalogState={catalogState} matches={matches} region={region} onNotifications={() => showDeals('notifications')} onChat={openInbox}
-        onRetry={() => setCatalogRefresh(n => n + 1)} onOpen={showListing} onRegion={() => open('region')} onAssistant={() => secured('assistant')} />}
+      {page === 'home' && <DiscoveryHome width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope}
+        onScope={value => { setScope(value); setFilter(''); }} onFilter={setFilter} catalogState={catalogState} matches={matches}
+        region={region} school={me?.region === region ? me?.school : undefined} viewerRegion={me?.region || region}
+        onNotifications={() => showDeals('notifications')} onChat={openInbox} onRegion={() => open('region')}
+        onRetry={() => setCatalogRefresh(n => n + 1)} onOpen={showListing} onPrint={printCatalog} />}
       {page === 'region' && <>
         <View style={styles.panel}><Text style={styles.bold}>Khu vực hồ sơ</Text><Text>{me?.region || 'Chọn trường khi đăng ký.'}</Text><Text style={styles.small}>Mua bán và nhận bằng điểm áp dụng trong cùng khu vực. PDF miễn phí có thể tải ở mọi nơi.</Text></View>
-        {['Đà Nẵng', 'Huế'].map(value => <Button key={value} caption={value} onPress={() => { setRegion(value); open('home'); }} alt={value !== region} />)}
+        <Field label="Tìm tỉnh hoặc thành phố" value={regionQuery} change={setRegionQuery} />
+        {academicRegions.filter(item => searchable(item.name).includes(searchable(regionQuery))).map(({ name: value }) =>
+          <Button key={value} caption={value} onPress={() => { setRegion(value); setRegionQuery(''); open('home'); }} alt={value !== region} />)}
       </>}
       {page === 'notifications' && moderationNotices.map(entry => <View key={entry.id} style={styles.panel}>
         <Text style={styles.bold}>{status[entry.action] || entry.action}</Text><Text>{entry.title}</Text>
@@ -415,23 +473,24 @@ export default function EduShare() {
       {page === 'notifications' && (deals.length ? deals.map(deal => <Pressable accessibilityRole="button" key={deal._id} style={styles.panel} onPress={() => { setSelectedDeal(deal._id); open('dealProgress'); }}>
         <Text style={styles.bold}>{status[deal.status]}</Text><Text>{deal.document?.title || 'Tài liệu'}</Text><Text style={styles.small}>{deal.counterparty?.name} · {deal.time}</Text>
       </Pressable>) : !moderationNotices.length && <Text>Chưa có thông báo.</Text>)}
-      {(page === 'detail' || page === 'pdfOpened') && <DocumentScreen page={page} desktop={desktop} doc={withAvailability(doc)} saved={!!me?.saved.includes(doc.id)}
-        onOpenPdf={openPdf} onBook={bookListing} onChat={startChat} onSave={saveListing} onReport={reportListing} onProfile={showPeer}
+      {(page === 'detail' || page === 'pdfOpened') && <DocumentScreen page={page} desktop={desktop} doc={withAvailability(doc)} viewerRegion={me?.region || region} own={me?.id === doc.owner?.id} saved={!!me?.saved.includes(doc.id)}
+        onOpenPdf={openPdf} onStudy={() => secured('study')} onBook={bookListing} onChat={startChat} onSave={saveListing} onReport={reportListing} onProfile={showPeer}
         onBackToDetail={() => { if (!back()) open('detail'); }} onHome={() => open('home')} />}
       {(page === 'appointment' || page === 'deals' || page === 'dealProgress' || page === 'review') && <DealsScreen page={page} desktop={desktop} doc={doc}
-        listingCard={page === 'appointment' ? card(doc) : null} place={place} setPlace={setPlace} appointment={appointment}
+        listingCard={page === 'appointment' ? card(doc) : null} place={place} setPlace={setPlace} pickup={pickup} setPickup={setPickup} appointment={appointment}
         setAppointment={value => { setAppointment(value); setNotice(''); }}
         onBook={() => void run(async () => {
           if (!place.trim()) throw new Error('Vui lòng nhập điểm hẹn.');
           if (!appointment) throw new Error('Vui lòng chọn ngày và giờ hẹn.');
           if (appointmentTimestamp(appointment) <= Date.now()) throw new Error(pastAppointmentMessage);
-          const created = await api<Deal>('/deals', 'POST', { doc: doc.id, location: place.trim(), time: formatAppointment(appointment) });
+          const created = await api<Deal>('/deals', 'POST', { doc: doc.id, location: place.trim(), pickup: pickup || undefined, time: formatAppointment(appointment) });
           setSelectedDeal(created._id);
           setDeals(current => [{ ...created, document: { title: doc.title, cover: doc.cover }, counterparty: doc.owner }, ...current]);
           open('dealProgress');
         })}
         dealFilter={dealFilter} setDealFilter={setDealFilter} visibleDeals={visibleDeals} deals={deals} selectedDeal={selectedDeal} onSelectDeal={openDeal}
-        showPeer={showPeer} startChat={startChat} me={me} act={act}
+        showPeer={showPeer} startChat={startChat} me={me} act={act} api={api}
+        onUpdate={result => { libraryDirty.current = true; setDeals(current => current.map(deal => deal._id === result._id ? { ...deal, ...result } : deal)); }}
         onReview={id => { setReviewDeal(id); setRating(5); open('review'); }}
         rating={rating} setRating={setRating} message={message} setMessage={setMessage}
         onReviewSubmit={() => void run(async () => {
@@ -439,73 +498,82 @@ export default function EduShare() {
           if (!back()) open('dealProgress');
           setNotice('Đã gửi đánh giá.');
         })} />}
-      {(page === 'publish' || page === 'preview' || page === 'posted') && <PublishScreen page={page} desktop={desktop} form={form} aiFields={aiFields} errors={publishChecked ? validateDraft() : {}}
+      {(page === 'publish' || page === 'preview' || page === 'posted') && <PublishScreen page={page} region={me?.region || region} school={me?.school} form={form} aiFields={aiFields} errors={publishChecked ? validateDraft() : {}}
         type={type} chooseType={chooseType} formField={formField} onCover={() => void run(async () => { const value = await pick(); if (value) formField('cover')(value); })}
-        onReadCover={readCover} onPickPdf={pickPdf} onPdfUrl={value => setForm(current => ({ ...current, fileUrl: value, pdf: '', fileName: '' }))}
-        onPreview={previewDraft} onSubmit={() => void submit()} onEdit={() => open('publish')} onMine={() => loadList('/documents/mine', 'mine')} />}
-      {(page === 'account' || page === 'edit') && me && <AccountScreen page={page} desktop={desktop} me={me} avatar={avatar} profileName={profileName}
-        setProfileName={setProfileName} education={education} setEducation={setEducation}
-        onEdit={() => {
-          setProfileName(me.name); setAvatar(me.avatar || '');
-          setEducation({ region: academicRegions.find(item => item.name === me.region)?.id || '', schoolId: me.schoolId || '',
-            majorId: me.majorId, specializationId: me.specializationId });
-          open('edit');
-        }}
-        onSaved={() => { setLibraryFilter('saved'); openWorkspacePage('saved'); }} onMine={() => loadList('/documents/mine', 'mine')}
-        onDeals={() => showDeals()} onWallet={() => openWorkspacePage('wallet')} onLogout={logout}
+        onCamera={Platform.OS !== 'web' ? () => void run(async () => { const value = await pick(true); if (value) formField('cover')(value); }) : undefined}
+        onReadCover={readCover} onPickPdf={pickPdf}
+        onSubmit={() => void submit()} onEdit={() => open('publish')} onMine={() => loadList('/documents/mine', 'mine')} />}
+      {page === 'account' && me && <AccountScreen api={api} me={me} onEdit={() => openProfileEditor('edit')}
+        onEducation={() => openProfileEditor('education')} onSaved={() => { setLibraryFilter('saved'); openWorkspacePage('saved'); }}
+        onMine={() => loadList('/documents/mine', 'mine')} onDeals={() => showDeals()} onWallet={() => openWorkspacePage('wallet')}
+        onLogout={logout} onPrint={printCatalog} onPublish={startPublish} onInbox={openInbox} onReputation={() => showPeer(me)} />}
+      {(page === 'edit' || page === 'education') && me && <EditProfileScreen me={me} avatar={avatar} name={profileName}
+        setName={setProfileName} educationOnly={page === 'education'} education={education} setEducation={setEducation} busy={busy}
         onPickAvatar={() => void run(async () => { const value = await pick(); if (value) setAvatar(value); })}
-        onSaveProfile={() => void run(async () => {
+        onSave={() => void run(async () => {
           if (!education.schoolId) throw new Error('Vui lòng chọn khu vực và trường.');
-          const user = await api<User>('/me', 'PATCH', { name: profileName, avatar: avatar || undefined, education });
+          const user = await api<User>('/me', 'PATCH', {
+            ...(page === 'edit' ? { name: profileName, avatar: avatar || undefined } : {}), education,
+          });
           updateUser(user);
           if (user.region !== me.region) setRegion(user.region);
-          open('account');
+          if (!back()) open('account');
         })} />}
       {page === 'saved' && (desktop ? <StudentLibrary data={library} selected={libraryFilter} choose={setLibraryFilter} query={libraryQuery}
         change={setLibraryQuery} onOpen={showListing} onBrowse={() => open('home')} width={width} /> :
         list.length ? list.map(item => card(item)) : <Text>Chưa có tài liệu đã lưu.</Text>)}
       {page === 'mine' && (list.length ? list.map(item => <View key={item.id} style={styles.panel}>
         {card(item)}{!withAvailability(item).fulfilled && <Text>{status[item.status]}</Text>}{!!item.feedback && <Text style={styles.small}>{item.feedback}</Text>}
-        {item.status === 'revision' && <Button caption="Sửa và gửi lại" onPress={() => { setEditing(item.id); setPublishChecked(false); setAiFields([]); setType(item.type); setForm({ title: item.title, subject: item.subject, category: item.category, description: item.description, cover: item.cover || '', cost: String(item.price), fileUrl: item.fileUrl || '', fileName: item.fileName || '', pdf: '' }); open('publish'); }} />}
+        {item.status === 'revision' && <Button caption="Sửa và gửi lại" onPress={() => { setEditing(item.id); setPublishChecked(false); setAiFields([]); setType(item.type); setForm({ title: item.title, subject: item.subject, category: item.category, description: item.description, condition: item.condition || '', cover: item.cover || '', cost: String(item.price), fileUrl: item.fileUrl || '', fileName: item.fileName || '', pdf: '' }); open('publish'); }} />}
       </View>) : <Text>Chưa có bài đăng.</Text>)}
-      {page === 'wallet' && <><View style={styles.hero}><Text style={styles.heading}>{points.balance} điểm khả dụng</Text></View>{points.entries.map(p => <View key={p._id} style={styles.panel}><Text style={styles.bold}>{p.amount > 0 ? '+' : ''}{p.amount} điểm</Text><Text>{p.reason}</Text></View>)}</>}
-      {page === 'profile' && <><View style={styles.hero}><Avatar user={peer} /><Text style={styles.heading}>{peer.name}</Text><Text>{peer.school}</Text><Text>{reviewItems.length ? (reviewItems.reduce((sum, r) => sum + r.rating, 0) / reviewItems.length).toFixed(1) + ' ★' : 'Chưa có đánh giá'}</Text></View><Button caption="Nhắn tin" onPress={() => startChat(peer)} />{reviewItems.map(r => <View key={r._id} style={styles.panel}><Text style={styles.bold}>{r.rating} ★</Text><Text>{r.text}</Text></View>)}</>}
+      {page === 'wallet' && <><WalletCard balance={points.balance} region={me?.region || region} onPrint={printCatalog} onPublish={startPublish} />{points.entries.map(p => <View key={p._id} style={styles.panel}><Text style={styles.bold}>{p.amount > 0 ? '+' : ''}{p.amount} điểm</Text><Text>{p.reason}</Text></View>)}</>}
+      {page === 'study' && me && <StudyScreen key={doc.id} doc={doc} api={api} print={() => open('printing')} />}
+      {page === 'printCatalog' && me && <PrintCatalog api={api} onSelect={item => { setDoc(item); open('printing'); }} />}
+      {page === 'printing' && me && <PrintScreen key={doc.id} doc={doc} api={api} />}
+      {page === 'community' && me && <CommunityScreen api={api} region={me.region} viewer={me} inbox={openInbox} openProfile={showPeer} openDoc={id => void run(async () => showListing(await api<Listing>('/documents/' + id)))} />}
+      {page === 'barter' && me && <BarterScreen api={api} region={me.region} chat={startChat} userId={me.id} />}
+      {page === 'profile' && <><View style={styles.hero}><Avatar user={peer} /><Text style={styles.heading}>{peer.name}</Text><Text>{peer.school}</Text><Text>{reputation?.rating ? reputation.rating.toFixed(1) + ' ★' : 'Chưa có đánh giá'}</Text>
+        {reputation && <Text>{reputation.qrDeals} đơn đã quét QR · {reputation.pdfs} PDF đã chia sẻ</Text>}
+        {reputation?.replyRate !== undefined && <Text>Phản hồi {reputation.replyRate}%{reputation.replyMinutes !== undefined ? ' · khoảng ' + reputation.replyMinutes + ' phút' : ''} trong hội thoại gần đây</Text>}</View>{me?.id !== peer.id && <Button caption="Nhắn tin" onPress={() => startChat(peer)} />}{reviewItems.map(r => <View key={r._id} style={styles.panel}><Text style={styles.bold}>{r.rating} ★</Text><Text>{r.text}</Text>{!!r.book && <Text style={styles.small}>{r.book}</Text>}</View>)}{reputation?.books.map(book => card(book))}</>}
       {(page === 'inbox' || page === 'chat') && <MessagingScreen page={page} desktop={desktop} contactQuery={contactQuery} setContactQuery={setContactQuery}
         visibleContacts={visibleContacts} startChat={startChat} showPeer={showPeer} peer={peer} chatDocument={chatDocument} onOpen={showListing}
         relatedDeal={relatedDeal} onDeal={openDeal} messages={messages} me={me} message={message} setMessage={setMessage} busy={busy} onSend={() => void run(sendMessage)} />}
-      {page === 'assistant' && <>
-        <View style={[styles.banner, desktop && styles.webAssistant]}><Ionicons name="sparkles" color={desktop ? "#826009" : "#ffcf1a"} size={32} /><Text style={[styles.bannerTitle, styles.flex, desktop && styles.webAssistantTitle]}>Hỏi về tài liệu EduShare</Text></View>
-        {!turns.length && <View style={styles.wrap}>{['Tìm đề thi miễn phí', 'Có giáo trình cơ sở dữ liệu không?'].map(prompt => <Button key={prompt} caption={prompt} alt onPress={() => setMessage(prompt)} />)}</View>}
-        {turns.map((turn, i) => <View key={i} style={styles.panel}>
-          <Text style={styles.bold}>{turn.question}</Text><Text style={styles.body}>{turn.answer}</Text>
-          {turn.sources.map(source => <Button key={source.id} caption={source.title} alt onPress={() => void run(async () => { setDoc(await api<Listing>('/documents/' + source.id)); open('detail'); })} />)}
-        </View>)}
-        <Field label="Câu hỏi về tài liệu" value={message} change={setMessage} />
-        <Button caption="Gửi câu hỏi" onPress={() => void run(async () => {
-          const question = message.trim();
-          if (!question) throw new Error('Hãy nhập câu hỏi về tài liệu.');
-          const reply = await api<Omit<AiTurn, 'question'>>('/ai/chat', 'POST', { question, history: turns.slice(-4).map(({ question, answer }) => ({ question, answer })) });
-          setTurns(current => [...current, { question, ...reply }]); setMessage('');
-        })} />
-      </>}
+      {page === 'assistant' && <StudyAssistant question={question} change={setQuestion} turns={turns} busy={busy}
+        submit={() => void run(async () => {
+          const input = question.trim();
+          if (!input) return;
+          const reply = await api<Omit<AiTurn, 'question'>>('/ai/chat', 'POST', {
+            question: input, history: turns.slice(0, 4).reverse().map(({ question, answer }) => ({ question, answer })),
+          });
+          setTurns(current => [{ question: input, ...reply }, ...current]);
+          setQuestion('');
+        })}
+        onSource={id => void run(async () => {
+          setDoc(await api<Listing>('/documents/' + encodeURIComponent(id)));
+          open('detail');
+        })} />}
       {page === 'report' && <>{card(doc)}<Field label="Lý do báo cáo" value={reason} change={setReason} /><Field label="Mô tả" value={message} change={setMessage} />{evidence && <Image source={{ uri: evidence }} style={styles.picture} />}<Button caption={evidence ? 'Bỏ ảnh minh chứng' : 'Thêm ảnh minh chứng'} alt onPress={() => void run(async () => setEvidence(evidence ? '' : (await pick()) || ''))} /><Button caption="Gửi báo cáo" onPress={() => void run(async () => { await api('/reports', 'POST', { doc: doc.id, reason, description: message, image: evidence || undefined }); open('reportSent'); })} /></>}
       {page === 'reportSent' && <>
         <View style={styles.hero}><Ionicons name="checkmark-circle-outline" size={48} color="#287248" /><Text style={styles.heading}>Đã gửi báo cáo</Text><Text style={styles.body}>EduShare sẽ xem xét nội dung và ảnh minh chứng của bạn.</Text></View>
         <Button caption="Về chi tiết tài liệu" onPress={() => { history.current.pop(); if (!back()) open('detail'); }} />
       </>}
     </ScrollView>
+    {page === 'publish' && <View style={styles.siteFooter}>
+      <View style={styles.siteFooterInner}><Button caption="Xem trước bài đăng" onPress={previewDraft} disabled={busy} /></View>
+    </View>}
+    </>
   );
   return <SafeAreaView style={[styles.shell, desktop && styles.webShell]}>
     {desktop ? <Workspace title={heading[page] || 'Trang chủ'} active={active} destinations={destinations} user={me} region={region}
       home={destinations[0].open} changeRegion={() => open('region')} notifications={() => showDeals('notifications')}
       account={() => secured('account')} register={() => open('register')}
-      search={{ value: q, change: setQ, submit: submitSearch }}>{content}</Workspace> : content}
-    {!desktop && ['home', 'account', 'inbox', 'saved'].includes(page) && <View style={styles.nav}>
-      <Nav icon="home-outline" label="Trang chủ" press={() => open('home')} />
-      <Nav icon="bookmark-outline" label="Thư viện" press={() => openWorkspacePage('saved')} />
-      <Nav icon="add-circle" label="Đăng" press={() => { setForm(blank); setPublishChecked(false); setAiFields([]); setEditing(''); setType('digital'); secured('publish'); }} />
-      <Nav icon="chatbubble-outline" label="Chat" press={openInbox} />
-      <Nav icon="person-outline" label="Hồ sơ" press={() => secured('account')} />
+      search={page === 'home' ? undefined : { value: q, change: setQ, submit: submitSearch }}>{content}</Workspace> : content}
+    {!desktop && ['home', 'account', 'inbox', 'saved', 'community', 'barter'].includes(page) && <View style={styles.nav}>
+      <Nav icon="home-outline" label="Trang chủ" active={page === 'home'} press={() => open('home')} />
+      <Nav icon="people-outline" label="Cộng đồng" active={page === 'community'} press={() => secured('community')} />
+      <Nav icon="add" label="Đăng tài liệu" create press={startPublish} />
+      <Nav icon="repeat-outline" label="Đổi sách" active={page === 'barter'} press={() => secured('barter')} />
+      <Nav icon="person-outline" label="Cá nhân" active={page === 'account' || page === 'saved'} press={() => secured('account')} />
     </View>}
   </SafeAreaView>;
 

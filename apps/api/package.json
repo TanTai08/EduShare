@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "tsx --env-file-if-exists=.env src/server.ts",
     "check": "tsc --noEmit",
+    "db:update": "tsx --env-file-if-exists=.env src/config/update-database.ts",
     "seed:demo": "tsx --env-file-if-exists=.env src/seed.ts",
     "test": "tsx --test test/app.test.ts test/catalog.test.ts test/deals.test.ts test/documents.test.ts",
     "catalog:sync": "tsx --env-file-if-exists=.env src/modules/academic/sync.ts"
@@ -13,6 +14,8 @@
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "mongoose": "^8.18.0",
+    "pdf-parse": "^2.4.5",
+    "socket.io": "^4.8.4",
     "zod": "^3.25.0"
   },
   "devDependencies": {

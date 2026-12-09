@@ -1,0 +1,20 @@
+import { StyleSheet, Text, View } from 'react-native';
+import type { Deal } from '../../models';
+
+const stages = ['Thương lượng', 'Chốt lịch hẹn', 'Quét QR nhận', 'Đánh giá'];
+export function HandoffProgress({ deal }: { deal?: Deal }) {
+  const step = !deal ? 0 : deal.status === 'completed' ? 3 : deal.status === 'scheduled' || deal.status === 'waiting' ? 2 : 1;
+  return <View style={s.row}>{stages.map((label, index) => <View key={label} style={s.stage}>
+    <View style={[s.track, index <= step && s.done, index === step && s.current]} />
+    <Text style={[s.label, index <= step && s.emphasis]}>{index + 1}. {label}</Text>
+  </View>)}</View>;
+}
+const s = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 6 },
+  stage: { flex: 1, minWidth: 0, gap: 4 },
+  track: { height: 5, borderRadius: 4, backgroundColor: '#DFEAE4' },
+  done: { backgroundColor: '#1B7F5A' },
+  current: { backgroundColor: '#E59A24' },
+  label: { fontSize: 10, lineHeight: 14, color: '#5C7267' },
+  emphasis: { color: '#0F3D2E', fontWeight: '800' },
+});

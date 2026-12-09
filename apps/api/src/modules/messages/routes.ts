@@ -6,6 +6,8 @@ import { fail } from '../../middlewares/errors.js';
 import { objectId, text } from '../../validation.js';
 import { publicUser } from '../users/profile.js';
 
+import { notify } from '../realtime/socket.js';
+
 const router = Router();
 
 router.get('/chat', async (req, res) => {
@@ -24,8 +26,13 @@ router.post('/chat/:id', async (req, res) => {
   checkParticipation(user);
   const to = objectId.parse(req.params.id);
   if (to === user.id || !await models.users.exists({ _id: to })) return fail(404, 'Không tìm thấy người nhận.');
-  const { text: message } = z.object({ text: text(2000) }).parse(req.body);
-  res.status(201).json(await models.messages.create({ from: user.id, to, text: message }));
+  const { text: message, doc } = z.object({ text: text(2000), doc: objectId.optional() }).parse(req.body);
+  if (doc && !await models.docs.exists({ _id: doc, status: 'approved', owner: { $in: [user.id, to] } })) {
+    return fail(404, 'Không tìm thấy tài liệu trong cuộc trò chuyện.');
+  }
+  const saved = await models.messages.create({ from: user.id, to, text: message, doc });
+  notify(req, [user.id, to], 'chat:changed', saved.id);
+  res.status(201).json(saved);
 });
 
 export default router;

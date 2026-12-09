@@ -5,25 +5,37 @@ export const schools = [
   { id: 'hueedu', name: 'ĐH Sư phạm, Đại học Huế', region: 'Huế' },
 ] as const;
 
-export const academicRegions = [
-  { id: 'da-nang', name: 'Đà Nẵng' },
-  { id: 'hue', name: 'Huế' },
+const legacyRegionNames = [
+  'Đà Nẵng', 'Huế', 'Hà Nội', 'TP. Hồ Chí Minh', 'Hải Phòng', 'Cần Thơ', 'An Giang', 'Bà Rịa - Vũng Tàu',
+  'Bạc Liêu', 'Bắc Giang', 'Bắc Kạn', 'Bắc Ninh', 'Bến Tre', 'Bình Dương', 'Bình Định', 'Bình Phước',
+  'Bình Thuận', 'Cà Mau', 'Cao Bằng', 'Đắk Lắk', 'Đắk Nông', 'Điện Biên', 'Đồng Nai', 'Đồng Tháp',
+  'Gia Lai', 'Hà Giang', 'Hà Nam', 'Hà Tĩnh', 'Hải Dương', 'Hậu Giang', 'Hòa Bình', 'Hưng Yên', 'Khánh Hòa',
+  'Kiên Giang', 'Kon Tum', 'Lai Châu', 'Lạng Sơn', 'Lào Cai', 'Lâm Đồng', 'Long An', 'Nam Định', 'Nghệ An',
+  'Ninh Bình', 'Ninh Thuận', 'Phú Thọ', 'Phú Yên', 'Quảng Bình', 'Quảng Nam', 'Quảng Ngãi', 'Quảng Ninh',
+  'Quảng Trị', 'Sóc Trăng', 'Sơn La', 'Tây Ninh', 'Thái Bình', 'Thái Nguyên', 'Thanh Hóa', 'Tiền Giang',
+  'Trà Vinh', 'Tuyên Quang', 'Vĩnh Long', 'Vĩnh Phúc', 'Yên Bái',
 ] as const;
-export type AcademicRegion = typeof academicRegions[number];
+export type AcademicRegion = { id: string; name: string };
+export const academicRegions: readonly AcademicRegion[] = legacyRegionNames.map(name => ({
+  name,
+  id: name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+}));
+export const customSchoolId = 'custom';
 export type AcademicSchool = { id: string; name: string; region: string };
 export type AcademicMajor = {
   id: string; code?: string; name: string; specializations: { id: string; name: string }[];
 };
-export type EducationSelection = { schoolId: string; majorId?: string; specializationId?: string };
+export type EducationSelection = { schoolId: string; majorId?: string; specializationId?: string; customSchool?: string; customMajor?: string; region?: string };
 
 export type ListingType = 'digital' | 'sale' | 'points';
 export type DealStatus = 'requested' | 'scheduled' | 'waiting' | 'completed' | 'cancelled';
 export type PublicUser = { id: string; name: string; school: string; region: string; avatar?: string };
-export type SessionUser = PublicUser & { points: number; saved: string[]; role: 'student' | 'admin'; schoolId?: string; majorId?: string; major?: string; specializationId?: string; specialization?: string };
+export type SessionUser = PublicUser & { points: number; saved: string[]; role: 'student' | 'admin'; schoolId?: string; majorId?: string; major?: string; customSchool?: string; customMajor?: string; specializationId?: string; specialization?: string };
 export type Listing = {
   id: string; title: string; subject: string; category: string; description: string;
   type: ListingType; price: number; cover?: string; fileUrl?: string; fileName?: string; owner: PublicUser;
-  fulfilled?: boolean;
+  fulfilled?: boolean; condition?: string; studyAvailable?: boolean;
   status: 'pending' | 'approved' | 'revision' | 'rejected' | 'removed'; feedback?: string;
 };
 export const listingLabels: Record<ListingType, string> = {

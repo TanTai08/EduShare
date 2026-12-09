@@ -13,6 +13,10 @@ import notificationRoutes from './modules/notifications/routes.js';
 import pointRoutes from './modules/points/routes.js';
 import reportRoutes from './modules/reports/routes.js';
 import reviewRoutes from './modules/reviews/routes.js';
+import studyRoutes from './modules/study/routes.js';
+import communityRoutes from './modules/community/routes.js';
+import barterRoutes from './modules/barter/routes.js';
+import printingRoutes from './modules/printing/routes.js';
 import userRoutes from './modules/users/routes.js';
 
 export function createApp() {
@@ -31,7 +35,7 @@ export function createApp() {
   });
 
   app.use(authRoutes, userRoutes, documentRoutes, notificationRoutes, pointRoutes, createAdminRouter(),
-    dealRoutes, reviewRoutes, reportRoutes, messageRoutes, aiRoutes);
+    dealRoutes, reviewRoutes, reportRoutes, messageRoutes, aiRoutes, studyRoutes, communityRoutes, barterRoutes, printingRoutes);
   app.use((_req, res) => res.status(404).json({ error: 'API không tồn tại.' }));
   app.use(errorHandler);
   return app;

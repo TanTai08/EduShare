@@ -19,6 +19,8 @@ code .
 
 Nếu chưa bật lệnh `code`, dùng **File → Open Folder** trong VS Code để mở thư mục EduShare.
 
+Nếu đã có thư mục dự án trên nhánh `main`, chạy `git pull --ff-only origin main` rồi `npm ci` trong terminal của VS Code.
+
 ## Cấu trúc mã nguồn
 
 ```text
@@ -76,21 +78,36 @@ Trong API, các module gồm tài khoản, hồ sơ, tài liệu, giao dịch, t
 
 5. Với Android Emulator, ứng dụng dùng mặc định `http://10.0.2.2:4000`. Với điện thoại thật, sao chép `apps/mobile/.env.example` thành `apps/mobile/.env` và đổi `EXPO_PUBLIC_API_URL` thành `http://IP_LAN_CUA_MAY:4000`; điện thoại và máy tính phải cùng mạng. Khởi động lại Expo sau khi đổi biến môi trường. Chạy `npm run web` để mở phiên bản trình duyệt.
 
-Các luồng giữ, hoàn và thưởng điểm dùng MongoDB transaction. Nếu chạy MongoDB tại máy thay cho Atlas, cấu hình replica set và thêm tên replica set vào URI. Có thể dùng Atlas Data Explorer hoặc Compass để xem collection. MongoDB tạo collection khi backend khởi tạo model hoặc ghi dữ liệu.
+### Cập nhật database đang dùng
+
+Đặt `MONGODB_URI` trong `apps/api/.env` với **tên database hiện tại** ở sau hostname và trước dấu `?`. Từ thư mục gốc, chạy:
+
+```sh
+npm run db:update
+```
+
+Lệnh dùng cùng cơ chế khởi tạo với API để tạo collection và chỉ mục còn thiếu cho Study Copilot, trạm in, đổi sách và Cộng đồng, đồng thời bổ sung danh mục trường đi kèm. Có thể chạy lại lệnh trên cùng database. Tài khoản, tài liệu và giao dịch hiện có được giữ lại. Dùng `npm run seed:demo` riêng trên database thử nghiệm khi cần dữ liệu mẫu.
+
+Các luồng giữ, hoàn và thưởng điểm dùng MongoDB transaction. Nếu chạy MongoDB tại máy thay cho Atlas, cấu hình replica set và thêm tên replica set vào URI. Có thể dùng Atlas Data Explorer hoặc Compass để xem các collection.
 
 ## Dùng thử nghiệp vụ
 
 1. Đăng ký hai tài khoản thuộc các trường cùng khu vực để thử giao nhận. Có thể tạo tài khoản thứ ba thuộc Huế để thử giới hạn khu vực.
-2. Đăng một PDF miễn phí bằng tệp PDF tối đa 3 MB hoặc liên kết HTTPS, hoặc đăng bản in có giá hoặc số điểm. Bài mới ở trạng thái chờ duyệt.
+2. Đăng PDF miễn phí bằng tệp PDF tối đa 3 MB hoặc đăng sách in với ảnh bìa, tình trạng và giá hoặc số điểm. Bài mới ở trạng thái chờ duyệt.
 3. Muốn thử duyệt, đặt trường `role` của một tài khoản thử nghiệm thành `admin` trong collection `users` bằng Atlas Data Explorer. Đăng nhập lại để mở **Quản trị EduShare**, rồi dùng mục **Duyệt bài**. Dùng tài khoản sinh viên riêng để đăng tài liệu và giao nhận.
-4. Bên nhận đặt hẹn, bên giao chấp nhận, sau đó hai bên xác nhận giao nhận. Tiền được trả trực tiếp. Với nhánh điểm, số điểm được trừ khi đặt hẹn và hoàn nếu hủy trước khi bên nào xác nhận giao nhận. Hệ thống cộng điểm thưởng khi hoàn tất.
+4. Bên nhận đặt hẹn, bên giao chấp nhận, sau đó người giao tạo mã QR và người nhận quét mã khi gặp mặt. Tiền được trả trực tiếp. Với nhánh điểm, số điểm được trừ khi đặt hẹn và hoàn nếu hủy trước khi bên nào xác nhận giao nhận. Hệ thống cộng điểm thưởng khi hoàn tất.
 5. Thử thẻ người đăng, chat, lưu tài liệu, đánh giá sau giao dịch và báo cáo bằng ảnh.
 
-## AI và phạm vi hiện tại
+## Study Copilot, giao nhận và vận hành
 
-Đặt `OPENAI_API_KEY` trong `apps/api/.env` để dùng đọc ảnh bìa và trợ lý tài liệu. Giữ khóa ở backend. Bạn vẫn có thể nhập thông tin tài liệu thủ công. Trợ lý hiện dùng thông tin danh mục, chưa đọc toàn văn PDF.
+- **PDF toàn quốc và sách in nội vùng.** Danh mục có bộ lọc theo 63 vùng của đặc tả và cho nhập trường/ngành khi chưa có trong danh mục. Tỉnh/thành là dữ liệu nghiệp vụ của dự án theo danh sách trước sắp xếp hành chính, không đồng nghĩa với danh mục 34 đơn vị đang áp dụng. Giao dịch bản in kiểm tra vùng hồ sơ ở API.
+- **Study Copilot.** PDF tải trực tiếp lên EduShare được lập chỉ mục theo trang sau khi duyệt hoặc khi mở lần đầu. Cấu hình `GEMINI_API_KEY` để sinh TL;DR, quiz 3 câu và câu trả lời theo trang. Tóm tắt và quiz được lưu lại trong MongoDB. Khi thiếu khóa, app hiển thị trích đoạn và tìm trang theo từ khóa. Mỗi người nhận +5 EduPoints một lần trên mỗi PDF khi nộp quiz. Hiện hỗ trợ PDF có lớp chữ, tối đa 3 MB và 150 trang cho Copilot. PDF cũ dùng liên kết ngoài vẫn có thể mở qua liên kết, không đưa vào chỉ mục.
+- **Ảnh bìa và lưu trữ.** Cấu hình `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET` để lưu các tệp mới ngoài MongoDB. Với môi trường demo không có cấu hình, tệp nhỏ tiếp tục dùng cơ chế lưu của phiên bản trước. Quét ảnh bìa dùng Gemini khi có khóa hoặc OpenAI nếu chỉ cấu hình OpenAI. Giá tham chiếu lấy từ bản in cùng tên đã duyệt ở cùng vùng.
+- **Chat và giao nhận.** Socket.io gửi sự kiện cho hai người tham gia. Ứng dụng có tải lại định kỳ cho chat. Giao dịch mới yêu cầu người giao tạo mã QR có thời hạn sau khi chốt lịch. Người nhận quét hoặc nhập mã, sau đó hai bên có thể đánh giá. Khi dùng reverse proxy, chuyển tiếp HTTP và WebSocket đến đường dẫn Socket.io dưới cùng tiền tố của API.
+- **Trạm in và điểm hẹn.** Vào **Quản trị → Cài đặt hệ thống** để cấu hình điểm hẹn và trạm in. Với đơn in, quản trị có thể tải PDF, đánh dấu sẵn sàng rồi nhập mã nhận. Các trạm và tủ tạo bởi `npm run seed:demo` có nhãn mô phỏng. Chưa có kết nối với phần cứng tủ, đường truyền tới máy in hay cổng thanh toán.
+- **Đổi sách và cộng đồng.** Ghép theo tiêu đề, danh sách cần và khu vực, hỗ trợ cặp trực tiếp và vòng ba người. EduPoints chênh lệch chỉ chuyển sau khi tất cả thành viên chấp nhận và xác nhận đã nhận sách. Bảng tin hỗ trợ bài ẩn danh, phản ứng, bình luận lồng nhau, học liệu đính kèm và +5 điểm cho câu trả lời được ghim.
 
-Bản đầu dùng email và mật khẩu; chưa có Google/Facebook OAuth hay khôi phục mật khẩu. Ảnh được lưu dạng dữ liệu ảnh nhỏ trong MongoDB; bài PDF hỗ trợ tệp nhỏ lưu trong MongoDB hoặc liên kết HTTPS. Chat cập nhật theo chu kỳ, chưa dùng WebSocket. Các màn có luồng nghiệp vụ chính và dùng bảng màu từ Figma; phần giao diện được triển khai theo phạm vi MVP.
+Giữ các khóa ở backend. Đặt `MONGODB_URI` vào môi trường chạy API để chọn cluster Atlas và cơ sở dữ liệu. Dùng một database riêng khi seed hoặc chạy kiểm thử. MongoDB phải hỗ trợ transaction. `APP_ORIGINS` có thể chỉ định các origin Web được phép kết nối Socket.io, phân cách bằng dấu phẩy.
 
 ## Kiểm tra mã nguồn
 

@@ -28,7 +28,7 @@ export function AuthScreen({ page, desktop, open, leaveAuth, name, setName, emai
       <View style={desktop ? authStyles.webAuthMain : styles.authMain}>
         {welcome ? <>
           {!desktop && <View style={authStyles.intro}>
-            <View style={authStyles.illustration}><Ionicons name="library" size={74} color="#26396e" /><Ionicons name="school" size={39} color="#26396e" /></View>
+            <View style={authStyles.illustration}><Ionicons name="library" size={74} color="#1B7F5A" /><Ionicons name="school" size={39} color="#1B7F5A" /></View>
             <Text style={authStyles.brand}>EduShare</Text><Text style={authStyles.muted}>Tài liệu học tập cho sinh viên</Text>
           </View>}
           <View style={[authStyles.welcomePanel, desktop && authStyles.webWelcome]}>
@@ -84,15 +84,15 @@ const authStyles = StyleSheet.create({
   webDescription: { fontSize: 14, color: palette.muted },
   webAuthMain: { flex: 1, minWidth: 0, overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderColor: palette.line, backgroundColor: 'white' },
   webWelcome: { borderTopLeftRadius: 0, borderTopRightRadius: 0, paddingTop: 27, paddingBottom: 30, backgroundColor: 'white' },
-  webAuthHeader: { backgroundColor: '#fff2bf', paddingBottom: 24 },
+  webAuthHeader: { backgroundColor: '#DFF1E7', paddingBottom: 24 },
   webAuthForm: { flex: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0, paddingTop: 22 },
-  yellow: { backgroundColor: '#ffbf13' },
+  yellow: { backgroundColor: '#CDEADB' },
   scroll: { flexGrow: 1, width: '100%', maxWidth: 535, alignSelf: 'center' },
   intro: { flex: 1, minHeight: 390, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40, gap: 12 },
-  illustration: { width: '100%', height: 221, borderRadius: 22, backgroundColor: '#e8e1fc', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 12 },
+  illustration: { width: '100%', height: 221, borderRadius: 22, backgroundColor: '#DEF2E7', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 12 },
   brand: { fontSize: 48, fontWeight: '800', color: '#151512' },
   muted: { color: '#64645d', fontSize: 14 },
-  welcomePanel: { backgroundColor: '#ffbf13', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 28, paddingTop: 32, paddingBottom: 40, gap: 14 },
+  welcomePanel: { backgroundColor: '#CDEADB', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 28, paddingTop: 32, paddingBottom: 40, gap: 14 },
   header: { paddingHorizontal: 28, paddingTop: 24, paddingBottom: 39, gap: 10 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 23 },
   title: { fontSize: 36, fontWeight: '800', color: '#151512' },

@@ -1,35 +1,166 @@
-import { Pressable, Text, View } from 'react-native';
+import type { ComponentProps } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { AccountRow, Avatar, Button, Field } from '../../ui';
+import { Button, Field, PanelGradient } from '../../ui';
 import { styles } from '../../styles';
 import { EducationFields, type EducationDraft } from '../academic/EducationFields';
 import type { User } from '../../models';
+import type { Api } from '../../../services/api';
+import { useFeature } from '../network/useFeature';
 
-export function AccountScreen({ page, desktop, me, avatar, profileName, setProfileName, education, setEducation, onEdit, onSaved, onMine, onDeals, onWallet,
-  onLogout, onPickAvatar, onSaveProfile }: {
-  page: 'account' | 'edit'; desktop: boolean; me: User; avatar: string; profileName: string; setProfileName: (name: string) => void;
-  education: EducationDraft; setEducation: (value: EducationDraft) => void;
-  onEdit: () => void; onSaved: () => void; onMine: () => void; onDeals: () => void; onWallet: () => void;
-  onLogout: () => void; onPickAvatar: () => void; onSaveProfile: () => void;
+type Icon = ComponentProps<typeof Ionicons>['name'];
+
+export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, onDeals, onWallet, onLogout, onPrint, onPublish,
+  onInbox, onReputation }: {
+  api: Api; me: User; onEdit: () => void; onEducation: () => void; onSaved: () => void; onMine: () => void;
+  onDeals: () => void; onWallet: () => void; onLogout: () => void; onPrint: () => void; onPublish: () => void;
+  onInbox: () => void; onReputation: () => void;
 }) {
-
-  if (page === 'account') return <View style={desktop ? styles.webSplit : styles.detailStack}>
-    <View style={[styles.accountHero, desktop && styles.webSecondary]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Đổi ảnh đại diện" onPress={onEdit}>
-        <Avatar user={me} large />
-        <View style={styles.avatarCamera}><Ionicons name="camera-outline" size={16} color="#171815" /></View>
+  const balance = useFeature<{ balance: number }>(api, '/points');
+  const contacts = useFeature<{ id: string }[]>(api, '/chat');
+  const reputation = useFeature<{ rating?: number; qrDeals: number }>(api, '/users/' + me.id);
+  const points = balance.data?.balance ?? me.points;
+  return <>
+    <View style={account.header}>
+      <Text accessibilityRole="header" style={[account.title, styles.flex]}>Cá nhân &amp; Ví điểm</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Đổi khu vực / trường" onPress={onEducation} style={account.edit}>
+        <Ionicons name="create-outline" size={16} color="#1B7F5A" />
+        <Text style={account.actionText}>Đổi khu vực / trường</Text>
       </Pressable>
-      <Text style={styles.detailTitle}>{me.name}</Text><Text style={styles.small}>{[me.school, me.region].filter(Boolean).join(' · ')}</Text>
-      {!!me.major && <Text style={styles.small}>{[me.major, me.specialization].filter(Boolean).join(' · ')}</Text>}
     </View>
-    <View style={[styles.detailStack, desktop && styles.webPrimary]}>
-      <AccountRow glyph="person-outline" caption={me.major ? "Chỉnh sửa hồ sơ" : "Hoàn thiện hồ sơ"} press={onEdit} />
-      <AccountRow glyph="bookmark-outline" caption="Tài liệu đã lưu" press={onSaved} />
-      <AccountRow glyph="book-outline" caption="Bài đăng của tôi" press={onMine} />
-      <AccountRow glyph="swap-horizontal-outline" caption="Lịch sử giao dịch" press={onDeals} />
-      <AccountRow glyph="star-outline" caption="Ví điểm" press={onWallet} />
-      <Button caption="Đăng xuất" onPress={onLogout} />
+    <View style={account.card}>
+      <View style={account.row}>
+        <ProfileAvatar user={me} />
+        <View style={styles.flex}>
+          <Text style={account.title}>{me.name}</Text>
+          <Text style={account.school}>{[me.school, me.major, me.specialization].filter(Boolean).join(' · ')}</Text>
+          <Text style={account.meta}>Khu vực hoạt động: {me.region}</Text>
+        </View>
+      </View>
+      <View style={account.stats}>
+        <Stat value={reputation.data ? reputation.data.qrDeals + ' lượt' : '—'} label="Giao nhận QR" />
+        <Stat value={reputation.data?.rating ? reputation.data.rating.toFixed(1) + ' ★' : '—'} label="Đánh giá uy tín" color="#99600E" />
+        <Stat value={points + ' pts'} label="EduPoints" color="#1B7F5A" />
+      </View>
+    </View>
+    <WalletCard balance={points} region={me.region} onPrint={onPrint} onPublish={onPublish} />
+    <View style={account.links}>
+      <AccountLink icon="mail-outline" label="Hộp thư giao dịch riêng 1-1" onPress={onInbox}
+        badge={contacts.data?.length ? contacts.data.length + ' hội thoại' : undefined} />
+      <AccountLink icon="ribbon-outline" tint="#A46B13" label="Xem hồ sơ uy tín & đánh giá của tôi" onPress={onReputation} />
+    </View>
+    <View style={account.links}>
+      <AccountLink icon="person-outline" label="Chỉnh sửa hồ sơ" onPress={onEdit} />
+      <AccountLink icon="bookmark-outline" label="Tài liệu đã lưu" onPress={onSaved} />
+      <AccountLink icon="book-outline" label="Bài đăng của tôi" onPress={onMine} />
+      <AccountLink icon="swap-horizontal-outline" label="Lịch sử giao dịch" onPress={onDeals} />
+      <AccountLink icon="star-outline" label="Lịch sử EduPoints" onPress={onWallet} />
+      <AccountLink icon="log-out-outline" label="Đăng xuất" onPress={onLogout} />
+    </View>
+  </>;
+}
+
+export function EditProfileScreen({ me, avatar, name, setName, educationOnly, education, setEducation, busy, onPickAvatar, onSave }: {
+  me: User; avatar: string; name: string; setName: (name: string) => void; educationOnly: boolean;
+  education: EducationDraft; setEducation: (value: EducationDraft) => void; busy: boolean; onPickAvatar: () => void; onSave: () => void;
+}) {
+  return <>
+    {educationOnly ? <View style={[account.card, account.educationNote]}>
+      <Text style={account.actionText}>Đăng ký mở · Không cần xác thực thẻ sinh viên</Text>
+      <Text style={account.meta}>Bạn có thể thay đổi khu vực, trường và ngành bất kỳ lúc nào. EduShare sẽ đồng bộ điểm giao nhận sách in và bảng tin theo khu vực bạn chọn.</Text>
+    </View> : <View style={account.card}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Đổi ảnh đại diện" onPress={onPickAvatar} style={account.avatarEdit}>
+        <ProfileAvatar user={{ ...me, avatar }} />
+        <View style={account.camera}><Ionicons name="camera-outline" size={15} color="#0F3D2E" /></View>
+      </Pressable>
+      <Field appearance="site" label="Họ và tên" value={name} change={setName} maxLength={90} />
+    </View>}
+    <EducationFields value={education} change={setEducation} appearance="site" />
+    <Button caption={educationOnly ? 'Lưu thiết lập & Đồng bộ khu vực' : 'Lưu thay đổi'} onPress={onSave} disabled={busy} />
+  </>;
+}
+
+export function WalletCard({ balance, region, onPrint, onPublish }: {
+  balance: number; region: string; onPrint: () => void; onPublish: () => void;
+}) {
+  return <View style={account.wallet}>
+    <PanelGradient from="#0F3D2E" to="#1B7F5A" />
+    <View style={[account.row, account.walletTop]}>
+      <Text style={account.walletLabel}>Ví EduPoints khả dụng</Text>
+      <Text style={account.rate}>1 điểm = 1.000đ in ấn</Text>
+    </View>
+    <View style={account.row}><Ionicons name="cash-outline" size={25} color="#E59A24" />
+      <Text style={account.balance}>{balance} điểm</Text></View>
+    <View style={account.row}>
+      <WalletAction icon="gift-outline" label={region ? 'In PDF tại ' + region : 'In PDF nội vùng'} onPress={onPrint} amber />
+      <WalletAction icon="add" label="Đăng tài liệu" onPress={onPublish} />
     </View>
   </View>;
-  return <><Avatar user={{ ...me, avatar }} /><Button caption="Thay ảnh đại diện" alt onPress={onPickAvatar} /><Field label="Họ và tên" value={profileName} change={setProfileName} /><EducationFields value={education} change={setEducation} /><Button caption="Lưu thay đổi" onPress={onSaveProfile} /></>;
 }
+
+function WalletAction({ icon, label, onPress, amber }: { icon: Icon; label: string; onPress: () => void; amber?: boolean }) {
+  const color = amber ? '#10241B' : '#fff';
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[account.walletAction, amber && account.amber]}>
+    <Ionicons name={icon} size={17} color={color} />
+    <Text style={[account.walletActionText, { color }]}>{label}</Text>
+  </Pressable>;
+}
+
+function AccountLink({ icon, label, onPress, badge, tint = '#1B7F5A' }: {
+  icon: Icon; label: string; onPress: () => void; badge?: string; tint?: string;
+}) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={account.link}>
+    <Ionicons name={icon} size={18} color={tint} />
+    <Text style={[account.linkText, styles.flex]}>{label}</Text>
+    {!!badge && <Text style={account.badge}>{badge}</Text>}
+    <Ionicons name="chevron-forward" size={15} color="#597367" />
+  </Pressable>;
+}
+
+function ProfileAvatar({ user }: { user: User }) {
+  const initials = user.name.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toLocaleUpperCase('vi');
+  return user.avatar ? <Image source={{ uri: user.avatar }} style={account.avatar} /> :
+    <View style={account.avatar}><Text style={account.initials}>{initials}</Text></View>;
+}
+
+function Stat({ value, label, color = '#0F3D2E' }: { value: string; label: string; color?: string }) {
+  return <View style={account.stat}>
+    <Text style={[account.statValue, { color }]}>{value}</Text><Text style={account.statLabel}>{label}</Text>
+  </View>;
+}
+
+const account = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  title: { color: '#10241B', fontSize: 18, fontWeight: '700' },
+  edit: { flexDirection: 'row', gap: 4, alignItems: 'center', minHeight: 36, paddingHorizontal: 9,
+    borderRadius: 20, borderWidth: 1, borderColor: '#D4E4DC', backgroundColor: '#fff' },
+  actionText: { color: '#0F3D2E', fontSize: 12, fontWeight: '700' },
+  card: { padding: 14, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff' },
+  school: { color: '#1B7F5A', fontSize: 12, fontWeight: '600', marginVertical: 3 },
+  meta: { color: '#526B5F', fontSize: 12, lineHeight: 17 },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#1B7F5A', alignItems: 'center', justifyContent: 'center' },
+  initials: { fontSize: 17, fontWeight: '800', color: '#fff' },
+  avatarEdit: { alignSelf: 'center' },
+  camera: { position: 'absolute', right: -6, bottom: -2, width: 28, height: 28, borderRadius: 14,
+    justifyContent: 'center', alignItems: 'center', backgroundColor: '#E6F4EE' },
+  stats: { flexDirection: 'row', gap: 7, borderTopWidth: 1, borderColor: '#EEF4F0', paddingTop: 9 },
+  stat: { flex: 1, minWidth: 0, alignItems: 'center', padding: 7, borderRadius: 13, backgroundColor: '#F4F8F5' },
+  statValue: { fontWeight: '800', fontSize: 14 },
+  statLabel: { color: '#526B5F', fontSize: 11, textAlign: 'center' },
+  wallet: { padding: 16, gap: 9, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0F3D2E' },
+  walletTop: { flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 5 },
+  walletLabel: { color: '#E9F4EE', fontSize: 13 },
+  rate: { color: '#FDE68A', fontSize: 11, fontWeight: '700', backgroundColor: '#ffffff25',
+    paddingHorizontal: 9, paddingVertical: 4, borderRadius: 14 },
+  balance: { fontSize: 29, fontWeight: '800', color: '#fff' },
+  walletAction: { flex: 1, minWidth: 0, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 4, padding: 6, borderRadius: 12, backgroundColor: '#ffffff26' },
+  walletActionText: { fontSize: 12, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  amber: { backgroundColor: '#E59A24' },
+  links: { borderWidth: 1, borderColor: '#E2ECE7', borderRadius: 18, overflow: 'hidden', backgroundColor: '#fff' },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, minHeight: 49, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#E2ECE7' },
+  linkText: { color: '#10241B', fontSize: 14, fontWeight: '700' },
+  badge: { backgroundColor: '#E6F4EE', color: '#1B7F5A', borderRadius: 13, fontSize: 11, fontWeight: '700', paddingVertical: 4, paddingHorizontal: 8 },
+  educationNote: { backgroundColor: '#E6F4EE', borderColor: '#B7DFCB', gap: 4 },
+});

@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { PublicUser } from '../../../../packages/contracts';
 
 export type Glyph = ComponentProps<typeof Ionicons>['name'];
-export const palette = { navy: '#203448', ink: '#172a41', muted: '#516478', yellow: '#ffcd12', line: '#e7dfce', surface: '#fff', canvas: '#fcfaf5' };
+export const palette = { navy: '#0F3D2E', ink: '#0F3D2E', muted: '#426757', yellow: '#D8F2E2', line: '#D8E7DF', surface: '#fff', canvas: '#F7FAF8' };
 export type Destination = { key: string; label: string; icon: Glyph; open: () => void };
 export type Search = { value: string; change: (value: string) => void; submit: () => void };
 
@@ -12,14 +12,14 @@ export function WebButton({ title, onPress, icon, primary = false }: { title: st
   return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
     ui.button, primary && ui.primary, hovered && (primary ? ui.primaryHover : ui.hover), pressed && ui.pressed,
   ]}>
-    {icon && <Ionicons name={icon} size={17} color={palette.navy} />}
-    <Text style={ui.buttonText}>{title}</Text>
+    {icon && <Ionicons name={icon} size={17} color={primary ? '#fff' : palette.navy} />}
+    <Text style={[ui.buttonText, primary && ui.primaryText]}>{title}</Text>
   </Pressable>;
 }
 
 export function Workspace({ children, title, active, destinations, user, region, home, changeRegion, notifications, account, register, search }: {
   children: ReactNode; title: string; active: string; destinations: Destination[]; user: PublicUser | null; region: string;
-  home: () => void; changeRegion: () => void; notifications: () => void; account: () => void; register: () => void; search: Search;
+  home: () => void; changeRegion: () => void; notifications: () => void; account: () => void; register: () => void; search?: Search;
 }) {
   return <View style={ui.workspace}>
     <View role="navigation" accessibilityLabel="Điều hướng EduShare" style={ui.rail}>
@@ -32,7 +32,7 @@ export function Workspace({ children, title, active, destinations, user, region,
           const isActive = item.key === active;
           return <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: isActive }}
             onPress={item.open} style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [ui.navItem, hovered && ui.navHover, isActive && ui.navActive, pressed && ui.pressed]}>
-            <Ionicons name={item.icon} size={19} color={palette.navy} />
+            <Ionicons name={item.icon} size={19} color={isActive ? palette.yellow : "#BEDBCB"} />
             <Text style={[ui.navText, isActive && ui.navTextActive]}>{item.label}</Text>
           </Pressable>;
         })}
@@ -40,19 +40,19 @@ export function Workspace({ children, title, active, destinations, user, region,
       <View style={ui.railSpacer} />
       <Pressable accessibilityRole="button" accessibilityLabel={'Đổi khu vực · ' + region} onPress={changeRegion} style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [ui.location, hovered && ui.navHover]}>
         <Ionicons name="location-outline" size={19} color={palette.yellow} /><View style={ui.flex}><Text style={ui.locationLabel}>Khu vực giao nhận</Text>
-          <Text style={ui.locationText}>{region}</Text></View><Ionicons name="chevron-forward" size={15} color={palette.muted} />
+          <Text style={ui.locationText}>{region}</Text></View><Ionicons name="chevron-forward" size={15} color="#BEDBCB" />
       </Pressable>
     </View>
     <View style={ui.main}>
       <View style={ui.header}>
         <View style={ui.breadcrumb}><Text style={ui.breadcrumbLabel}>EduShare</Text><Ionicons name="chevron-forward" size={13} color={palette.muted} />
           <Text numberOfLines={1} style={ui.breadcrumbTitle}>{title}</Text></View>
-        <View style={ui.search}><Ionicons name="search-outline" size={19} color={palette.navy} />
+        {search && <View style={ui.search}><Ionicons name="search-outline" size={19} color={palette.navy} />
           <TextInput accessibilityLabel="Tìm tài liệu" placeholder="Tìm tài liệu, môn học hoặc trường…" returnKeyType="search"
             placeholderTextColor={palette.muted} value={search.value} onChangeText={search.change} onSubmitEditing={search.submit} style={ui.searchInput} />
           {!!search.value && <Pressable accessibilityRole="button" accessibilityLabel="Xóa từ khóa" onPress={() => search.change('')} style={ui.clear}>
             <Ionicons name="close-circle-outline" size={18} color={palette.muted} /></Pressable>}
-        </View>
+        </View>}
         {user ? <>
           <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" onPress={notifications} style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [ui.bell, hovered && ui.hover]}>
             <Ionicons name="notifications-outline" size={21} color={palette.navy} />
@@ -73,38 +73,39 @@ export function Workspace({ children, title, active, destinations, user, region,
 
 const ui = StyleSheet.create({
   workspace: { flex: 1, flexDirection: 'row', backgroundColor: palette.canvas },
-  rail: { flexBasis: 224, backgroundColor: '#fffdf7', borderRightWidth: 1, borderColor: palette.line, padding: 16, paddingTop: 24, gap: 20 },
+  rail: { flexBasis: 220, backgroundColor: '#0F3D2E', padding: 15, paddingTop: 23, gap: 27 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 7, paddingVertical: 4 },
   logo: { width: 38, height: 38, borderRadius: 11, backgroundColor: palette.yellow, alignItems: 'center', justifyContent: 'center' },
-  brandText: { color: palette.ink, fontSize: 23, fontWeight: '900', letterSpacing: -0.6 },
+  brandText: { color: '#f5f8ff', fontSize: 23, fontWeight: '900', letterSpacing: -0.6 },
   navigation: { gap: 6 },
-  navItem: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12, borderRadius: 9 },
-  navHover: { backgroundColor: '#f3ead7' },
-  navActive: { backgroundColor: '#fff0b6' },
-  navText: { fontWeight: '700', color: palette.ink, fontSize: 14 },
-  navTextActive: { color: palette.ink },
+  navItem: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12, borderRadius: 10 },
+  navHover: { backgroundColor: '#1A513E' },
+  navActive: { backgroundColor: '#226448' },
+  navText: { fontWeight: '700', color: '#D5EBE1', fontSize: 14 },
+  navTextActive: { color: '#fff' },
   railSpacer: { flex: 1 },
-  location: { minHeight: 64, backgroundColor: '#f7efde', flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 11, padding: 10 },
-  locationLabel: { color: palette.muted, fontSize: 11 },
-  locationText: { color: palette.ink, fontSize: 14, fontWeight: '800', marginTop: 2 },
+  location: { minHeight: 64, backgroundColor: '#1A513E', flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 11, padding: 10 },
+  locationLabel: { color: '#BEDBCB', fontSize: 11 },
+  locationText: { color: '#fff', fontSize: 14, fontWeight: '800', marginTop: 2 },
   flex: { flex: 1, minWidth: 0 },
   main: { flex: 1, minWidth: 0, backgroundColor: palette.canvas },
   header: { minHeight: 72, backgroundColor: 'white', borderBottomWidth: 1, borderColor: palette.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 23, gap: 12 },
   breadcrumb: { flexBasis: 120, flexGrow: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 7 },
   breadcrumbLabel: { color: palette.muted, fontSize: 13 },
   breadcrumbTitle: { color: palette.ink, fontWeight: '700', fontSize: 13, flexShrink: 1 },
-  search: { flex: 2, maxWidth: 410, minWidth: 150, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: palette.line, backgroundColor: '#faf7ee', borderRadius: 9, paddingHorizontal: 11 },
+  search: { flex: 2, maxWidth: 410, minWidth: 150, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: palette.line, backgroundColor: '#F0F6F2', borderRadius: 9, paddingHorizontal: 11 },
   searchInput: { flex: 1, minWidth: 0, minHeight: 40, fontSize: 13, color: palette.ink },
   clear: { padding: 3 },
   bell: { padding: 9, borderRadius: 9 },
   identity: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 7, padding: 4, borderRadius: 9 },
   identityName: { maxWidth: 104, fontSize: 13, fontWeight: '700', color: palette.ink },
-  avatar: { width: 33, height: 33, borderRadius: 17, backgroundColor: '#fff2bd', justifyContent: 'center', alignItems: 'center' },
+  avatar: { width: 33, height: 33, borderRadius: 17, backgroundColor: '#D8F2E2', justifyContent: 'center', alignItems: 'center' },
   auth: { flexDirection: 'row', gap: 7 },
   button: { minHeight: 39, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: palette.line, backgroundColor: 'white' },
   buttonText: { fontSize: 13, fontWeight: '800', color: palette.ink },
-  primary: { backgroundColor: palette.yellow, borderColor: palette.yellow },
-  primaryHover: { backgroundColor: '#ffda4b' },
-  hover: { backgroundColor: '#f7f0df' },
+  primaryText: { color: '#fff' },
+  primary: { backgroundColor: '#1B7F5A', borderColor: '#1B7F5A' },
+  primaryHover: { backgroundColor: '#176C4D' },
+  hover: { backgroundColor: '#eaf0f8' },
   pressed: { opacity: 0.8 },
 });

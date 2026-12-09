@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  academicRegions, type AcademicMajor, type AcademicSchool, type EducationSelection,
+  academicRegions, customSchoolId, type AcademicMajor, type AcademicSchool, type EducationSelection,
 } from '../../../../../../packages/contracts';
 import { requestApi } from '../../../services/api';
 
@@ -26,23 +26,61 @@ function useCatalog<T>(path: string) {
   return { rows: current?.rows ?? [], loading: !!path && !current, error: current?.error, retry: () => setAttempt(value => value + 1) };
 }
 
-export function EducationFields({ value, change }: { value: EducationDraft; change: (value: EducationDraft) => void }) {
+export function EducationFields({ value, change, appearance }: {
+  value: EducationDraft; change: (value: EducationDraft) => void; appearance?: 'site';
+}) {
   const schools = useCatalog<AcademicSchool>(value.region ? '/schools?region=' + encodeURIComponent(value.region) : '');
-  const majors = useCatalog<AcademicMajor>(value.schoolId ? '/schools/' + encodeURIComponent(value.schoolId) + '/majors' : '');
+  const majors = useCatalog<AcademicMajor>(value.schoolId && value.schoolId !== customSchoolId ? '/schools/' + encodeURIComponent(value.schoolId) + '/majors' : '');
   const options = majors.rows.find(item => item.id === value.majorId)?.specializations ?? [];
+  const site = appearance === 'site';
+  const selectedRegion = academicRegions.find(region => region.id === value.region);
+  const customSchool = value.schoolId === customSchoolId;
+  const quickRegions = ['da-nang', 'tp-ho-chi-minh', 'ha-noi']
+    .flatMap(id => academicRegions.filter(region => region.id === id));
+  const chooseRegion = (region: string) => { if (region !== value.region) change({ region, schoolId: '' }); };
+  const chooseSchool = (schoolId: string) => { if (schoolId !== value.schoolId) change({ region: value.region, schoolId }); };
+  const chooseMajor = (majorId: string) => {
+    if (majorId !== value.majorId) change({ region: value.region, schoolId: value.schoolId, majorId });
+  };
+  const schoolsWithCustom = [...schools.rows, { id: customSchoolId, name: 'Nhập tên trường khác' }];
   return <View style={s.fields}>
-    <Choice label="Khu vực" items={academicRegions} value={value.region}
-      choose={region => { if (region !== value.region) change({ region, schoolId: '' }); }} />
-    <Choice label="Trường / cơ sở" items={schools.rows} value={value.schoolId} disabled={!value.region || !schools.rows.length}
-      choose={schoolId => { if (schoolId !== value.schoolId) change({ region: value.region, schoolId }); }} />
-    <CatalogStatus label="danh sách trường" {...schools} />
-    <Choice label="Ngành học" items={majors.rows} value={value.majorId} disabled={!value.schoolId || !majors.rows.length}
-      choose={majorId => { if (majorId !== value.majorId) change({ region: value.region, schoolId: value.schoolId, majorId }); }} />
-    <CatalogStatus label="danh sách ngành" {...majors} />
-    {!!value.schoolId && !majors.loading && !majors.error && !majors.rows.length &&
-      <Text style={s.hint}>Danh mục ngành của trường này chưa có. Bạn có thể bổ sung sau.</Text>}
-    {!!options.length && <Choice label="Chuyên ngành (nếu có)" items={options} value={value.specializationId}
-      clearable choose={specializationId => change({ ...value, specializationId: specializationId || undefined })} />}
+    <View style={site && s.card}>
+      {site && <>
+        <View style={s.row}><Ionicons name="location-outline" size={17} color="#1B7F5A" />
+          <Text style={s.cardTitle}>1. Khu vực giao dịch &amp; Cộng đồng</Text></View>
+        <View style={s.regionGrid}>{quickRegions.map(region => <Pressable key={region.id}
+          accessibilityRole="button" accessibilityState={{ selected: region.id === value.region }} onPress={() => chooseRegion(region.id)}
+          style={[s.region, region.id === value.region && s.regionOn]}>
+          <Text style={[s.regionLabel, region.id === value.region && s.regionLabelOn]}>{region.name}</Text>
+        </Pressable>)}</View>
+      </>}
+      <Choice label="Khu vực" hideLabel={site} items={academicRegions} value={value.region} choose={chooseRegion}
+        selectionLabel={site && (!selectedRegion || quickRegions.some(region => region.id === value.region)) ? 'Xem tất cả tỉnh/thành' : undefined} />
+    </View>
+    <View style={[s.fields, site && s.card]}>
+      {site && <View style={s.row}>
+        <Text style={s.cardTitle}>2. Trường học{selectedRegion ? ' (' + selectedRegion.name + ')' : ''}</Text>
+        {!!value.region && <Pressable accessibilityRole="button" onPress={() => chooseSchool(customSchool ? '' : customSchoolId)}>
+          <Text style={s.link}>{customSchool ? 'Chọn từ danh sách' : '+ Tự nhập tên trường'}</Text>
+        </Pressable>}
+      </View>}
+      {(!site || !customSchool) && <Choice label="Trường / cơ sở" hideLabel={site} items={site ? schools.rows : schoolsWithCustom}
+        value={value.schoolId} disabled={!value.region || (site && !schools.rows.length)} choose={chooseSchool} />}
+      <CatalogStatus label="danh sách trường" {...schools} />
+      {customSchool && <TextInput accessibilityLabel="Tên trường" placeholder="Nhập tên trường đại học / cao đẳng" maxLength={120}
+        value={value.customSchool || ''} onChangeText={customSchool => change({ ...value, customSchool })} style={s.search} />}
+    </View>
+    <View style={[s.fields, site && s.card]}>
+      {site && <Text style={s.cardTitle}>3. Ngành học</Text>}
+      {(!site || !value.schoolId || !!majors.rows.length) && <Choice label="Ngành học" hideLabel={site} items={majors.rows}
+        value={value.majorId} disabled={!value.schoolId || !majors.rows.length} choose={chooseMajor} />}
+      <CatalogStatus label="danh sách ngành" {...majors} />
+      {!!value.schoolId && !majors.loading && !majors.error && !majors.rows.length &&
+        <TextInput accessibilityLabel="Tên ngành học" placeholder="Tên ngành học" maxLength={120}
+          value={value.customMajor || ''} onChangeText={customMajor => change({ ...value, customMajor })} style={s.search} />}
+      {!!options.length && <Choice label="Chuyên ngành (nếu có)" items={options} value={value.specializationId}
+        clearable choose={specializationId => change({ ...value, specializationId: specializationId || undefined })} />}
+    </View>
   </View>;
 }
 
@@ -56,9 +94,9 @@ function CatalogStatus({ label, loading, error, retry }: { label: string; loadin
 
 const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
 
-function Choice({ label, items, value, choose, disabled, clearable }: {
+function Choice({ label, items, value, choose, disabled, clearable, hideLabel, selectionLabel }: {
   label: string; items: readonly { id: string; name: string }[]; value?: string; choose: (id: string) => void;
-  disabled?: boolean; clearable?: boolean;
+  disabled?: boolean; clearable?: boolean; hideLabel?: boolean; selectionLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -72,11 +110,11 @@ function Choice({ label, items, value, choose, disabled, clearable }: {
     setQuery('');
   }
   return <View style={s.field}>
-    <Text style={s.label}>{label}</Text>
+    {!hideLabel && <Text style={s.label}>{label}</Text>}
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open, disabled }}
       disabled={disabled} onPress={() => { setOpen(active => !active); setQuery(''); }} style={[s.trigger, disabled && s.disabled]}>
-      <Text style={s.text}>{items.find(item => item.id === value)?.name || 'Chọn ' + label.toLowerCase()}</Text>
-      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={17} color="#30465a" />
+      <Text style={s.text}>{selectionLabel || items.find(item => item.id === value)?.name || 'Chọn ' + label.toLowerCase()}</Text>
+      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={17} color="#1B7F5A" />
     </Pressable>
     {open && !disabled && <View style={s.options}>
       {items.length > 8 && <TextInput accessibilityLabel={'Tìm ' + label.toLowerCase()} placeholder={'Tìm ' + label.toLowerCase()}
@@ -84,8 +122,8 @@ function Choice({ label, items, value, choose, disabled, clearable }: {
       <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={s.optionList}>
       {clearable && <Pressable accessibilityRole="button" onPress={() => pick('')} style={s.option}><Text style={s.hint}>Bỏ chọn chuyên ngành</Text></Pressable>}
       {matches.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: value === item.id }}
-        onPress={() => pick(item.id)} style={s.option}><Text style={s.text}>{item.name}</Text>
-        {item.id === value && <Ionicons name="checkmark" size={17} color="#30465a" />}
+        onPress={() => pick(item.id)} style={[s.option, item.id === value && s.selected]}><Text style={s.text}>{item.name}</Text>
+        {item.id === value && <Ionicons name="checkmark" size={17} color="#1B7F5A" />}
       </Pressable>)}
       {!matches.length && <Text style={s.option}>Không tìm thấy kết quả</Text>}
       </ScrollView>
@@ -94,18 +132,29 @@ function Choice({ label, items, value, choose, disabled, clearable }: {
 }
 
 const s = StyleSheet.create({
+  regionGrid: { flexDirection: 'row', gap: 6 },
+  region: { flex: 1, minHeight: 38, padding: 7, justifyContent: 'center', backgroundColor: '#F7FAF8',
+    borderRadius: 11, borderWidth: 1, borderColor: '#DCE8E1' },
+  regionOn: { backgroundColor: '#1B7F5A', borderColor: '#1B7F5A' },
+  regionLabel: { color: '#0F3D2E', fontWeight: '700', fontSize: 12, textAlign: 'center' },
+  regionLabelOn: { color: '#fff' },
+  card: { padding: 12, gap: 8, borderRadius: 16, backgroundColor: '#fff', borderColor: '#E2ECE7', borderWidth: 1 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 5 },
+  cardTitle: { color: '#10241B', fontSize: 14, fontWeight: '700', flexGrow: 1 },
+  link: { color: '#1B7F5A', fontSize: 12, fontWeight: '700', paddingVertical: 4 },
   fields: { gap: 10 },
   field: { gap: 5 },
-  label: { fontSize: 13, fontWeight: '700', color: '#203448' },
+  label: { fontSize: 13, fontWeight: '700', color: '#0F3D2E' },
   hint: { fontSize: 12, color: '#526579' },
   error: { fontSize: 13, color: '#a72b29' },
   trigger: { minHeight: 46, borderRadius: 15, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row',
-    gap: 10, alignItems: 'center', backgroundColor: '#edf1f4' },
+    gap: 10, alignItems: 'center', backgroundColor: '#F1F6F3' },
   disabled: { opacity: 0.55 },
-  text: { flex: 1, fontSize: 14, color: '#203448' },
-  options: { borderWidth: 1, borderColor: '#e0e6ec', borderRadius: 12, overflow: 'hidden', backgroundColor: '#fff' },
+  text: { flex: 1, fontSize: 14, color: '#0F3D2E' },
+  options: { borderWidth: 1, borderColor: '#DCE8E1', borderRadius: 12, overflow: 'hidden', backgroundColor: '#fff' },
+  selected: { backgroundColor: '#E6F4EE' },
   optionList: { maxHeight: 246 },
   option: { minHeight: 42, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#edf1f4' },
-  search: { margin: 8, paddingHorizontal: 10, minHeight: 38, borderRadius: 8, backgroundColor: '#f1f4f7', color: '#203448' },
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#F1F6F3' },
+  search: { margin: 8, paddingHorizontal: 10, minHeight: 38, borderRadius: 8, backgroundColor: '#F1F6F3', color: '#0F3D2E' },
 });
