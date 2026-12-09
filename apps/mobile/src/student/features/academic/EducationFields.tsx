@@ -11,14 +11,14 @@ export const emptyEducation: EducationDraft = { region: '', schoolId: '' };
 
 function useCatalog<T>(path: string) {
   const [attempt, setAttempt] = useState(0);
-  const [response, setResponse] = useState<{ path: string; attempt: number; rows?: T[]; error?: boolean }>();
+  const [response, setResponse] = useState<{ path: string; attempt: number; rows?: T[]; error?: string }>();
   useEffect(() => {
     if (!path) return;
     let active = true;
     void requestApi<T[]>(path).then(rows => {
       if (active) setResponse({ path, attempt, rows });
-    }).catch(() => {
-      if (active) setResponse({ path, attempt, error: true });
+    }).catch(error => {
+      if (active) setResponse({ path, attempt, error: error instanceof Error ? error.message : 'Không thể kết nối máy chủ.' });
     });
     return () => { active = false; };
   }, [path, attempt]);
@@ -84,12 +84,15 @@ export function EducationFields({ value, change, appearance }: {
   </View>;
 }
 
-function CatalogStatus({ label, loading, error, retry }: { label: string; loading: boolean; error?: boolean; retry: () => void }) {
+function CatalogStatus({ label, loading, error, retry }: { label: string; loading: boolean; error?: string; retry: () => void }) {
   if (loading) return <Text style={s.hint}>Đang tải {label}…</Text>;
   if (!error) return null;
-  return <Pressable accessibilityRole="button" onPress={retry}>
-    <Text style={s.error}>Không tải được {label}. Thử lại</Text>
-  </Pressable>;
+  return <View>
+    <Text accessibilityRole="alert" style={s.error}>{error}</Text>
+    <Pressable accessibilityRole="button" onPress={retry}>
+      <Text style={s.link}>Tải lại {label}</Text>
+    </Pressable>
+  </View>;
 }
 
 const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');

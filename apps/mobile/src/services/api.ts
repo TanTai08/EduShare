@@ -12,12 +12,22 @@ export class ApiError extends Error {
   }
 }
 
-const authTimeoutMs = 12_000;
+const connectionTimeoutMs = 12_000;
+
+function connectionError(reason: string) {
+  try {
+    const { origin } = new URL(endpoint);
+    return new Error(reason + ' Địa chỉ API: ' + origin + '.');
+  } catch {
+    return new Error(reason + ' Kiểm tra EXPO_PUBLIC_API_URL trong apps/mobile/.env.');
+  }
+}
 
 export const requestApi: Api = async <T>(path: string, method = 'GET', data?: unknown, token?: string): Promise<T> => {
   const authenticate = path === '/auth/login' || path === '/auth/register';
-  const controller = authenticate ? new AbortController() : undefined;
-  const timeout = controller ? setTimeout(() => controller.abort(), authTimeoutMs) : undefined;
+  const catalog = path.startsWith('/schools?') || path.startsWith('/schools/');
+  const controller = authenticate || catalog ? new AbortController() : undefined;
+  const timeout = controller ? setTimeout(() => controller.abort(), connectionTimeoutMs) : undefined;
   let response: Response;
   let body: unknown;
   try {
@@ -33,13 +43,12 @@ export const requestApi: Api = async <T>(path: string, method = 'GET', data?: un
     if (response.status === 204) return undefined as T;
     body = await response.json().catch(() => undefined);
   } catch {
-    if (controller?.signal.aborted) throw new Error('Máy chủ phản hồi quá lâu. Hãy kiểm tra API EduShare rồi thử lại.');
-    throw new Error('Không thể kết nối máy chủ.');
+    throw connectionError(controller?.signal.aborted ? 'Máy chủ phản hồi quá lâu.' : 'Không thể kết nối máy chủ.');
   } finally {
     clearTimeout(timeout);
   }
 
-  if (controller?.signal.aborted) throw new Error('Máy chủ phản hồi quá lâu. Hãy kiểm tra API EduShare rồi thử lại.');
+  if (controller?.signal.aborted) throw connectionError('Máy chủ phản hồi quá lâu.');
   if (!response.ok) {
     const message = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string'
       ? body.error : 'Máy chủ chưa xử lý được yêu cầu.';
