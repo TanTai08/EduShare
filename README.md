@@ -2,13 +2,13 @@
 
 Ứng dụng chia sẻ tài liệu sinh viên theo [prototype Figma](https://www.figma.com/design/1TBNsCoYyKMCeiEmglE1c8?node-id=15-11).
 
-- **Android và web**: React Native, Expo Router và React Native Web dùng chung giao diện.
+- **Android và web**: Expo SDK 58, React Native và React Native Web dùng chung giao diện qua Expo Router.
 - **API**: Node.js, Express, TypeScript và Mongoose.
 - **Dữ liệu dùng chung**: `packages/contracts` chứa kiểu và danh sách trường mẫu.
 
 ## Clone và mở bằng VS Code
 
-Cài Node.js 22 LTS trở lên và Git, rồi mở Terminal:
+Cài Git và Node.js 22.13+ trong nhánh 22 LTS hoặc Node.js 24.3+ trong nhánh 24 LTS, rồi mở Terminal:
 
 ```sh
 git clone https://github.com/TanTai08/EduShare.git
@@ -76,7 +76,7 @@ Trong API, các module gồm tài khoản, hồ sơ, tài liệu, giao dịch, t
 
    Mở `http://localhost:4000/health` để kiểm tra `database: "connected"`. Khi thiếu URI, API vẫn trả `not_configured` tại `/health`, còn các thao tác cần MongoDB trả 503.
 
-5. Với Android Emulator, ứng dụng dùng mặc định `http://10.0.2.2:4000`. Với điện thoại thật, sao chép `apps/mobile/.env.example` thành `apps/mobile/.env` và đổi `EXPO_PUBLIC_API_URL` thành `http://IP_LAN_CUA_MAY:4000`; điện thoại và máy tính phải cùng mạng. Khởi động lại Expo sau khi đổi biến môi trường. Chạy `npm run web` để mở phiên bản trình duyệt.
+5. Với Android Emulator, ứng dụng dùng mặc định `http://10.0.2.2:4000`. Với điện thoại thật, sao chép `apps/mobile/.env.example` thành `apps/mobile/.env` và đổi `EXPO_PUBLIC_API_URL` thành `http://IP_LAN_CUA_MAY:4000`; điện thoại và máy tính phải cùng mạng. Khởi động lại Expo sau khi đổi biến môi trường. Chạy `npm run web` để mở phiên bản trình duyệt. Với Pixel 7 Android Emulator, dùng [Expo Go dành cho SDK 58](https://expo.dev/go?sdkVersion=58&platform=android&device=false), chạy `npm run mobile` rồi bấm `a`.
 
 ### Cập nhật database đang dùng
 

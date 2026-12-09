@@ -1,5 +1,5 @@
 import { useEffect,useRef,useState } from 'react';
-import { ActivityIndicator,BackHandler,Image,Linking,Modal,Platform,Pressable,ScrollView,Text,View,useWindowDimensions } from 'react-native';
+import { ActivityIndicator,BackHandler,Image,Linking,Modal,Platform,Pressable,ScrollView,Text,View,useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { schools as legacySchools, type AcademicSchool } from '../../../../packages/contracts';
 import { type AccountDetail,type Api,type Member,type Overview,type Page,type Post,type Report,type Stats,dateTime,labels,number,price } from './models';
@@ -64,7 +64,7 @@ export default function AdminConsole({ api, endpoint, token, me, logout, logoutB
   const [profileId, setProfileId] = useState('');
   const detailOffset = useRef(0);
   const [returnReportId, setReturnReportId] = useState('');
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const debounced = useDebounced(query);
 
   function go(next: ViewName, search = '') {

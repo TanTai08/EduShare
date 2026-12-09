@@ -1,6 +1,6 @@
 import { useEffect,useRef,useState } from 'react';
 import {
-BackHandler,Image,Linking,Platform,Pressable,ScrollView,Text,useWindowDimensions,View,
+BackHandler,Image,Linking,Platform,Pressable,ScrollView,Text,useWindowDimensions,View, type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -38,7 +38,7 @@ export default function EduShare() {
   const desktop = Platform.OS === 'web' && width >= 900;
   const [page, go] = useState<Page>(() => desktop ? 'home' : 'welcome');
   const history = useRef<Page[]>([]);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const afterLogin = useRef<Page>('home');
   const { token, user: me, restoredUser, api, signIn, signOut, updateUser } = useAuth();
   const previousToken = useRef('');

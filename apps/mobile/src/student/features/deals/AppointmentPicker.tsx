@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../../ui';
 import { styles } from '../../styles';
@@ -143,7 +143,7 @@ export function AppointmentPicker({ value, onChange }: { value: Appointment | nu
 function TimeOptions({ label, options, value, disabled, onChange }: {
   label: string; options: number[]; value: number; disabled: (value: number) => boolean; onChange: (value: number) => void;
 }) {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const initialRow = useRef(Math.floor(value / 3));
   return <View style={styles.flex}>
     <Text style={styles.small}>{label} · {twoDigits(value)}</Text>
