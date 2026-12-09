@@ -172,4 +172,4 @@ Lệnh tạo 50 sinh viên ở Đà Nẵng, 50 ở Huế, 25 ở Hà Nội và 2
 
 Các bài bán mẫu mới có ảnh bìa sách thật theo môn, kèm liên kết nguồn trong chi tiết bài đăng. Các bài đổi điểm mẫu có ảnh minh họa slide in, sách photo hoặc sách còn mới. Với dữ liệu mẫu đã tạo, chạy `npm run db:demo-covers` từ thư mục gốc để bổ sung ảnh cho các bài còn thiếu và tạo các bài đổi điểm đang mở cho tài khoản cộng đồng mẫu đã có. Lệnh dùng `MONGODB_URI` trong `apps/api/.env` và có thể chạy lại an toàn.
 
-Chạy `npm run db:update` để bỏ tiền tố `[Mẫu]` và mã số cuối khỏi tiêu đề gốc của các học liệu mẫu, đồng thời bỏ hậu tố `(Mẫu)` khỏi tên hiển thị của các tài khoản demo cộng đồng đã tạo.
+Chạy `npm run db:update` để bỏ tiền tố `[Mẫu]` và mã số cuối khỏi tiêu đề gốc, bỏ hậu tố `(Mẫu)` khỏi tên hiển thị và cập nhật ảnh cho dữ liệu demo. App hiển thị ảnh minh họa phù hợp cho bài đổi điểm cũ thiếu ảnh ngay cả trước khi chạy cập nhật MongoDB.

@@ -31,6 +31,7 @@ export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: 
 }) {
   const owner = doc.owner;
   const coverSource = doc.coverSource;
+  const hasCover = !!doc.cover?.trim();
   const points = doc.type === 'points';
   const outside = !!owner?.region && owner.region !== viewerRegion;
   const reputation = useFeature<Reputation>(api, owner?.id && !owner.id.startsWith('sample') ? '/users/' + owner.id + '/reputation' : '').data;
@@ -38,9 +39,9 @@ export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: 
     <View style={detail.card}>
       <View style={detail.coverStage}>
         <BookCover doc={doc} large />
-        {doc.cover && coverSource ? <Text accessibilityRole="link" style={[detail.coverLabel, detail.coverLink]}
+        {hasCover && coverSource ? <Text accessibilityRole="link" style={[detail.coverLabel, detail.coverLink]}
           onPress={() => void Linking.openURL(coverSource).catch(() => {})}>Xem nguồn ảnh</Text> :
-          <Text style={detail.coverLabel}>{doc.cover && !doc.coverIllustration ? 'Ảnh bìa do người đăng cung cấp' : 'Ảnh minh họa'}</Text>}
+          <Text style={detail.coverLabel}>{hasCover && !doc.coverIllustration ? 'Ảnh bìa do người đăng cung cấp' : 'Ảnh minh họa'}</Text>}
       </View>
       <View style={styles.row}>
         <Text style={[detail.tag, points && detail.pointsTag]}>{points ? 'Đổi điểm' : 'Bản in bán'}</Text>

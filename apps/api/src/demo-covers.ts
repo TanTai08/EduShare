@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
+import { photocopyCategories, pointsCoverKind, textbookCategory } from '../../../packages/contracts/points-cover.js';
 import { demoId, communityDemoId, communityDemoRegions } from './demo-fixtures.js';
 import { models } from './models.js';
 
-function coverImage(file: string) {
-  const image = readFileSync(new URL('../assets/demo-covers/' + file + '.jpg', import.meta.url));
-  return 'data:image/jpeg;base64,' + image.toString('base64');
-}
+const coverImage = (url: URL) => 'data:image/jpeg;base64,' + readFileSync(url).toString('base64');
 
-const referenceCover = (file: string, coverSource: string) => ({ cover: coverImage(file), coverSource });
+const referenceCover = (file: string, coverSource: string) => ({
+  cover: coverImage(new URL('../assets/demo-covers/' + file + '.jpg', import.meta.url)), coverSource,
+});
 
 const referenceCovers: Record<string, { cover: string; coverSource: string }> = {
   'Cấu trúc dữ liệu': referenceCover('data-structures',
@@ -32,20 +32,25 @@ const referenceCovers: Record<string, { cover: string; coverSource: string }> = 
     'https://www.oreilly.com/library/view/designing-interfaces-3rd/9781492051954/'),
 };
 
+const pointsImage = (file: string) => coverImage(new URL('../../../packages/contracts/assets/points-covers/' + file + '.jpg', import.meta.url));
+const pointsCovers = {
+  slides: pointsImage('printed-slides'),
+  photocopy: pointsImage('photocopied-book'),
+  textbook: pointsImage('well-kept-book'),
+};
+
 const pointsExamples = [
   { title: 'Slide in Lập trình Java', subject: 'Lập trình Java', category: 'Slide bản in',
-    condition: 'In đen trắng, có ghim góc, giấy phẳng', price: 8, cover: coverImage('printed-slides') },
+    condition: 'In đen trắng, có ghim góc, giấy phẳng', price: 8, cover: pointsCovers.slides },
   { title: 'Sách photo Mạng máy tính', subject: 'Mạng máy tính', category: 'Sách photo',
-    condition: 'Bản photo đóng gáy lò xo, các trang rõ nét', price: 12, cover: coverImage('photocopied-book') },
-  { title: 'Giáo trình Cấu trúc dữ liệu', subject: 'Cấu trúc dữ liệu', category: 'Giáo trình',
-    condition: 'Sách còn mới, bìa phẳng, không ghi chú', price: 20, cover: coverImage('well-kept-book') },
+    condition: 'Bản photo đóng gáy lò xo, các trang rõ nét', price: 12, cover: pointsCovers.photocopy },
+  { title: 'Giáo trình Cấu trúc dữ liệu', subject: 'Cấu trúc dữ liệu', category: textbookCategory,
+    condition: 'Sách còn mới, bìa phẳng, không ghi chú', price: 20, cover: pointsCovers.textbook },
 ];
 
 export function demoCoverFor(listing: { type: string; subject: string; category: string }) {
   if (listing.type === 'points') {
-    const example = pointsExamples.find(example => example.category === listing.category) ??
-      (listing.category === 'Đề cương bản in' ? pointsExamples[1] : pointsExamples[0]);
-    return { cover: example.cover, coverIllustration: true };
+    return { cover: pointsCovers[pointsCoverKind(listing.category)], coverIllustration: true };
   }
   return listing.type === 'sale' ? referenceCovers[listing.subject] : undefined;
 }
@@ -69,7 +74,7 @@ export async function updateDemoCovers() {
     (_, offset) => communityDemoId('document', region.start + offset)));
   const baseIds = ['dn-sale', 'hue-sale', 'pending-2', 'pending-5', 'pending-8',
     'dn-points', 'hue-points', 'pending-3', 'pending-6', 'pending-9'].map(key => demoId(key));
-  const noCover = { $or: [{ cover: null }, { cover: '' }] };
+  const noCover = { $or: [{ cover: null }, { cover: /^\s*$/ }] };
   const fixture = {
     _id: { $in: [...baseIds, ...communityIds] },
     status: { $in: ['approved', 'pending', 'revision'] },
@@ -78,9 +83,9 @@ export async function updateDemoCovers() {
     updateMany: { filter: { ...fixture, ...noCover, type: 'sale', subject }, update: { $set: cover }, timestamps: false as const },
   }));
   const points = [
-    { category: { $in: ['Sách photo', 'Đề cương bản in'] }, cover: pointsExamples[1].cover },
-    { category: 'Giáo trình', cover: pointsExamples[2].cover },
-    { category: { $nin: ['Sách photo', 'Đề cương bản in', 'Giáo trình'] }, cover: pointsExamples[0].cover },
+    { category: { $in: photocopyCategories }, cover: pointsCovers.photocopy },
+    { category: textbookCategory, cover: pointsCovers.textbook },
+    { category: { $nin: [...photocopyCategories, textbookCategory] }, cover: pointsCovers.slides },
   ].map(({ category, cover }) => ({ updateMany: {
     filter: { ...fixture, ...noCover, type: 'points', category },
     update: { $set: { cover, coverIllustration: true } }, timestamps: false as const,

@@ -2,6 +2,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../packages/contracts';
+import { pointsCoverKind } from '../../../../packages/contracts/points-cover';
 import { LabeledField, TextButton } from '../components/FormControls';
 import { styles } from './styles';
 
@@ -25,9 +26,23 @@ export function Field({ label, value, change, secret = false, error, multiline, 
 export function Avatar({ user, large = false }: { user: PublicUser; large?: boolean }) {
   return user.avatar ? <Image source={{ uri: user.avatar }} style={[styles.avatar, large && styles.largeAvatar]} /> : <View style={[styles.avatar, large && styles.largeAvatar]}><Text style={styles.bold}>{user.name.slice(0, 1)}</Text></View>;
 }
+const pointsIllustrations = {
+  slides: require('../../../../packages/contracts/assets/points-covers/printed-slides.jpg'),
+  photocopy: require('../../../../packages/contracts/assets/points-covers/photocopied-book.jpg'),
+  textbook: require('../../../../packages/contracts/assets/points-covers/well-kept-book.jpg'),
+};
+
+type BookCoverData = Pick<Listing, 'type' | 'title' | 'cover'> & Partial<Pick<Listing, 'category'>>;
+
+function bookImageSource(doc: BookCoverData) {
+  if (doc.cover?.trim()) return { uri: doc.cover };
+  if (doc.type === 'points') return pointsIllustrations[pointsCoverKind(doc.category)];
+}
+
 export function Cover({ doc, wide = false, hero = false, desktop = false }: { doc: Listing; wide?: boolean; hero?: boolean; desktop?: boolean }) {
   const size = [styles.cover, wide && styles.wideCover, hero && styles.detailCover, desktop && styles.desktopCover];
-  return doc.cover ? <Image source={{ uri: doc.cover }} resizeMode={desktop ? 'contain' : 'cover'} style={size} /> : <View style={[size, { backgroundColor: desktop ? (doc.type === 'sale' ? '#E3F4EB' : doc.type === 'points' ? '#FCEDD3' : '#E4F5F7') : (doc.type === 'sale' ? '#1B7F5A' : doc.type === 'points' ? '#925B12' : '#0D7490') }]}><Ionicons name="book-outline" color={desktop ? "#826009" : "#ffdc55"} size={desktop ? 48 : 24} /><Text style={[styles.coverTitle, desktop && styles.desktopCoverTitle]} numberOfLines={3}>{doc.title}</Text></View>;
+  const source = bookImageSource(doc);
+  return source ? <Image source={source} resizeMode={desktop ? 'contain' : 'cover'} style={size} /> : <View style={[size, { backgroundColor: desktop ? (doc.type === 'sale' ? '#E3F4EB' : '#E4F5F7') : (doc.type === 'sale' ? '#1B7F5A' : '#0D7490') }]}><Ionicons name="book-outline" color={desktop ? "#826009" : "#ffdc55"} size={desktop ? 48 : 24} /><Text style={[styles.coverTitle, desktop && styles.desktopCoverTitle]} numberOfLines={3}>{doc.title}</Text></View>;
 }
 export function Segments<T extends string>({ items, value, change }: {
   items: readonly { id: T; label: string; icon?: React.ComponentProps<typeof Ionicons>['name']; iconColor?: string }[]; value: T; change: (value: T) => void;
@@ -53,19 +68,20 @@ export function PanelGradient({ from, to }: { from: string; to: string }) {
 const bookColors = {
   digital: { back: '#0D7490', spine: '#083344', accent: '#7DD3FC' },
   sale: { back: '#1B7F5A', spine: '#0F3D2E', accent: '#E59A24' },
-  points: { back: '#A5560B', spine: '#713C0B', accent: '#FBBF24' },
 };
-export function BookCover({ doc, large = false, compact = false }: { doc: Pick<Listing, 'type' | 'title' | 'cover'>; large?: boolean; compact?: boolean }) {
-  const color = bookColors[doc.type];
+export function BookCover({ doc, large = false, compact = false }: { doc: BookCoverData; large?: boolean; compact?: boolean }) {
   const dimensions = compact ? book.compact : large ? book.large : book.small;
-  return doc.cover ? <Image source={{ uri: doc.cover }} resizeMode="cover" style={[book.frame, dimensions]} /> :
+  const source = bookImageSource(doc);
+  if (source) return <Image source={source} resizeMode="cover" style={[book.frame, dimensions]} />;
+  const color = doc.type === 'digital' ? bookColors.digital : bookColors.sale;
+  return (
     <View style={[book.frame, dimensions, { backgroundColor: color.back }]}>
       <View style={[book.spine, { backgroundColor: color.spine }]} />
       <View style={book.circle} />
       <View style={book.caption}><View style={[book.stripe, { backgroundColor: color.accent }]} />
         <Text style={book.code}>{doc.type === 'digital' ? 'PDF' : 'SÁCH IN'}</Text></View>
       <Text numberOfLines={compact ? 1 : 3} style={book.title}>{doc.title}</Text>
-    </View>;
+    </View>);
 }
 export function Nav({ icon, label, press, active, create = false }: {
   icon: React.ComponentProps<typeof Ionicons>['name']; label: string; press: () => void; active?: boolean; create?: boolean;

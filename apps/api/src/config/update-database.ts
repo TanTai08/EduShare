@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { connectDatabase } from './database.js';
+import { updateDemoCovers } from '../demo-covers.js';
 import { communityDemoId, communityDemoNumber, communityDemoRegions } from '../demo-fixtures.js';
 import { models } from '../models.js';
 
@@ -44,6 +45,8 @@ async function updateDatabase() {
   console.log('Đã cập nhật collection, chỉ mục và danh mục trường cho MongoDB: ' + mongoose.connection.name);
   console.log('Đã làm sạch tiêu đề của ' + await updateDemoTitles() + ' bài học liệu mẫu.');
   console.log('Đã bỏ hậu tố (Mẫu) khỏi tên của ' + await updateDemoNames() + ' tài khoản demo.');
+  const { updated, created } = await updateDemoCovers();
+  console.log('Đã bổ sung ảnh cho ' + updated + ' bài mẫu và tạo ' + created + ' bài đổi điểm mẫu.');
 }
 
 try {
