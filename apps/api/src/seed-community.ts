@@ -1,5 +1,6 @@
 import { randomBytes, scryptSync } from 'node:crypto';
 import mongoose, { type Types } from 'mongoose';
+import { customSchoolId } from '../../../packages/contracts/index.js';
 import { formatAppointment } from '../../../packages/contracts/appointment.js';
 import { connectDatabase } from './config/database.js';
 import { startupError } from './config/startup-error.js';
@@ -7,12 +8,14 @@ import { demoId, samplePdf } from './demo-fixtures.js';
 import { models } from './models.js';
 import { listMajors } from './modules/academic/catalog.js';
 
-const accountCount = 100;
-const regionSize = 50;
+// Keep the existing fixture IDs and document mix when adding a region.
 const regions = [
-  { name: 'Đà Nẵng', schools: ['vku', 'dut'], location: 'Thư viện trường tại Đà Nẵng' },
-  { name: 'Huế', schools: ['husc', 'hueedu'], location: 'Thư viện trường tại Huế' },
+  { name: 'Đà Nẵng', start: 0, size: 50, offset: 0, schools: ['vku', 'dut'] },
+  { name: 'Huế', start: 50, size: 50, offset: 2, schools: ['husc', 'hueedu'] },
+  { name: 'Hà Nội', start: 100, size: 25, offset: 0, schools: [] },
+  { name: 'TP. Hồ Chí Minh', start: 125, size: 25, offset: 0, schools: [] },
 ];
+const accountCount = regions.reduce((total, region) => total + region.size, 0);
 const surnames = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Võ', 'Bùi', 'Đặng', 'Đỗ', 'Ngô'];
 const names = ['Minh Anh', 'Lan Phương', 'Bảo Nam', 'Hoàng Linh', 'Gia Huy', 'Thảo Vy', 'Nhật Quang', 'Thanh Hà', 'Minh Khoa', 'Ngọc Trâm'];
 const subjects = ['Cấu trúc dữ liệu', 'Mạng máy tính', 'Cơ sở dữ liệu', 'Xác suất thống kê', 'Toán rời rạc',
@@ -25,19 +28,22 @@ const email = (index: number) => 'demo100.' + label(index) + '@edushare.example'
 const documentKinds = ['sale', 'digital', 'points', 'sale'] as const;
 const priceOf = (index: number) => [25000, 0, 15, 30000][index % documentKinds.length];
 
-function pointHistory(index: number, stamp: Date) {
-  const user = String(id('user', index));
-  const seller = index - index % 2;
-  const deal = String(id('deal', seller));
+type SeedDeal = { _id: Types.ObjectId; buyer: string; seller: string; type: string; price: number };
+
+function pointHistory(user: string, stamp: Date, deals: SeedDeal[]) {
   const history = [{ key: 'demo100:initial:' + user, amount: 50, reason: 'Điểm khởi tạo tài khoản mẫu' }];
-  if (documentKinds[seller % 4] === 'points') {
-    history.push(index === seller
-      ? { key: 'payment:' + deal, amount: priceOf(seller), reason: 'Điểm đổi sách mẫu' }
-      : { key: 'hold:' + deal, amount: -priceOf(seller), reason: 'Giữ điểm nhận bản in mẫu' });
+  for (const deal of deals) {
+    if (deal.seller !== user && deal.buyer !== user) continue;
+    const seller = deal.seller === user;
+    if (deal.type === 'points') {
+      history.push(seller
+        ? { key: 'payment:' + deal._id, amount: deal.price, reason: 'Điểm đổi sách mẫu' }
+        : { key: 'hold:' + deal._id, amount: -deal.price, reason: 'Giữ điểm nhận bản in mẫu' });
+    }
+    history.push(seller
+      ? { key: 'reward:seller:' + deal._id, amount: 5, reason: 'Giao nhận mẫu hoàn tất' }
+      : { key: 'reward:buyer:' + deal._id, amount: 2, reason: 'Giao nhận mẫu hoàn tất' });
   }
-  history.push(index === seller
-    ? { key: 'reward:seller:' + deal, amount: 5, reason: 'Giao nhận mẫu hoàn tất' }
-    : { key: 'reward:buyer:' + deal, amount: 2, reason: 'Giao nhận mẫu hoàn tất' });
   return history.map(entry => ({ ...entry, user, createdAt: stamp, updatedAt: stamp }));
 }
 
@@ -49,54 +55,61 @@ function upserts<T extends { _id: Types.ObjectId }>(rows: T[]) {
 
 async function seed(password: string) {
   const now = Date.now();
-  const learners = Array.from({ length: accountCount }, (_, index) => {
-    const region = regions[Math.floor(index / regionSize)];
-    const schoolId = region.schools[Math.floor(index / 2) % region.schools.length];
+  const learners = regions.flatMap(region => Array.from({ length: region.size }, (_, position) => {
+    const index = region.start + position;
+    const pattern = position + region.offset;
+    const schoolId = region.schools[Math.floor(index / 2) % region.schools.length] ?? customSchoolId;
+    const customEducation = schoolId === customSchoolId
+      ? { customSchool: 'Trường đại học mẫu · ' + region.name, customMajor: 'Công nghệ thông tin' }
+      : {};
     const majors = listMajors(schoolId).filter(major => major.id.length <= 120);
     const majorId = majors.length ? majors[index % majors.length].id : undefined;
     const createdAt = new Date(now - (accountCount - index) * 86_400_000);
-    return { index, region, schoolId, majorId, prefix: label(index), subject: subjects[(Math.floor(index / 4) + index % 4) % subjects.length],
+    return { index, position, pattern, region, schoolId, majorId, customEducation, prefix: label(index),
+      subject: subjects[(Math.floor(index / 4) + index % 4) % subjects.length],
       user: String(id('user', index)), doc: String(id('document', index)), createdAt, updatedAt: createdAt };
+  }));
+  const deals = learners.filter(item => item.position % 2 === 0).map(seller => {
+    const buyer = learners[seller.region.start + (seller.position + 1) % seller.region.size];
+    const qrVerifiedAt = new Date(seller.createdAt.getTime() + 86_400_000);
+    const vietnamDate = new Date(qrVerifiedAt.getTime() + 7 * 3_600_000);
+    return {
+      _id: id('deal', seller.index), doc: seller.doc, buyer: buyer.user, seller: seller.user,
+      type: documentKinds[seller.pattern % documentKinds.length], price: priceOf(seller.pattern), status: 'completed',
+      location: '[Mẫu] Thư viện trường tại ' + seller.region.name,
+      time: formatAppointment({ year: vietnamDate.getUTCFullYear(), month: vietnamDate.getUTCMonth() + 1,
+        day: vietnamDate.getUTCDate(), hour: vietnamDate.getUTCHours(), minute: vietnamDate.getUTCMinutes() }),
+      confirmations: [seller.user, buyer.user], qrRequired: true, qrVerifiedAt, createdAt: seller.createdAt, updatedAt: qrVerifiedAt,
+    };
   });
-  const ledger = learners.flatMap(item => pointHistory(item.index, item.createdAt));
+  const histories = learners.map(item => pointHistory(item.user, item.createdAt, deals));
+  const ledger = histories.flat();
   const existing = await models.users.find({ _id: { $in: learners.map(item => item.user) } }).select('_id').lean();
   const existingIds = new Set(existing.map(item => String(item._id)));
   const newUsers = learners.filter(item => !existingIds.has(item.user)).map(item => {
     const salt = randomBytes(16).toString('hex');
     return {
       _id: id('user', item.index), email: email(item.index), region: item.region.name, schoolId: item.schoolId, majorId: item.majorId,
-      name: surnames[Math.floor(item.index / 10)] + ' ' + names[item.index % 10] + ' (Mẫu)',
+      ...item.customEducation,
+      name: surnames[(Math.floor(item.index / names.length) + Math.floor(item.index / 100)) % surnames.length] + ' ' + names[(item.index + Math.floor(item.index / 100) * 3) % names.length] + ' (Mẫu)',
       role: 'student', status: 'active', saved: [],
       password: salt + ':' + scryptSync(password, salt, 64).toString('hex'),
-      points: pointHistory(item.index, item.createdAt).reduce((total, entry) => total + entry.amount, 0),
+      points: histories[item.index].reduce((total, entry) => total + entry.amount, 0),
       createdAt: item.createdAt, updatedAt: item.updatedAt,
     };
   });
 
   const documents = learners.map(item => {
-    const type = documentKinds[item.index % 4];
+    const type = documentKinds[item.pattern % documentKinds.length];
     const category = type === 'digital' ? 'Đề cương PDF' : type === 'points' ? 'Slide bản in' : 'Giáo trình';
     const file = type === 'digital' ? { fileName: 'de-cuong-mau-' + item.prefix + '.pdf', pdf: samplePdf(item.subject) } :
       { condition: 'Bản in mẫu, còn sạch, không ghi chú' };
     return {
       _id: id('document', item.index), title: '[Mẫu] ' + category + ' ' + item.subject + ' · ' + item.prefix,
-      owner: item.user, subject: item.subject, category, type, price: priceOf(item.index), ...file,
+      owner: item.user, subject: item.subject, category, type, price: priceOf(item.pattern), ...file,
       description: type === 'digital' ? 'Đề cương PDF minh họa để đọc thử và làm quen với Study Copilot.' :
         'Bài mẫu giao nhận tại ' + item.region.name + '. Dùng để thử quy trình đặt hẹn và xác nhận QR.',
       status: 'approved', approvedAt: item.createdAt, submittedAt: item.createdAt, createdAt: item.createdAt, updatedAt: item.updatedAt,
-    };
-  });
-  const deals = learners.filter(item => item.index % 2 === 0).map(seller => {
-    const buyer = learners[seller.index + 1];
-    const qrVerifiedAt = new Date(seller.createdAt.getTime() + 86_400_000);
-    const vietnamDate = new Date(qrVerifiedAt.getTime() + 7 * 3_600_000);
-    return {
-      _id: id('deal', seller.index), doc: seller.doc, buyer: buyer.user, seller: seller.user,
-      type: documentKinds[seller.index % 4], price: priceOf(seller.index), status: 'completed',
-      location: '[Mẫu] ' + seller.region.location,
-      time: formatAppointment({ year: vietnamDate.getUTCFullYear(), month: vietnamDate.getUTCMonth() + 1,
-        day: vietnamDate.getUTCDate(), hour: vietnamDate.getUTCHours(), minute: vietnamDate.getUTCMinutes() }),
-      confirmations: [seller.user, buyer.user], qrRequired: true, qrVerifiedAt, createdAt: seller.createdAt, updatedAt: qrVerifiedAt,
     };
   });
   const reviews = deals.flatMap((deal, index) => [
@@ -123,13 +136,12 @@ async function seed(password: string) {
     };
   });
   const interactions = learners.map(item => {
-    const base = Math.floor(item.index / regionSize) * regionSize;
-    const peer = learners[base + (item.index - base + 1) % regionSize];
+    const peer = learners[item.region.start + (item.position + 1) % item.region.size];
     const post = String(id('post', item.index));
     const parent = id('comment', item.index);
     const createdAt = new Date(item.createdAt.getTime() + 60_000);
     const replyAt = new Date(createdAt.getTime() + 60_000);
-    const attachment = item.index % topics.length === 2 ? learners[item.index - 1].doc : undefined;
+    const attachment = item.pattern % topics.length === 2 ? learners[item.index - 1].doc : undefined;
     return {
       comments: [
         { _id: parent, post, author: peer.user, doc: attachment,
