@@ -19,6 +19,20 @@ async function updateDemoTitles() {
   return (await models.docs.bulkWrite(changes)).modifiedCount;
 }
 
+async function updateDemoNames() {
+  const ids = communityDemoRegions.flatMap(region => Array.from({ length: region.size },
+    (_, offset) => communityDemoId('user', region.start + offset)));
+  const suffix = /\s+\(Mẫu\)$/u;
+  const users = await models.users.find({ _id: { $in: ids }, name: suffix }).select('name').lean();
+  const changes = users.flatMap(({ _id, name }) => {
+    const cleanName = name?.replace(suffix, '').trimEnd();
+    if (!cleanName) return [];
+    return [{ updateOne: { filter: { _id, name }, update: { $set: { name: cleanName } }, timestamps: false as const } }];
+  });
+  if (!changes.length) return 0;
+  return (await models.users.bulkWrite(changes)).modifiedCount;
+}
+
 async function updateDatabase() {
   const uri = process.env.MONGODB_URI?.trim();
   if (!uri) throw new Error('Đặt MONGODB_URI trong apps/api/.env trước khi cập nhật MongoDB.');
@@ -29,6 +43,7 @@ async function updateDatabase() {
   await connectDatabase(uri, { strictCatalog: true });
   console.log('Đã cập nhật collection, chỉ mục và danh mục trường cho MongoDB: ' + mongoose.connection.name);
   console.log('Đã làm sạch tiêu đề của ' + await updateDemoTitles() + ' bài học liệu mẫu.');
+  console.log('Đã bỏ hậu tố (Mẫu) khỏi tên của ' + await updateDemoNames() + ' tài khoản demo.');
 }
 
 try {

@@ -83,7 +83,7 @@ async function seed(password: string) {
     return {
       _id: id('user', item.index), email: email(item.index), region: item.region.name, schoolId: item.schoolId, majorId: item.majorId,
       ...item.customEducation,
-      name: surnames[(Math.floor(item.index / names.length) + Math.floor(item.index / 100)) % surnames.length] + ' ' + names[(item.index + Math.floor(item.index / 100) * 3) % names.length] + ' (Mẫu)',
+      name: surnames[(Math.floor(item.index / names.length) + Math.floor(item.index / 100)) % surnames.length] + ' ' + names[(item.index + Math.floor(item.index / 100) * 3) % names.length],
       role: 'student', status: 'active', saved: [],
       password: salt + ':' + scryptSync(password, salt, 64).toString('hex'),
       points: histories[item.index].reduce((total, entry) => total + entry.amount, 0),
