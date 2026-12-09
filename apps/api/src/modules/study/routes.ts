@@ -6,7 +6,7 @@ import { requireStudent, checkParticipation } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
 import { objectId, text } from '../../validation.js';
 import { delta } from '../points/service.js';
-import { answerPdf, approvedPdf, indexPdf, prepareStudy, quizSchema, renderPdfPage } from './content.js';
+import { answerPdf, approvedPdf, excerpt, indexPdf, prepareStudy, quizSchema, renderPdfPage } from './content.js';
 
 const router = Router();
 router.get('/study/:id/pages/:page', async (req, res) => {
@@ -18,7 +18,9 @@ router.get('/study/:id/pages/:page', async (req, res) => {
 router.get('/study/:id/info', async (req, res) => {
   await requireStudent(req);
   const data = await indexPdf(objectId.parse(req.params.id));
-  res.json({ pageCount: data.pageCount });
+  res.json({ pageCount: data.pageCount,
+    pages: data.pages.flatMap(item => item.text && item.page ? [{ page: item.page, excerpt: excerpt(item.text) }] : []),
+  });
 });
 router.get('/study/:id', async (req, res) => {
   await requireStudent(req);

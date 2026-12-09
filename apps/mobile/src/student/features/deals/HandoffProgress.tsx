@@ -14,7 +14,7 @@ const s = StyleSheet.create({
   stage: { flex: 1, minWidth: 0, gap: 4 },
   track: { height: 5, borderRadius: 4, backgroundColor: '#DFEAE4' },
   done: { backgroundColor: '#1B7F5A' },
-  current: { backgroundColor: '#E59A24' },
+  current: { backgroundColor: '#1B7F5A' },
   label: { fontSize: 10, lineHeight: 14, color: '#5C7267' },
   emphasis: { color: '#0F3D2E', fontWeight: '800' },
 });

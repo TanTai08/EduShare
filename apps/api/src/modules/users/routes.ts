@@ -22,13 +22,33 @@ router.patch('/me', async (req, res) => {
   await user.save();
   res.json(privateUser(user));
 });
+async function reviewStats(id: string) {
+  const [stats] = await models.reviews.aggregate<{ rating: number; reviewCount: number }>([
+    { $match: { to: id } },
+    { $group: { _id: null, rating: { $avg: '$rating' }, reviewCount: { $sum: 1 } } },
+    { $project: { _id: 0 } },
+  ]);
+  return stats ?? { reviewCount: 0 };
+}
+
+function completedHandoffs(id: string) {
+  return models.deals.countDocuments({ seller: id, status: 'completed', qrVerifiedAt: { $exists: true } });
+}
+
+router.get('/users/:id/reputation', async (req, res) => {
+  const id = objectId.parse(req.params.id);
+  if (!await models.users.exists({ _id: id })) return fail(404, 'Không tìm thấy hồ sơ.');
+  const [stats, qrDeals] = await Promise.all([reviewStats(id), completedHandoffs(id)]);
+  res.json({ ...stats, qrDeals });
+});
+
 router.get('/users/:id', async (req, res) => {
   const id = objectId.parse(req.params.id);
   const user = await models.users.findById(id) || fail(404, 'Không tìm thấy hồ sơ.');
-  const [reviews, averages, qrDeals, pdfs, physical, messages] = await Promise.all([
+  const [reviews, stats, qrDeals, pdfs, physical, messages] = await Promise.all([
     models.reviews.find({ to: id }).sort({ createdAt: -1 }).limit(30),
-    models.reviews.aggregate<{ _id: null; rating: number }>([{ $match: { to: id } }, { $group: { _id: null, rating: { $avg: '$rating' } } }]),
-    models.deals.countDocuments({ seller: id, status: 'completed', qrVerifiedAt: { $exists: true } }),
+    reviewStats(id),
+    completedHandoffs(id),
     models.docs.countDocuments({ owner: id, type: 'digital', status: 'approved' }),
     models.docs.find({ owner: id, type: { $in: ['sale', 'points'] }, status: 'approved' }).sort({ _id: -1 }).limit(30),
     models.messages.find({ $or: [{ from: id }, { to: id }] }).sort({ _id: -1 }).limit(500).select('from to createdAt'),
@@ -47,7 +67,7 @@ router.get('/users/:id', async (req, res) => {
     }
   }
   const conversations = received.size + durations.length;
-  res.json({ ...publicUser(user), rating: averages[0]?.rating, qrDeals, pdfs,
+  res.json({ ...publicUser(user), ...stats, qrDeals, pdfs,
     replyRate: conversations ? Math.round(durations.length * 100 / conversations) : undefined,
     replyMinutes: durations.length ? Math.round(durations.reduce((total, duration) => total + duration, 0) / durations.length / 60000) : undefined,
     books: (await serializeDocuments(physical)).filter(book => !book.fulfilled),

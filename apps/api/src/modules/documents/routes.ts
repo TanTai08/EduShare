@@ -61,7 +61,9 @@ router.get('/documents/library', async (req, res) => {
 router.get('/documents/:id/pdf', async (req, res) => {
   const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('+pdf +storedPdfUrl');
   if (!doc?.pdf && !doc?.storedPdfUrl) return fail(404, 'Không tìm thấy tệp PDF.');
-  res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff' });
+  if (req.query.download === '1') res.attachment(doc.fileName || 'edushare.pdf');
+  else res.set('Content-Disposition', 'inline');
+  res.set({ 'Content-Type': 'application/pdf', 'X-Content-Type-Options': 'nosniff' });
   res.send(await pdfBytes(doc));
 });
 router.post('/documents/:id/open', async (req, res) => {

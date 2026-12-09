@@ -55,16 +55,16 @@ const bookColors = {
   sale: { back: '#1B7F5A', spine: '#0F3D2E', accent: '#E59A24' },
   points: { back: '#A5560B', spine: '#713C0B', accent: '#FBBF24' },
 };
-export function BookCover({ doc, large = false }: { doc: Pick<Listing, 'type' | 'title' | 'cover'>; large?: boolean }) {
+export function BookCover({ doc, large = false, compact = false }: { doc: Pick<Listing, 'type' | 'title' | 'cover'>; large?: boolean; compact?: boolean }) {
   const color = bookColors[doc.type];
-  const dimensions = large ? book.large : book.small;
+  const dimensions = compact ? book.compact : large ? book.large : book.small;
   return doc.cover ? <Image source={{ uri: doc.cover }} resizeMode="cover" style={[book.frame, dimensions]} /> :
     <View style={[book.frame, dimensions, { backgroundColor: color.back }]}>
       <View style={[book.spine, { backgroundColor: color.spine }]} />
       <View style={book.circle} />
       <View style={book.caption}><View style={[book.stripe, { backgroundColor: color.accent }]} />
         <Text style={book.code}>{doc.type === 'digital' ? 'PDF' : 'SÁCH IN'}</Text></View>
-      <Text numberOfLines={3} style={book.title}>{doc.title}</Text>
+      <Text numberOfLines={compact ? 1 : 3} style={book.title}>{doc.title}</Text>
     </View>;
 }
 export function Nav({ icon, label, press, active, create = false }: {
@@ -79,6 +79,7 @@ export function Nav({ icon, label, press, active, create = false }: {
 
 const book = StyleSheet.create({
   frame: { overflow: 'hidden', borderRadius: 9, justifyContent: 'space-between', padding: 8, paddingLeft: 11 },
+  compact: { width: 42, height: 52, padding: 5, paddingLeft: 8 },
   small: { width: 73, height: 91 },
   large: { width: 104, height: 131 },
   spine: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },

@@ -1,35 +1,128 @@
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { useRef } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../../../packages/contracts';
-import { Avatar, Cover, Field } from '../../ui';
+import { Avatar, BookCover, Field } from '../../ui';
 import { styles } from '../../styles';
 import { HandoffProgress } from '../deals/HandoffProgress';
-import { WebButton } from '../../Workspace';
-import { price, type Deal, type Message, type User } from '../../models';
+import { price, type Deal, type Message } from '../../models';
 
-export function MessagingScreen({ page, desktop, contactQuery, setContactQuery, visibleContacts, startChat, showPeer, peer, chatDocument,
-  onOpen, relatedDeal, onDeal, messages, me, message, setMessage, busy, onSend }: {
-  page: 'inbox' | 'chat'; desktop: boolean; contactQuery: string; setContactQuery: (value: string) => void; visibleContacts: PublicUser[];
-  startChat: (user: PublicUser) => void; showPeer: (user: PublicUser) => void; peer: PublicUser; chatDocument: Listing | null;
-  onOpen: (doc: Listing) => void; relatedDeal?: Deal; onDeal: (id: string) => void; messages: Message[]; me: User | null;
-  message: string; setMessage: (value: string) => void; busy: boolean; onSend: () => void;
+export function InboxScreen({ desktop, contactQuery, setContactQuery, contacts, startChat }: {
+  desktop: boolean; contactQuery: string; setContactQuery: (value: string) => void;
+  contacts: PublicUser[]; startChat: (user: PublicUser) => void;
 }) {
-  if (page === 'inbox') return <>
-    {desktop && <Field label="Tìm cuộc trò chuyện" value={contactQuery} change={setContactQuery} />}
-  <Text style={styles.heading}>Hộp thư giao dịch 1-1</Text>
-  {visibleContacts.length ? visibleContacts.map(user => <Pressable key={user.id} accessibilityRole="button" accessibilityLabel={user.name} style={styles.card} onPress={() => startChat(user)}><Avatar user={user} /><Text style={styles.bold}>{user.name}</Text></Pressable>) : <Text>Bắt đầu trò chuyện từ trang chi tiết tài liệu.</Text>}
-  </>;
   return <>
-    <Pressable style={styles.card} onPress={() => showPeer(peer)}><Avatar user={peer} /><View><Text style={styles.bold}>{peer.name}</Text><Text style={styles.small}>{peer.school}</Text></View></Pressable>
-    {chatDocument && <Pressable accessibilityRole="button" style={styles.aiBanner} onPress={() => onOpen(chatDocument)}>
-      <Cover doc={chatDocument} /><View style={styles.flex}><Text style={styles.bold}>{chatDocument.title}</Text><Text style={styles.small}>{price(chatDocument)} · {chatDocument.type === 'sale' ? 'Trả trực tiếp khi nhận' : chatDocument.type === 'points' ? 'Nhận trực tiếp' : 'PDF online'}</Text></View>
-    </Pressable>}
-    {(relatedDeal || (chatDocument && chatDocument.type !== 'digital')) && <View style={styles.detailPanel}>
-      <HandoffProgress deal={relatedDeal} />
-      {relatedDeal && <><Text style={styles.bold}>Lịch giao nhận{relatedDeal.time ? ' · ' + relatedDeal.time : ''}</Text>
-        <Text style={styles.small}>{relatedDeal.location}</Text><WebButton title="Xem giao dịch" onPress={() => onDeal(relatedDeal._id)} /></>}
-    </View>}
-    {messages.map(item => <View key={item._id} style={[styles.bubble, item.from === me?.id && styles.mine]}><Avatar user={me && item.from === me.id ? me : peer} /><Text style={styles.flex}>{item.text}</Text></View>)}
-    <View style={styles.composer}><TextInput accessibilityLabel="Nhập tin nhắn" placeholder="Nhập tin nhắn…" style={styles.searchInput} value={message} onChangeText={setMessage} /><Pressable accessibilityRole="button" accessibilityLabel="Gửi tin nhắn" disabled={busy || !message.trim()} style={styles.send} onPress={onSend}><Ionicons name="send-outline" size={18} color="#171815" /></Pressable></View>
+    {desktop && <Field label="Tìm cuộc trò chuyện" value={contactQuery} change={setContactQuery} />}
+    <Text style={styles.heading}>Hộp thư giao dịch 1-1</Text>
+    {contacts.length ? contacts.map(user => <Pressable key={user.id} accessibilityRole="button" accessibilityLabel={user.name}
+      style={styles.card} onPress={() => startChat(user)}><Avatar user={user} /><Text style={styles.bold}>{user.name}</Text></Pressable>) :
+      <Text style={styles.small}>Bắt đầu trò chuyện từ trang chi tiết tài liệu.</Text>}
   </>;
 }
+
+export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBook, onBack, onProfile, messages, viewerId,
+  message, setMessage, busy, notice, onSend }: {
+  peer: PublicUser; listing: Listing | null; onOpen: (doc: Listing) => void; deal?: Deal; onDeal: (id: string) => void;
+  canBook: boolean; onBook: () => void; onBack: () => void; onProfile: () => void;
+  messages: Message[]; viewerId?: string; message: string; setMessage: (value: string) => void; busy: boolean; notice: string; onSend: () => void;
+}) {
+  const scroll = useRef<ScrollViewInstance>(null);
+  const nearBottom = useRef(true);
+  const lastMessage = messages.at(-1);
+  const quick = listing?.type === 'digital' ? ['Bạn có thể chia sẻ thêm về tài liệu này không?'] :
+    ['Sách còn không bạn?', 'Tình trạng sách thế nào?', 'Có thể hẹn ở thư viện không?'];
+
+  return <KeyboardAvoidingView style={chat.frame} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={chat.header}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={styles.siteBack}>
+        <Ionicons name="arrow-back" size={18} color="#0F3D2E" />
+      </Pressable>
+      <View style={styles.flex}>
+        <Text accessibilityRole="header" style={chat.name} numberOfLines={1}>{peer.name}</Text>
+        <Text style={styles.small} numberOfLines={1}>{peer.school}</Text>
+      </View>
+      <Pressable accessibilityRole="button" onPress={onProfile} style={chat.profile}><Text style={chat.profileLabel}>Xem uy tín</Text></Pressable>
+    </View>
+    {(listing || deal) && <View style={chat.pinned}>
+      <View style={chat.pinnedRow}>
+        {listing && <Pressable accessibilityRole="button" accessibilityLabel={'Mở ' + listing.title}
+          style={[styles.row, styles.flex]} onPress={() => onOpen(listing)}>
+          <BookCover doc={listing} compact />
+          <View style={styles.flex}><Text style={chat.bookTitle} numberOfLines={2}>{listing.title}</Text>
+            <Text style={chat.bookPrice}>{price(listing)}</Text></View>
+        </Pressable>}
+        {deal && <Pressable accessibilityRole="button" accessibilityLabel="Xem giao dịch" style={chat.booking} onPress={() => onDeal(deal._id)}>
+          <Ionicons name="calendar-outline" size={14} color="#fff" /><Text style={chat.bookingLabel}>Xem giao dịch</Text>
+        </Pressable>}
+        {!deal && canBook && <Pressable accessibilityRole="button" accessibilityLabel="Đề xuất lịch nhận" style={chat.booking} onPress={onBook}>
+          <Ionicons name="calendar-outline" size={14} color="#fff" /><Text style={chat.bookingLabel}>Đề xuất lịch nhận</Text>
+        </Pressable>}
+      </View>
+      {(deal || listing?.type !== 'digital') && <HandoffProgress deal={deal} />}
+      {!!deal?.time && <Text style={styles.small}>{deal.time}{deal.location ? ' · ' + deal.location : ''}</Text>}
+    </View>}
+    <ScrollView ref={scroll} style={chat.thread} contentContainerStyle={chat.messages} keyboardShouldPersistTaps="handled"
+      scrollEventThrottle={40} onScroll={({ nativeEvent }) => {
+        nearBottom.current = nativeEvent.contentSize.height - nativeEvent.layoutMeasurement.height - nativeEvent.contentOffset.y < 80;
+      }}
+      onContentSizeChange={() => {
+        if (nearBottom.current || lastMessage?.from === viewerId) scroll.current?.scrollToEnd({ animated: false });
+      }}>
+      {messages.map(item => {
+        const mine = item.from === viewerId;
+        return <View key={item._id} style={[chat.message, mine && chat.myMessage]}>
+          <Text style={[chat.bubble, mine && chat.myBubble]}>{item.text}</Text>
+          {!!item.createdAt && <Text style={chat.time}>{new Date(item.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</Text>}
+        </View>;
+      })}
+      {!messages.length && <Text style={chat.empty}>Bắt đầu cuộc trò chuyện với {peer.name}.</Text>}
+    </ScrollView>
+    <View style={chat.composer}>
+      {!!notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
+      {!!listing && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={chat.quick}>
+        {quick.map(item => <Pressable key={item} accessibilityRole="button" disabled={busy} style={chat.quickChip}
+          onPress={() => setMessage(item)}><Text style={chat.quickLabel}>{item}</Text></Pressable>)}
+      </ScrollView>}
+      <View style={chat.pinnedRow}>
+        <TextInput accessibilityLabel="Nhập tin nhắn" placeholder="Nhắn riêng…" placeholderTextColor="#677D73"
+          style={chat.input} value={message} onChangeText={setMessage} multiline maxLength={2000} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Gửi tin nhắn" disabled={busy || !message.trim()}
+          style={[chat.send, (busy || !message.trim()) && chat.disabled]} onPress={onSend}>
+          <Ionicons name="send-outline" size={19} color="#fff" />
+        </Pressable>
+      </View>
+    </View>
+  </KeyboardAvoidingView>;
+}
+
+const chat = StyleSheet.create({
+  frame: { flex: 1, minHeight: 0, width: '100%', maxWidth: 690, alignSelf: 'center', backgroundColor: '#F4F8F5' },
+  header: { backgroundColor: '#fff', padding: 11, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderColor: '#E2ECE7' },
+  name: { fontSize: 16, fontWeight: '800', color: '#10241B' },
+  profile: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, backgroundColor: '#EDF5F0' },
+  profileLabel: { fontSize: 11, fontWeight: '800', color: '#0F3D2E' },
+  pinned: { paddingHorizontal: 12, paddingVertical: 9, gap: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#E2ECE7' },
+  pinnedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bookTitle: { fontSize: 13, fontWeight: '800', lineHeight: 17, color: '#10241B' },
+  bookPrice: { fontSize: 12, fontWeight: '800', color: '#1B7F5A', marginTop: 2 },
+  booking: { minHeight: 31, paddingHorizontal: 7, paddingVertical: 4, flexDirection: 'row', gap: 4, alignItems: 'center',
+    maxWidth: '43%', borderRadius: 15, backgroundColor: '#1B7F5A' },
+  bookingLabel: { color: '#fff', fontSize: 11, fontWeight: '700', flexShrink: 1 },
+  thread: { flex: 1, minHeight: 0 },
+  messages: { padding: 13, gap: 11 },
+  message: { alignSelf: 'flex-start', maxWidth: '84%', gap: 2 },
+  myMessage: { alignSelf: 'flex-end', alignItems: 'flex-end' },
+  bubble: { backgroundColor: '#fff', color: '#10241B', fontSize: 14, lineHeight: 20, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 15, borderBottomLeftRadius: 4 },
+  myBubble: { backgroundColor: '#1B7F5A', color: '#fff', borderBottomLeftRadius: 15, borderBottomRightRadius: 4 },
+  time: { fontSize: 10, color: '#526B5F', paddingHorizontal: 3 },
+  empty: { color: '#526B5F', padding: 12, fontSize: 13, textAlign: 'center' },
+  composer: { paddingHorizontal: 10, paddingVertical: 8, gap: 7, borderTopWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff' },
+  quick: { gap: 6, alignItems: 'center' },
+  quickChip: { borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: '#EDF5F0' },
+  quickLabel: { fontSize: 11, color: '#0F3D2E', fontWeight: '600' },
+  input: { flex: 1, minWidth: 0, minHeight: 42, maxHeight: 100, paddingHorizontal: 13, paddingVertical: 9,
+    backgroundColor: '#F4F8F5', borderWidth: 1, borderColor: '#DAE9E1', borderRadius: 22, color: '#10241B', fontSize: 14 },
+  send: { width: 42, height: 42, borderRadius: 22, backgroundColor: '#1B7F5A', alignItems: 'center', justifyContent: 'center' },
+  disabled: { opacity: 0.5 },
+});

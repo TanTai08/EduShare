@@ -3,7 +3,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import QRCode from 'react-native-qrcode-svg';
-import type { Listing } from '../../../../../../packages/contracts';
+import type { Listing, PublicUser } from '../../../../../../packages/contracts';
 import { endpoint, type Api } from '../../../services/api';
 import { BookCover, Button, Field } from '../../ui';
 import { styles } from '../../styles';
@@ -11,32 +11,50 @@ import { money } from '../../models';
 import { useAction, useFeature } from './useFeature';
 import { PdfPreview } from './PdfPreview';
 
+type ReaderInfo = { pageCount: number; pages?: { page: number; excerpt: string }[] };
 type Study = { summary: string[]; mode: string; pageCount: number; quiz: { question: string; options: string[] }[] };
 type Answer = { mode: string; answer: string; sources: { page: number; excerpt: string }[] };
 type Grade = { score: number; awarded: boolean; results: { correct: boolean; answer: number; explanation: string; page: number }[] };
 const pdfUrl = (doc: Listing, page?: number) => endpoint + '/documents/' + doc.id + '/pdf' + (page ? '#page=' + page : '');
-export function StudyScreen({ api, doc, print }: { api: Api; doc: Listing; print: () => void }) {
-  const study = useFeature<Study>(api, '/study/' + doc.id);
+export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport }: {
+  api: Api; doc: Listing; signedIn: boolean; onSignIn: () => void; onProfile: (owner: PublicUser) => void; onReport: () => void;
+}) {
   const action = useAction();
   const [tab, setTab] = useState<'reader' | 'summary' | 'quiz' | 'ask'>('reader');
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState<number>();
+  const [visiblePages, setVisiblePages] = useState(3);
   const [question, ask] = useState('');
   const [answer, setAnswer] = useState<Answer>();
   const [answers, choose] = useState<Record<number, number>>({});
   const [grade, setGrade] = useState<Grade>();
+  const supported = !!doc.studyAvailable && doc.status === 'approved';
+  const studyPath = '/study/' + doc.id;
+  const info = useFeature<ReaderInfo>(api, supported && signedIn ? studyPath + '/info' : '');
+  const study = useFeature<Study>(api, supported && signedIn && (tab === 'summary' || tab === 'quiz') ? studyPath : '');
+  const pages = info.data?.pages ?? [];
+  const previewPage = page ?? 1;
+  function openPage(number: number) {
+    setPage(number);
+    setTab('reader');
+  }
   return <>
     <View style={studyStyles.header}>
       <BookCover doc={doc} />
       <View style={styles.flex}>
-        <Text style={studyStyles.pdfLabel}>PDF miễn phí · Toàn quốc</Text>
-        <Text accessibilityRole="header" style={styles.detailTitle}>{doc.title}</Text>
-        <Text style={styles.small}>{doc.subject}{study.data ? ' · ' + study.data.pageCount + ' trang' : ''}</Text>
+        <Text style={studyStyles.pdfLabel}>PDF toàn quốc{info.data?.pageCount ? ' · ' + info.data.pageCount + ' trang' : ''}</Text>
+        <Text accessibilityRole="header" style={studyStyles.title}>{doc.title}</Text>
+        {doc.owner && <Pressable accessibilityRole="button" accessibilityLabel={'Xem hồ sơ ' + doc.owner.name}
+          style={studyStyles.author} onPress={() => onProfile(doc.owner)}>
+          <Text style={[styles.small, styles.flex]}>Chia sẻ bởi <Text style={studyStyles.owner}>{doc.owner.name}</Text></Text>
+          <Ionicons name="chevron-forward" size={15} color="#0D7490" />
+        </Pressable>}
       </View>
     </View>
-    <View style={styles.wrap}>
-      <Button caption="Mở / tải PDF" alt onPress={() => void Linking.openURL(pdfUrl(doc, page))} />
-      <Button caption="Trạm in nội vùng" onPress={print} />
-    </View>
+    {!supported && <View style={studyStyles.excerptCard}>
+      <Text style={styles.bold}>Nội dung tài liệu</Text>
+      <Text style={styles.body}>{doc.description}</Text>
+    </View>}
+    {supported && <>
     <View accessibilityRole="tablist" style={studyStyles.tabs}>
       {([
         ['reader', 'Đọc PDF'], ['summary', 'Tóm tắt TL;DR'], ['quiz', 'Quiz 3 câu'], ['ask', 'Hỏi đáp PDF'],
@@ -46,18 +64,46 @@ export function StudyScreen({ api, doc, print }: { api: Api; doc: Listing; print
         <Text style={[studyStyles.tabText, tab === item && studyStyles.tabTextActive]}>{label}</Text>
       </Pressable>)}
     </View>
+    {!signedIn && tab !== 'reader' && <View style={studyStyles.panel}>
+      <Text style={styles.body}>Đăng nhập để sử dụng AI học tập trên tài liệu này.</Text>
+      <Button caption="Đăng nhập" onPress={onSignIn} />
+    </View>}
     {tab === 'reader' && <>
-      <PdfPreview key={page} page={page} url={pdfUrl(doc, page)} image={endpoint + '/study/' + doc.id + '/pages/' + page} />
-      <View style={studyStyles.pageControls}>
-        <Button caption="Trang trước" alt disabled={page <= 1} onPress={() => setPage(page - 1)} />
-        <Text style={styles.body}>Trang {page} / {study.data?.pageCount || '…'}</Text>
-        <Button caption="Trang sau" alt disabled={!study.data || page >= study.data.pageCount} onPress={() => setPage(page + 1)} />
-      </View>
+      {!!info.data && <View style={studyStyles.readerNotice}>
+        <Text style={[studyStyles.readerText, styles.flex]}>Tài liệu PDF có {info.data.pageCount} trang.</Text>
+        <Pressable accessibilityRole="button" onPress={() => setTab('summary')}><Text style={studyStyles.readerLink}>Xem tóm tắt TL;DR →</Text></Pressable>
+      </View>}
+      {info.loading && <Text style={styles.small}>Đang tải các trang PDF…</Text>}
+      {!!info.error && <View style={studyStyles.panel}><Text style={styles.notice}>{info.error}</Text>
+        <Button caption="Tải lại trang PDF" alt onPress={info.refresh} /></View>}
+      {page === undefined && pages.slice(0, visiblePages).map(item => <Pressable key={item.page} accessibilityRole="button"
+        accessibilityLabel={'Mở trang PDF ' + item.page} onPress={() => openPage(item.page)} style={studyStyles.excerptCard}>
+        <View style={styles.row}>
+          <Text style={[studyStyles.readerLink, styles.flex]}>Trích đoạn tài liệu</Text>
+          <Text style={studyStyles.pageBadge}>Trang {item.page}</Text>
+        </View>
+        <Text style={studyStyles.excerptText} numberOfLines={4}>{item.excerpt}</Text>
+      </Pressable>)}
+      {page === undefined && pages.length > visiblePages &&
+        <Button caption="Xem thêm trang" alt onPress={() => setVisiblePages(visiblePages + 8)} />}
+      {page === undefined && !pages.length && !info.loading &&
+        <Button caption="Xem trang PDF" alt onPress={() => openPage(1)} />}
+      {page !== undefined && <>
+        {!!pages.length && <Button caption="Về danh sách trang" alt onPress={() => setPage(undefined)} />}
+        <PdfPreview key={previewPage} page={previewPage} url={pdfUrl(doc, previewPage)} image={endpoint + studyPath + '/pages/' + previewPage} />
+        <View style={studyStyles.pageControls}>
+          <Button caption="Trang trước" alt disabled={page <= 1} onPress={() => openPage(page - 1)} />
+          <Text style={styles.body}>Trang {page}{info.data?.pageCount ? ' / ' + info.data.pageCount : ''}</Text>
+          <Button caption="Trang sau" alt disabled={!info.data || page >= info.data.pageCount} onPress={() => openPage(page + 1)} />
+        </View>
+      </>}
     </>}
-    {study.loading && <Text>Đang đọc PDF…</Text>}
-    {study.error && <View style={styles.panel}><Text style={styles.notice}>{study.error}</Text><Button caption="Thử lại" alt onPress={study.refresh} /></View>}
-    {!!study.data && <>
-      {tab === 'summary' && <View style={studyStyles.panel}>
+    {(tab === 'summary' || tab === 'quiz') && study.loading && <Text>Đang chuẩn bị nội dung học tập…</Text>}
+    {(tab === 'summary' || tab === 'quiz') && study.error && <View style={styles.panel}>
+      <Text style={styles.notice}>{study.error}</Text><Button caption="Thử lại" alt onPress={study.refresh} />
+    </View>}
+    {signedIn && <>
+      {tab === 'summary' && study.data && <View style={studyStyles.panel}>
         <Text style={styles.heading}>{study.data.mode === 'gemini' ? 'Tóm tắt TL;DR' : 'Trích đoạn PDF'}</Text>
         {study.data.summary.map((line, index) => <Text key={index} style={styles.body}>• {line}</Text>)}
       </View>}
@@ -69,13 +115,12 @@ export function StudyScreen({ api, doc, print }: { api: Api; doc: Listing; print
         {answer && <><Text style={styles.body}>{answer.answer}</Text>
           {answer.sources.map(source => <View key={source.page} style={styles.panel}>
             <Button caption={'Xem trang ' + source.page} alt onPress={() => {
-              setPage(source.page);
-              setTab('reader');
+              openPage(source.page);
             }} />
             <Text style={styles.small}>{source.excerpt}</Text>
           </View>)}</>}
       </View>}
-      {tab === 'quiz' && <View style={studyStyles.panel}>
+      {tab === 'quiz' && study.data && <View style={studyStyles.panel}>
         <Text style={styles.heading}>Quiz ôn thi · 3 câu</Text>
         {!study.data.quiz.length && <Text style={styles.body}>Quiz sẽ có khi Gemini được cấu hình và xử lý PDF này.</Text>}
         {study.data.quiz.map((item, index) => <View key={index} style={styles.panel}>
@@ -84,9 +129,7 @@ export function StudyScreen({ api, doc, print }: { api: Api; doc: Listing; print
             disabled={!!grade || action.busy} onPress={() => choose(values => ({ ...values, [index]: optionIndex }))} />)}
           {grade && <><Text style={styles.body}>{grade.results[index].correct ? 'Đúng' : 'Đáp án: ' + item.options[grade.results[index].answer]} · {grade.results[index].explanation}</Text>
             <Button caption={'Xem trang ' + grade.results[index].page} alt onPress={() => {
-              const citation = grade.results[index].page;
-              setPage(citation);
-              setTab('reader');
+              openPage(grade.results[index].page);
             }} /></>}
         </View>)}
         {!!study.data.quiz.length && !grade && <Button caption="Nộp quiz" disabled={action.busy || Object.keys(answers).length !== 3}
@@ -95,6 +138,8 @@ export function StudyScreen({ api, doc, print }: { api: Api; doc: Listing; print
       </View>}
     </>}
     {!!action.error && <Text accessibilityRole="alert" style={styles.notice}>{action.error}</Text>}
+    </>}
+    <Pressable accessibilityRole="button" onPress={onReport} style={studyStyles.report}><Text style={styles.small}>Báo cáo tài liệu</Text></Pressable>
   </>;
 }
 
@@ -118,6 +163,16 @@ const studyStyles = StyleSheet.create({
     borderWidth: 1, borderColor: '#E2ECE7', borderRadius: 17 },
   pdfLabel: { alignSelf: 'flex-start', borderRadius: 12, backgroundColor: '#E0F2FE', paddingVertical: 3,
     paddingHorizontal: 8, color: '#0D7490', fontSize: 11, fontWeight: '800', marginBottom: 4 },
+  title: { fontSize: 17, lineHeight: 22, fontWeight: '800', color: '#10241B' },
+  author: { marginTop: 9, borderTopWidth: 1, borderColor: '#E2ECE7', paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  owner: { color: '#0F3D2E', fontWeight: '800' },
+  readerNotice: { padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#BAE6FD', backgroundColor: '#F0F9FF', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  readerText: { color: '#0C4A6E', fontSize: 12, lineHeight: 17 },
+  readerLink: { color: '#0D7490', fontSize: 12, fontWeight: '800' },
+  excerptCard: { borderRadius: 15, gap: 7, padding: 13, borderWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff', boxShadow: '0px 1px 2px #10241b0b' },
+  excerptText: { color: '#10241B', fontSize: 14, lineHeight: 21 },
+  pageBadge: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#EFF5F1', color: '#526B5F', fontSize: 11, fontWeight: '700' },
+  report: { paddingVertical: 7, alignSelf: 'flex-start' },
   tabs: { flexDirection: 'row', gap: 4, padding: 4, backgroundColor: '#E0F2FE', borderWidth: 1, borderColor: '#BAE6FD', borderRadius: 12 },
   tab: { flex: 1, minWidth: 0, minHeight: 41, paddingHorizontal: 3, justifyContent: 'center', borderRadius: 9 },
   tabActive: { backgroundColor: '#0D7490' },

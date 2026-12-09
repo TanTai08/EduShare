@@ -18,11 +18,11 @@ import { DealsScreen } from './features/deals/DealsScreen';
 import { appointmentTimestamp, formatAppointment, pastAppointmentMessage, type Appointment } from '../../../../packages/contracts/appointment';
 import { AuthScreen } from './features/auth/AuthScreen';
 import { DiscoveryHome } from './features/catalog/DiscoveryHome';
-import { DocumentScreen } from './features/documents/DocumentScreen';
+import { DocumentAction, DocumentActions, DocumentHeader, DocumentScreen, OpenedPdf } from './features/documents/DocumentScreen';
 import { PublishScreen } from './features/publish/PublishScreen';
 import { validatePublish } from './features/publish/validation';
 import { readPickedPdf } from './features/publish/readPdf';
-import { MessagingScreen } from './features/messages/MessagingScreen';
+import { ChatScreen, InboxScreen } from './features/messages/MessagingScreen';
 import { StudyAssistant } from './features/assistant/StudyAssistant';
 import { StudentLibrary } from './features/catalog/LibraryHome';
 import { Workspace,palette,type Destination } from './Workspace';
@@ -272,11 +272,12 @@ export default function EduShare() {
   function withAvailability(value: Listing) {
     return !value.fulfilled && fulfilledIds.has(value.id) ? { ...value, fulfilled: true } : value;
   }
-  function bookListing() {
-    if (withAvailability(doc).fulfilled) { setNotice('Tài liệu đã được giao.'); return; }
-    if (me && doc.owner.id === me.id) { setNotice('Đây là tài liệu của bạn.'); return; }
-    if (me && doc.owner.region !== me.region) { setNotice('Tài liệu này giao nhận tại ' + doc.owner.region + '. Hãy chọn tài liệu cùng khu vực với trường của bạn.'); return; }
-    setPlace(''); setPickup(''); setAppointment(null); secured('appointment');
+  function bookListing(listing = doc) {
+    if (withAvailability(listing).fulfilled) { setNotice('Tài liệu đã được giao.'); return; }
+    if (!listing.owner) return;
+    if (me && listing.owner.id === me.id) { setNotice('Đây là tài liệu của bạn.'); return; }
+    if (me && listing.owner.region !== me.region) { setNotice('Tài liệu này giao nhận tại ' + listing.owner.region + '. Hãy chọn tài liệu cùng khu vực với trường của bạn.'); return; }
+    setDoc(listing); setPlace(''); setPickup(''); setAppointment(null); secured('appointment');
   }
   function saveListing() {
     if (!me) { secured('detail'); return; }
@@ -293,7 +294,7 @@ export default function EduShare() {
     setFilter('');
     if (page !== 'home') open('home');
   }
-  function openPdf() {
+  function openPdf(download = false) {
     if (busy) return;
     const popup = Platform.OS === 'web' ? window.open('about:blank', '_blank') : null;
     if (popup) popup.opener = null;
@@ -301,7 +302,7 @@ export default function EduShare() {
       try {
         const target = doc.id.startsWith('sample') ? { url: doc.fileUrl } :
           await api<{ url?: string; path?: string }>('/documents/' + doc.id + '/open', 'POST');
-        const url = target.url || (target.path ? endpoint + target.path : '');
+        const url = target.url || (target.path ? endpoint + target.path + (download ? '?download=1' : '') : '');
         if (!url) throw new Error('Chưa có tệp PDF.');
         if (me) libraryDirty.current = true;
         if (popup) popup.location.replace(url);
@@ -329,10 +330,9 @@ export default function EduShare() {
     });
   }
   function startChat(user: PublicUser, listing: Listing | null = null) {
-    if (!me) { open('login'); return; }
     if (user.id.startsWith('sample')) { setNotice('Hãy chọn tài liệu đã lưu trên máy chủ để nhắn tin.'); return; }
     if (page === 'chat' && peer.id === user.id) return;
-    activeChat.current = user.id; setPeer(user); setChatDocument(listing); setMessages([]); setMessage(''); open('chat');
+    activeChat.current = user.id; setPeer(user); setChatDocument(listing); setMessages([]); setMessage(''); secured('chat');
   }
   useEffect(() => {
     if (!token || page !== 'chat') return;
@@ -411,7 +411,7 @@ export default function EduShare() {
     open(destination);
   }
   const printCatalog = () => secured('printCatalog');
-  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ công khai', assistant: 'Trợ lý học liệu', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', pdfOpened: 'Tài liệu PDF', reportSent: 'Đã gửi báo cáo', study: 'Study Copilot', printing: 'Trạm in nội vùng', printCatalog: 'Chọn PDF để in', community: 'Cộng đồng', barter: 'Đổi sách' };
+  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ công khai', assistant: 'Trợ lý học liệu', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', pdfOpened: 'Tài liệu PDF', reportSent: 'Đã gửi báo cáo', printing: 'Trạm in nội vùng', printCatalog: 'Chọn PDF để in', community: 'Cộng đồng', barter: 'Đổi sách' };
   const destinations: Destination[] = [
     { key: 'home', label: 'Trang chủ', icon: 'home-outline', open: () => { clearCatalog(); open('home'); scroll.current?.scrollTo({ y: 0 }); } },
     { key: 'saved', label: 'Thư viện', icon: 'bookmark-outline', open: () => { setLibraryFilter(''); setLibraryQuery(''); openWorkspacePage('saved'); } },
@@ -425,9 +425,9 @@ export default function EduShare() {
   ];
   const active = ['preview', 'posted'].includes(page) ? 'publish' : ['edit', 'education', 'mine', 'wallet'].includes(page) ? 'account' :
     page === 'chat' ? 'inbox' : ['appointment', 'dealProgress', 'review'].includes(page) ? 'deals' : page;
-  const isWidePage = ['home', 'saved', 'detail'].includes(page);
-  const sitePage = ['community', 'account', 'edit', 'education', 'publish', 'wallet'].includes(page);
-  const ownHeading = page === 'community' || page === 'account';
+  const isWidePage = ['home', 'saved'].includes(page);
+  const sitePage = ['community', 'account', 'edit', 'education', 'publish', 'wallet', 'detail'].includes(page);
+  const ownHeading = page === 'community' || page === 'account' || page === 'detail';
   const formHeading = page === 'publish' || page === 'edit' || page === 'education';
   const goBack = () => { if (!back()) open('home'); };
   const readCover = () => void run(async () => {
@@ -449,8 +449,21 @@ export default function EduShare() {
   const relatedDeal = page === 'chat' ? deals.find(deal =>
     deal.counterparty?.id === peer.id && (!chatDocument || deal.doc === chatDocument.id) &&
       ['requested', 'scheduled', 'waiting', 'completed'].includes(deal.status)) : undefined;
+  const viewerRegion = me?.region || region;
+  const detailDocument = withAvailability(doc);
+  const outsideRegion = !!doc.owner?.region && doc.owner.region !== viewerRegion;
+  const digital = doc.type === 'digital';
+  const bookable = chatDocument && chatDocument.owner?.id === peer.id && chatDocument.type !== 'digital' &&
+    chatDocument.status === 'approved' && !withAvailability(chatDocument).fulfilled && chatDocument.owner.region === viewerRegion;
+
   const content = (
-    <><ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={desktop && styles.webScroll}
+    page === 'chat' ? <ChatScreen key={peer.id} peer={peer} listing={chatDocument} onOpen={showListing} deal={relatedDeal}
+      onDeal={openDeal} canBook={!!bookable} onBook={() => { if (chatDocument) bookListing(chatDocument); }}
+      onBack={goBack} onProfile={() => showPeer(peer)} messages={messages} viewerId={me?.id}
+      message={message} setMessage={setMessage} busy={busy} notice={notice} onSend={() => void run(sendMessage)} /> :
+    <>
+    {page === 'detail' && <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={saveListing} busy={busy} />}
+    <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={styles.webScroll}
       contentContainerStyle={[styles.content, desktop && (isWidePage ? styles.webWide : styles.webPage), sitePage && styles.sitePage]}>
       {formHeading && <View style={styles.siteHeading}>
         <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.siteBack}>
@@ -484,9 +497,10 @@ export default function EduShare() {
       {page === 'notifications' && (deals.length ? deals.map(deal => <Pressable accessibilityRole="button" key={deal._id} style={styles.panel} onPress={() => { setSelectedDeal(deal._id); open('dealProgress'); }}>
         <Text style={styles.bold}>{status[deal.status]}</Text><Text>{deal.document?.title || 'Tài liệu'}</Text><Text style={styles.small}>{deal.counterparty?.name} · {deal.time}</Text>
       </Pressable>) : !moderationNotices.length && <Text>Chưa có thông báo.</Text>)}
-      {(page === 'detail' || page === 'pdfOpened') && <DocumentScreen page={page} desktop={desktop} doc={withAvailability(doc)} viewerRegion={me?.region || region} own={me?.id === doc.owner?.id} saved={!!me?.saved.includes(doc.id)}
-        onOpenPdf={openPdf} onStudy={() => secured('study')} onBook={bookListing} onChat={startChat} onSave={saveListing} onReport={reportListing} onProfile={showPeer}
-        onBackToDetail={() => { if (!back()) open('detail'); }} onHome={() => open('home')} />}
+      {page === 'detail' && (digital
+        ? <StudyScreen key={doc.id} doc={doc} api={api} signedIn={!!me} onSignIn={() => secured('detail')} onProfile={showPeer} onReport={reportListing} />
+        : <DocumentScreen doc={detailDocument} api={api} viewerRegion={viewerRegion} onReport={reportListing} onProfile={showPeer} />)}
+      {page === 'pdfOpened' && <OpenedPdf doc={doc} onBack={() => { if (!back()) open('detail'); }} onHome={() => open('home')} />}
       {(page === 'appointment' || page === 'deals' || page === 'dealProgress' || page === 'review') && <DealsScreen page={page} desktop={desktop} doc={doc}
         listingCard={page === 'appointment' ? card(doc) : null} place={place} setPlace={setPlace} pickup={pickup} setPickup={setPickup} appointment={appointment}
         setAppointment={value => { setAppointment(value); setNotice(''); }}
@@ -538,7 +552,6 @@ export default function EduShare() {
         {item.status === 'revision' && <Button caption="Sửa và gửi lại" onPress={() => { setEditing(item.id); setPublishChecked(false); setAiFields([]); setType(item.type); setForm({ title: item.title, subject: item.subject, category: item.category, description: item.description, condition: item.condition || '', cover: item.cover || '', cost: String(item.price), fileUrl: item.fileUrl || '', fileName: item.fileName || '', pdf: '' }); open('publish'); }} />}
       </View>) : <Text>Chưa có bài đăng.</Text>)}
       {page === 'wallet' && <><WalletCard balance={points.balance} region={me?.region || region} onPrint={printCatalog} onPublish={startPublish} />{points.entries.map(p => <View key={p._id} style={styles.panel}><Text style={styles.bold}>{p.amount > 0 ? '+' : ''}{p.amount} điểm</Text><Text>{p.reason}</Text></View>)}</>}
-      {page === 'study' && me && <StudyScreen key={doc.id} doc={doc} api={api} print={() => open('printing')} />}
       {page === 'printCatalog' && me && <PrintCatalog api={api} onSelect={item => { setDoc(item); open('printing'); }} />}
       {page === 'printing' && me && <PrintScreen key={doc.id} doc={doc} api={api} />}
       {page === 'community' && me && <CommunityScreen api={api} region={me.region} viewer={me} inbox={openInbox} openProfile={showPeer}
@@ -548,9 +561,8 @@ export default function EduShare() {
       {page === 'profile' && <><View style={styles.hero}><Avatar user={peer} /><Text style={styles.heading}>{peer.name}</Text><Text>{peer.school}</Text><Text>{reputation?.rating ? reputation.rating.toFixed(1) + ' ★' : 'Chưa có đánh giá'}</Text>
         {reputation && <Text>{reputation.qrDeals} đơn đã quét QR · {reputation.pdfs} PDF đã chia sẻ</Text>}
         {reputation?.replyRate !== undefined && <Text>Phản hồi {reputation.replyRate}%{reputation.replyMinutes !== undefined ? ' · khoảng ' + reputation.replyMinutes + ' phút' : ''} trong hội thoại gần đây</Text>}</View>{me?.id !== peer.id && <Button caption="Nhắn tin" onPress={() => startChat(peer)} />}{reviewItems.map(r => <View key={r._id} style={styles.panel}><Text style={styles.bold}>{r.rating} ★</Text><Text>{r.text}</Text>{!!r.book && <Text style={styles.small}>{r.book}</Text>}</View>)}{reputation?.books.map(book => card(book))}</>}
-      {(page === 'inbox' || page === 'chat') && <MessagingScreen page={page} desktop={desktop} contactQuery={contactQuery} setContactQuery={setContactQuery}
-        visibleContacts={visibleContacts} startChat={startChat} showPeer={showPeer} peer={peer} chatDocument={chatDocument} onOpen={showListing}
-        relatedDeal={relatedDeal} onDeal={openDeal} messages={messages} me={me} message={message} setMessage={setMessage} busy={busy} onSend={() => void run(sendMessage)} />}
+      {page === 'inbox' && <InboxScreen desktop={desktop} contactQuery={contactQuery} setContactQuery={setContactQuery}
+        contacts={visibleContacts} startChat={startChat} />}
       {page === 'assistant' && <StudyAssistant question={question} change={setQuestion} turns={turns} busy={busy}
         submit={() => void run(async () => {
           const input = question.trim();
@@ -571,6 +583,18 @@ export default function EduShare() {
         <Button caption="Về chi tiết tài liệu" onPress={() => { history.current.pop(); if (!back()) open('detail'); }} />
       </>}
     </ScrollView>
+    {page === 'detail' && digital && <DocumentActions>
+      {!!doc.studyAvailable && doc.status === 'approved' && <DocumentAction label="In PDF nội vùng" icon="print-outline" blue outline
+        onPress={() => secured('printing')} disabled={busy} />}
+      <DocumentAction label={doc.studyAvailable ? 'Tải PDF toàn quốc' : 'Mở PDF miễn phí'} icon={doc.studyAvailable ? 'download-outline' : 'open-outline'}
+        blue wide disabled={busy || doc.status !== 'approved'} onPress={() => openPdf(!!doc.studyAvailable)} />
+    </DocumentActions>}
+    {page === 'detail' && !digital && doc.owner && doc.owner.id !== me?.id && doc.status === 'approved' && <DocumentActions>
+      <DocumentAction label="Chat riêng 1-1" icon="chatbubble-outline" outline onPress={() => startChat(doc.owner, doc)} />
+      <DocumentAction label={detailDocument.fulfilled ? 'Đã giao nhận' : outsideRegion ? 'Đặt hẹn chỉ trong nội vùng' :
+        doc.type === 'sale' ? 'Đặt mua & giao nhận' : 'Đổi điểm & hẹn nhận'}
+        wide icon="calendar-outline" onPress={() => bookListing()} disabled={!!detailDocument.fulfilled || outsideRegion || busy} />
+    </DocumentActions>}
     {page === 'publish' && <View style={styles.siteFooter}>
       <View style={styles.siteFooterInner}><Button caption="Xem trước bài đăng" onPress={previewDraft} disabled={busy} /></View>
     </View>}
