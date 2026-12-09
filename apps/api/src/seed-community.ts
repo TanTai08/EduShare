@@ -4,7 +4,7 @@ import { customSchoolId } from '../../../packages/contracts/index.js';
 import { formatAppointment } from '../../../packages/contracts/appointment.js';
 import { connectDatabase } from './config/database.js';
 import { startupError } from './config/startup-error.js';
-import { communityDemoId as id, communityDemoRegions as regions, samplePdf } from './demo-fixtures.js';
+import { communityDemoId as id, communityDemoNumber as label, communityDemoRegions as regions, samplePdf } from './demo-fixtures.js';
 import { demoCoverFor } from './demo-covers.js';
 import { models } from './models.js';
 import { listMajors } from './modules/academic/catalog.js';
@@ -16,7 +16,6 @@ const subjects = ['Cấu trúc dữ liệu', 'Mạng máy tính', 'Cơ sở dữ
   'Lập trình Python', 'Hệ điều hành', 'Lập trình Java', 'An toàn thông tin', 'Thiết kế giao diện'];
 const topics = ['homework', 'books', 'pdf', 'courses'] as const;
 const reactions = ['like', 'helpful', 'thanks', 'insightful'] as const;
-const label = (index: number) => String(index + 1).padStart(3, '0');
 const email = (index: number) => 'demo100.' + label(index) + '@edushare.example';
 const documentKinds = ['sale', 'digital', 'points', 'sale'] as const;
 const priceOf = (index: number) => [25000, 0, 15, 30000][index % documentKinds.length];
@@ -98,7 +97,7 @@ async function seed(password: string) {
     const file = type === 'digital' ? { fileName: 'de-cuong-mau-' + item.prefix + '.pdf', pdf: samplePdf(item.subject) } :
       { condition: 'Bản in mẫu, còn sạch, không ghi chú' };
     return {
-      _id: id('document', item.index), title: '[Mẫu] ' + category + ' ' + item.subject + ' · ' + item.prefix,
+      _id: id('document', item.index), title: category + ' ' + item.subject,
       owner: item.user, subject: item.subject, category, type, price: priceOf(item.pattern), ...file, ...demoCoverFor({ type, subject: item.subject }),
       description: type === 'digital' ? 'Đề cương PDF minh họa để đọc thử và làm quen với Study Copilot.' :
         'Bài mẫu giao nhận tại ' + item.region.name + '. Dùng để thử quy trình đặt hẹn và xác nhận QR.',

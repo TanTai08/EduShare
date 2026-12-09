@@ -4,6 +4,7 @@ import { Types } from 'mongoose';
 export const demoId = (key: string, namespace = 'edushare-demo:v1:') => new Types.ObjectId(createHash('sha256').update(namespace + key).digest('hex').slice(0, 24));
 export const communityDemoId = (key: string, index: number) =>
   demoId(key + ':' + index, 'edushare-community-demo:v1:');
+export const communityDemoNumber = (index: number) => String(index + 1).padStart(3, '0');
 
 // Keep the existing fixture IDs and document mix when adding a region.
 export const communityDemoRegions = [
