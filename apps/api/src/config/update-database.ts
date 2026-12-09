@@ -3,6 +3,7 @@ import { connectDatabase } from './database.js';
 import { updateDemoCovers } from '../demo-covers.js';
 import { communityDemoId, communityDemoNumber, communityDemoRegions } from '../demo-fixtures.js';
 import { models } from '../models.js';
+import { updatePdfCovers } from '../modules/documents/pdf-cover.js';
 
 async function updateDemoTitles() {
   const numbersById = new Map(communityDemoRegions.flatMap(region => Array.from({ length: region.size }, (_, offset) => {
@@ -47,6 +48,8 @@ async function updateDatabase() {
   console.log('Đã bỏ hậu tố (Mẫu) khỏi tên của ' + await updateDemoNames() + ' tài khoản demo.');
   const { updated, created } = await updateDemoCovers();
   console.log('Đã bổ sung ảnh cho ' + updated + ' bài mẫu và tạo ' + created + ' bài đổi điểm mẫu.');
+  const pdf = await updatePdfCovers();
+  console.log('Đã xử lý bìa và số trang cho ' + pdf.updated + ' PDF, bỏ qua ' + pdf.skipped + ' tệp chưa tải được.');
 }
 
 try {

@@ -84,6 +84,8 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, onScope,
         const digital = item.type === 'digital';
         const outside = !digital && !!item.owner?.region && item.owner.region !== viewerRegion;
         const locationColor = outside ? '#95520E' : appearance.ink;
+        const location = digital ? 'Toàn quốc' + (item.pdfPageCount ? ' · ' + item.pdfPageCount + ' trang' : '') :
+          (outside ? 'Ngoài vùng · ' : '') + (item.owner?.region || region);
         return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => onOpen(item)}
           style={({ pressed }) => [s.card, { flexBasis: basis }, pressed && s.pressed]}>
           <View style={s.art}>
@@ -95,7 +97,7 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, onScope,
           </View>
           <View style={s.cardText}>
             <View style={s.top}><Ionicons name={digital ? 'globe-outline' : outside ? 'lock-closed-outline' : 'location-outline'} size={13} color={locationColor} />
-              <Text numberOfLines={1} style={[s.meta, { color: locationColor }]}>{digital ? 'Toàn quốc' : (outside ? 'Ngoài vùng · ' : '') + (item.owner?.region || region)}</Text></View>
+              <Text numberOfLines={1} style={[s.meta, { color: locationColor }]}>{location}</Text></View>
             <Text numberOfLines={2} style={s.cardTitle}>{item.title}</Text>
             <Text numberOfLines={1} style={s.author}>{item.owner?.name || item.subject}</Text>
             <Text style={[s.cost, { color: appearance.ink }]}>{price(item)}</Text>

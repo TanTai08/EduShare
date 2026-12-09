@@ -10,6 +10,7 @@ import { styles } from '../../styles';
 import { money } from '../../models';
 import { useAction, useFeature } from './useFeature';
 import { PdfPreview } from './PdfPreview';
+import { PdfPageCoverPreview } from '../documents/PdfCover';
 
 type ReaderInfo = { pageCount: number; pages?: { page: number; excerpt: string }[] };
 type Study = { summary: string[]; mode: string; pageCount: number; quiz: { question: string; options: string[] }[] };
@@ -22,6 +23,7 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
   const action = useAction();
   const [tab, setTab] = useState<'reader' | 'summary' | 'quiz' | 'ask'>('reader');
   const [page, setPage] = useState<number>();
+  const [coverOpen, setCoverOpen] = useState(false);
   const [visiblePages, setVisiblePages] = useState(3);
   const [question, ask] = useState('');
   const [answer, setAnswer] = useState<Answer>();
@@ -32,6 +34,7 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
   const info = useFeature<ReaderInfo>(api, supported && signedIn ? studyPath + '/info' : '');
   const study = useFeature<Study>(api, supported && signedIn && (tab === 'summary' || tab === 'quiz') ? studyPath : '');
   const pages = info.data?.pages ?? [];
+  const pageCount = doc.pdfPageCount ?? info.data?.pageCount;
   const previewPage = page ?? 1;
   function openPage(number: number) {
     setPage(number);
@@ -39,9 +42,12 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
   }
   return <>
     <View style={studyStyles.header}>
-      <BookCover doc={doc} />
+      {supported ? <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh trang đầu PDF"
+        onPress={() => setCoverOpen(true)}>
+        <BookCover doc={doc} />
+      </Pressable> : <BookCover doc={doc} />}
       <View style={styles.flex}>
-        <Text style={studyStyles.pdfLabel}>PDF toàn quốc{info.data?.pageCount ? ' · ' + info.data.pageCount + ' trang' : ''}</Text>
+        <Text style={studyStyles.pdfLabel}>PDF toàn quốc{pageCount ? ' · ' + pageCount + ' trang' : ''}</Text>
         <Text accessibilityRole="header" style={studyStyles.title}>{doc.title}</Text>
         {doc.owner && <Pressable accessibilityRole="button" accessibilityLabel={'Xem hồ sơ ' + doc.owner.name}
           style={studyStyles.author} onPress={() => onProfile(doc.owner)}>
@@ -50,6 +56,7 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
         </Pressable>}
       </View>
     </View>
+    {coverOpen && <PdfPageCoverPreview id={doc.id} onClose={() => setCoverOpen(false)} />}
     {!supported && <View style={studyStyles.excerptCard}>
       <Text style={styles.bold}>Nội dung tài liệu</Text>
       <Text style={styles.body}>{doc.description}</Text>

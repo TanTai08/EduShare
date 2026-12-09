@@ -36,7 +36,7 @@ export type Listing = {
   id: string; title: string; subject: string; category: string; description: string;
   type: ListingType; price: number; cover?: string; coverSource?: string; coverIllustration?: boolean;
   fileUrl?: string; fileName?: string; owner: PublicUser;
-  fulfilled?: boolean; condition?: string; studyAvailable?: boolean;
+  fulfilled?: boolean; condition?: string; studyAvailable?: boolean; pdfPageCount?: number; hasPdfThumbnail?: boolean;
   status: 'pending' | 'approved' | 'revision' | 'rejected' | 'removed'; feedback?: string;
 };
 export const listingLabels: Record<ListingType, string> = {

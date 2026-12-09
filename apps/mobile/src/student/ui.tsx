@@ -5,6 +5,7 @@ import type { Listing, PublicUser } from '../../../../packages/contracts';
 import { pointsCoverKind } from '../../../../packages/contracts/points-cover';
 import { LabeledField, TextButton } from '../components/FormControls';
 import { styles } from './styles';
+import { PdfCover, type PdfCoverData } from './features/documents/PdfCover';
 
 export function Button({ caption, onPress, alt = false, fill = false, disabled = false }: { caption: string; onPress: () => void; alt?: boolean; fill?: boolean; disabled?: boolean }) {
   return <TextButton label={caption} labelStyle={[styles.bold, !alt && styles.primaryText]} onPress={onPress} disabled={disabled}
@@ -32,7 +33,7 @@ const pointsIllustrations = {
   textbook: require('../../../../packages/contracts/assets/points-covers/well-kept-book.jpg'),
 };
 
-type BookCoverData = Pick<Listing, 'type' | 'title' | 'cover'> & Partial<Pick<Listing, 'category'>>;
+type BookCoverData = PdfCoverData & Pick<Listing, 'type' | 'cover'> & Partial<Pick<Listing, 'category'>>;
 
 function bookImageSource(doc: BookCoverData) {
   if (doc.cover?.trim()) return { uri: doc.cover };
@@ -41,6 +42,7 @@ function bookImageSource(doc: BookCoverData) {
 
 export function Cover({ doc, wide = false, hero = false, desktop = false }: { doc: Listing; wide?: boolean; hero?: boolean; desktop?: boolean }) {
   const size = [styles.cover, wide && styles.wideCover, hero && styles.detailCover, desktop && styles.desktopCover];
+  if (doc.type === 'digital' && (doc.hasPdfThumbnail || !doc.cover?.trim())) return <PdfCover doc={doc} frame={size} />;
   const source = bookImageSource(doc);
   return source ? <Image source={source} resizeMode={desktop ? 'contain' : 'cover'} style={size} /> : <View style={[size, { backgroundColor: desktop ? (doc.type === 'sale' ? '#E3F4EB' : '#E4F5F7') : (doc.type === 'sale' ? '#1B7F5A' : '#0D7490') }]}><Ionicons name="book-outline" color={desktop ? "#826009" : "#ffdc55"} size={desktop ? 48 : 24} /><Text style={[styles.coverTitle, desktop && styles.desktopCoverTitle]} numberOfLines={3}>{doc.title}</Text></View>;
 }
@@ -66,20 +68,22 @@ export function PanelGradient({ from, to }: { from: string; to: string }) {
 }
 
 const bookColors = {
-  digital: { back: '#0D7490', spine: '#083344', accent: '#7DD3FC' },
   sale: { back: '#1B7F5A', spine: '#0F3D2E', accent: '#E59A24' },
 };
 export function BookCover({ doc, large = false, compact = false }: { doc: BookCoverData; large?: boolean; compact?: boolean }) {
   const dimensions = compact ? book.compact : large ? book.large : book.small;
+  if (doc.type === 'digital' && (doc.hasPdfThumbnail || !doc.cover?.trim())) {
+    return <PdfCover doc={doc} frame={[book.frame, dimensions]} compact={compact} />;
+  }
   const source = bookImageSource(doc);
   if (source) return <Image source={source} resizeMode="cover" style={[book.frame, dimensions]} />;
-  const color = doc.type === 'digital' ? bookColors.digital : bookColors.sale;
+  const color = bookColors.sale;
   return (
     <View style={[book.frame, dimensions, { backgroundColor: color.back }]}>
       <View style={[book.spine, { backgroundColor: color.spine }]} />
       <View style={book.circle} />
       <View style={book.caption}><View style={[book.stripe, { backgroundColor: color.accent }]} />
-        <Text style={book.code}>{doc.type === 'digital' ? 'PDF' : 'SÁCH IN'}</Text></View>
+        <Text style={book.code}>SÁCH IN</Text></View>
       <Text numberOfLines={compact ? 1 : 3} style={book.title}>{doc.title}</Text>
     </View>);
 }

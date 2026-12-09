@@ -11,6 +11,7 @@ import type { User } from '../users/profile.js';
 import { findAvailableDocuments, serializeDoc, serializeDocuments } from './service.js';
 import { storeMedia, pdfBytes } from '../media/storage.js';
 import { listing } from './validation.js';
+import { buildPdfCover } from './pdf-cover.js';
 
 const router = Router();
 
@@ -66,6 +67,13 @@ router.get('/documents/:id/pdf', async (req, res) => {
   res.set({ 'Content-Type': 'application/pdf', 'X-Content-Type-Options': 'nosniff' });
   res.send(await pdfBytes(doc));
 });
+router.get('/documents/:id/pdf-cover', async (req, res) => {
+  const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital', hasPdfThumbnail: true })
+    .select('_id +pdfThumbnail');
+  if (!doc?.pdfThumbnail?.length) return fail(404, 'Chưa có ảnh trang đầu của PDF.');
+  res.set({ 'Content-Type': 'image/png', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=60' });
+  res.send(Buffer.from(doc.pdfThumbnail));
+});
 router.post('/documents/:id/open', async (req, res) => {
   const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('fileUrl fileName');
   if (!doc || (!doc.fileUrl && !doc.fileName)) return fail(404, 'Không tìm thấy tệp tài liệu.');
@@ -88,11 +96,14 @@ router.post('/documents', async (req, res) => {
   const { pdf, ...input } = listing.parse(req.body);
   if (input.type === 'digital' && !pdf) return fail(400, 'Hãy tải tệp PDF toàn văn để đăng tài liệu mới.');
   if (input.type !== 'digital' && (!input.cover || !input.condition)) return fail(400, 'Sách in cần ảnh bìa thực tế và mô tả tình trạng.');
-  const [storedPdfUrl, coverUrl] = await Promise.all([
+  const bytes = pdf ? Buffer.from(pdf, 'base64') : undefined;
+  const [storedPdfUrl, coverUrl, preview] = await Promise.all([
     storeMedia(pdf && 'data:application/pdf;base64,' + pdf, 'raw'), storeMedia(input.cover, 'image'),
+    bytes ? buildPdfCover(bytes) : undefined,
   ]);
-  const doc = await models.docs.create({ ...input, fileUrl: undefined, cover: coverUrl || input.cover, storedPdfUrl, fileName: pdf ? input.fileName || 'tai-lieu.pdf' : undefined,
-    pdf: pdf && !storedPdfUrl ? Buffer.from(pdf, 'base64') : undefined, owner: user.id, status: 'pending', submittedAt: new Date() });
+  const doc = await models.docs.create({ ...input, ...preview, fileUrl: undefined, cover: coverUrl || input.cover, storedPdfUrl,
+    fileName: pdf ? input.fileName || 'tai-lieu.pdf' : undefined, pdf: !storedPdfUrl ? bytes : undefined,
+    owner: user.id, status: 'pending', submittedAt: new Date() });
   res.status(201).json(await serializeDoc(doc));
 });
 router.patch('/documents/:id', async (req, res) => {
@@ -111,8 +122,10 @@ router.patch('/documents/:id', async (req, res) => {
     body.fileName = previous.fileName;
   }
   const { pdf, ...input } = listing.parse(body);
-  const [uploadedPdf, uploadedCover] = await Promise.all([
+  const bytes = !keepPdf && pdf ? Buffer.from(pdf, 'base64') : undefined;
+  const [uploadedPdf, uploadedCover, preview] = await Promise.all([
     storeMedia(!keepPdf && pdf ? 'data:application/pdf;base64,' + pdf : undefined, 'raw'), storeMedia(input.cover, 'image'),
+    bytes ? buildPdfCover(bytes) : undefined,
   ]);
   const nextPdf = uploadedPdf || stored || undefined;
   const nextCover = uploadedCover || input.cover || (keepCover ? previous.cover : undefined);
@@ -120,13 +133,16 @@ router.patch('/documents/:id', async (req, res) => {
   const nextFileName = keepPdf ? previous.fileName : input.fileName || 'tai-lieu.pdf';
   const fileUrl = stored ? undefined : input.fileUrl;
   const doc = await models.docs.findOneAndUpdate({ _id: id, owner: user.id, status: 'revision' }, { $set: {
-    title: input.title, subject: input.subject, category: input.category, description: input.description, type: input.type, price: input.price,
+    ...preview, title: input.title, subject: input.subject, category: input.category, description: input.description, type: input.type, price: input.price,
     ...(input.condition && { condition: input.condition }), ...(nextCover && { cover: nextCover }), ...(fileUrl && { fileUrl }),
     ...(nextPdf && { storedPdfUrl: nextPdf }), ...(pdf && !nextPdf && { pdf: Buffer.from(pdf, 'base64') }),
     ...((pdf || nextPdf) && { fileName: nextFileName || 'tai-lieu.pdf' }),
     status: 'pending', submittedAt: new Date(), feedback: '',
   }, $unset: { ...(!input.condition && { condition: 1 }), ...(!nextCover && { cover: 1 }),
     ...(!keepCover && { coverSource: 1, coverIllustration: 1 }), ...(!fileUrl && { fileUrl: 1 }),
+    ...(!keepPdf && !preview?.pdfThumbnail && { pdfThumbnail: 1 }),
+    ...(!keepPdf && preview?.hasPdfThumbnail === undefined && { hasPdfThumbnail: 1 }),
+    ...(!keepPdf && !preview?.pdfPageCount && { pdfPageCount: 1 }),
     ...(!nextPdf && { storedPdfUrl: 1 }), ...((!pdf || nextPdf) && { pdf: 1 }), ...(!pdf && !nextPdf && { fileName: 1 }) },
     $inc: { revisions: 1 },
   }, { new: true }) || fail(409, 'Bài đăng đã đổi trạng thái.');
