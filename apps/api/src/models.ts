@@ -11,7 +11,7 @@ export const models = {
   })),
   docs: mongoose.model('Document', new Schema({
     title: String, subject: String, category: String, description: String, type: String,
-    price: Number, cover: String, condition: String, fileUrl: String, fileName: String, storedPdfUrl: { type: String, select: false },
+    price: Number, cover: String, coverSource: String, condition: String, fileUrl: String, fileName: String, storedPdfUrl: { type: String, select: false },
     pdf: { type: Buffer, select: false }, owner: String, status: String, feedback: String,
     approvedAt: Date, submittedAt: Date, revisions: Number, dealVersion: Number,
   }, { timestamps: true })),

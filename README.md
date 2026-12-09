@@ -169,3 +169,5 @@ npm run seed:community
 Lệnh tạo 50 sinh viên ở Đà Nẵng, 50 ở Huế, 25 ở Hà Nội và 25 ở TP. Hồ Chí Minh. Bộ mẫu có 150 bài học liệu, 76 giao dịch đã hoàn tất trong từng khu vực, 152 đánh giá sao, 150 bài cộng đồng, 300 bình luận và trả lời, cùng 150 lượt cảm xúc.
 
 Đăng nhập bằng `demo100.001@edushare.example` đến `demo100.150@edushare.example`, dùng `DEMO_PASSWORD` của lần chạy đầu tiên cho từng tài khoản. Hà Nội dùng số `101–125`, TP. Hồ Chí Minh dùng số `126–150`. Chạy lại lệnh giữ nguyên tài khoản mẫu, mật khẩu, số điểm và nội dung đã có. Bài đăng, đánh giá và hội thoại tạo sẵn có nhãn mẫu để nhận biết khi trình diễn.
+
+Các bài bán mẫu mới có ảnh bìa sách thật theo môn, kèm liên kết nguồn trong chi tiết bài đăng. Với dữ liệu mẫu đã tạo, chạy `npm run db:demo-covers` từ thư mục gốc để bổ sung ảnh cho các bài bán mẫu còn thiếu bìa. Lệnh dùng `MONGODB_URI` trong `apps/api/.env` và có thể chạy lại an toàn.

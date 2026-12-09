@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
@@ -30,6 +30,7 @@ export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: 
   doc: Listing; api: Api; viewerRegion: string; onReport: () => void; onProfile: (owner: PublicUser) => void;
 }) {
   const owner = doc.owner;
+  const coverSource = doc.coverSource;
   const points = doc.type === 'points';
   const outside = !!owner?.region && owner.region !== viewerRegion;
   const reputation = useFeature<Reputation>(api, owner?.id && !owner.id.startsWith('sample') ? '/users/' + owner.id + '/reputation' : '').data;
@@ -37,7 +38,9 @@ export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: 
     <View style={detail.card}>
       <View style={detail.coverStage}>
         <BookCover doc={doc} large />
-        <Text style={detail.coverLabel}>{doc.cover ? 'Ảnh bìa do người đăng cung cấp' : 'Bìa minh họa'}</Text>
+        {doc.cover && coverSource ? <Text accessibilityRole="link" style={[detail.coverLabel, detail.coverLink]}
+          onPress={() => void Linking.openURL(coverSource).catch(() => {})}>Ảnh bìa tham khảo · Xem nguồn</Text> :
+          <Text style={detail.coverLabel}>{doc.cover ? 'Ảnh bìa do người đăng cung cấp' : 'Bìa minh họa'}</Text>}
       </View>
       <View style={styles.row}>
         <Text style={[detail.tag, points && detail.pointsTag]}>{points ? 'Đổi điểm' : 'Bản in bán'}</Text>
@@ -117,6 +120,7 @@ const detail = StyleSheet.create({
   coverStage: { borderRadius: 12, backgroundColor: '#EFF5F1', alignItems: 'center', justifyContent: 'center', paddingVertical: 15, gap: 8 },
   coverLabel: { fontSize: 10, color: '#35594A', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, borderWidth: 1,
     borderColor: '#DAE9E1', backgroundColor: '#fff' },
+  coverLink: { color: '#1B7F5A', textDecorationLine: 'underline' },
   tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, fontWeight: '800', fontSize: 11, color: '#1B7F5A', backgroundColor: '#E6F4EE' },
   pointsTag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, fontWeight: '700', fontSize: 11, color: '#92520C', backgroundColor: '#FEF2D5' },
   title: { fontSize: 18, lineHeight: 23, fontWeight: '800', color: '#10241B' },

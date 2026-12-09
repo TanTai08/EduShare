@@ -4,17 +4,11 @@ import { customSchoolId } from '../../../packages/contracts/index.js';
 import { formatAppointment } from '../../../packages/contracts/appointment.js';
 import { connectDatabase } from './config/database.js';
 import { startupError } from './config/startup-error.js';
-import { demoId, samplePdf } from './demo-fixtures.js';
+import { communityDemoId as id, communityDemoRegions as regions, samplePdf } from './demo-fixtures.js';
+import { demoCoverFor } from './demo-covers.js';
 import { models } from './models.js';
 import { listMajors } from './modules/academic/catalog.js';
 
-// Keep the existing fixture IDs and document mix when adding a region.
-const regions = [
-  { name: 'Đà Nẵng', start: 0, size: 50, offset: 0, schools: ['vku', 'dut'] },
-  { name: 'Huế', start: 50, size: 50, offset: 2, schools: ['husc', 'hueedu'] },
-  { name: 'Hà Nội', start: 100, size: 25, offset: 0, schools: [] },
-  { name: 'TP. Hồ Chí Minh', start: 125, size: 25, offset: 0, schools: [] },
-];
 const accountCount = regions.reduce((total, region) => total + region.size, 0);
 const surnames = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Võ', 'Bùi', 'Đặng', 'Đỗ', 'Ngô'];
 const names = ['Minh Anh', 'Lan Phương', 'Bảo Nam', 'Hoàng Linh', 'Gia Huy', 'Thảo Vy', 'Nhật Quang', 'Thanh Hà', 'Minh Khoa', 'Ngọc Trâm'];
@@ -22,7 +16,6 @@ const subjects = ['Cấu trúc dữ liệu', 'Mạng máy tính', 'Cơ sở dữ
   'Lập trình Python', 'Hệ điều hành', 'Lập trình Java', 'An toàn thông tin', 'Thiết kế giao diện'];
 const topics = ['homework', 'books', 'pdf', 'courses'] as const;
 const reactions = ['like', 'helpful', 'thanks', 'insightful'] as const;
-const id = (key: string, index: number) => demoId(key + ':' + index, 'edushare-community-demo:v1:');
 const label = (index: number) => String(index + 1).padStart(3, '0');
 const email = (index: number) => 'demo100.' + label(index) + '@edushare.example';
 const documentKinds = ['sale', 'digital', 'points', 'sale'] as const;
@@ -106,7 +99,7 @@ async function seed(password: string) {
       { condition: 'Bản in mẫu, còn sạch, không ghi chú' };
     return {
       _id: id('document', item.index), title: '[Mẫu] ' + category + ' ' + item.subject + ' · ' + item.prefix,
-      owner: item.user, subject: item.subject, category, type, price: priceOf(item.pattern), ...file,
+      owner: item.user, subject: item.subject, category, type, price: priceOf(item.pattern), ...file, ...demoCoverFor({ type, subject: item.subject }),
       description: type === 'digital' ? 'Đề cương PDF minh họa để đọc thử và làm quen với Study Copilot.' :
         'Bài mẫu giao nhận tại ' + item.region.name + '. Dùng để thử quy trình đặt hẹn và xác nhận QR.',
       status: 'approved', approvedAt: item.createdAt, submittedAt: item.createdAt, createdAt: item.createdAt, updatedAt: item.updatedAt,

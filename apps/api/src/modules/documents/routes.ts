@@ -125,7 +125,7 @@ router.patch('/documents/:id', async (req, res) => {
     ...(nextPdf && { storedPdfUrl: nextPdf }), ...(pdf && !nextPdf && { pdf: Buffer.from(pdf, 'base64') }),
     ...((pdf || nextPdf) && { fileName: nextFileName || 'tai-lieu.pdf' }),
     status: 'pending', submittedAt: new Date(), feedback: '',
-  }, $unset: { ...(!input.condition && { condition: 1 }), ...(!nextCover && { cover: 1 }), ...(!fileUrl && { fileUrl: 1 }),
+  }, $unset: { ...(!input.condition && { condition: 1 }), ...(!nextCover && { cover: 1 }), ...(!keepCover && { coverSource: 1 }), ...(!fileUrl && { fileUrl: 1 }),
     ...(!nextPdf && { storedPdfUrl: 1 }), ...((!pdf || nextPdf) && { pdf: 1 }), ...(!pdf && !nextPdf && { fileName: 1 }) },
     $inc: { revisions: 1 },
   }, { new: true }) || fail(409, 'Bài đăng đã đổi trạng thái.');

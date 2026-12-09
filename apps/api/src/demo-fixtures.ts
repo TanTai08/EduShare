@@ -2,6 +2,17 @@ import { createHash } from 'node:crypto';
 import { Types } from 'mongoose';
 
 export const demoId = (key: string, namespace = 'edushare-demo:v1:') => new Types.ObjectId(createHash('sha256').update(namespace + key).digest('hex').slice(0, 24));
+export const communityDemoId = (key: string, index: number) =>
+  demoId(key + ':' + index, 'edushare-community-demo:v1:');
+
+// Keep the existing fixture IDs and document mix when adding a region.
+export const communityDemoRegions = [
+  { name: 'Đà Nẵng', start: 0, size: 50, offset: 0, schools: ['vku', 'dut'] },
+  { name: 'Huế', start: 50, size: 50, offset: 2, schools: ['husc', 'hueedu'] },
+  { name: 'Hà Nội', start: 100, size: 25, offset: 0, schools: [] },
+  { name: 'TP. Hồ Chí Minh', start: 125, size: 25, offset: 0, schools: [] },
+];
+
 export function samplePdf(topic?: string) {
   const pdfTopic = topic?.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, letter => letter === 'đ' ? 'd' : 'D');
   const heading = pdfTopic ? 'EduShare - ' + pdfTopic : 'EduShare - De on tap mau';

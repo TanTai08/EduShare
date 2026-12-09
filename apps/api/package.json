@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "tsx --env-file-if-exists=.env src/server.ts",
     "check": "tsc --noEmit",
+    "db:demo-covers": "tsx --env-file-if-exists=.env src/config/update-demo-covers.ts",
     "db:update": "tsx --env-file-if-exists=.env src/config/update-database.ts",
     "seed:demo": "tsx --env-file-if-exists=.env src/seed.ts",
     "seed:community": "tsx --env-file-if-exists=.env src/seed-community.ts",

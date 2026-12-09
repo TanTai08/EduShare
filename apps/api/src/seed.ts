@@ -1,6 +1,7 @@
 import { randomBytes, scryptSync } from 'node:crypto';
 import mongoose from 'mongoose';
 import { demoId, samplePdf } from './demo-fixtures.js';
+import { demoCoverFor } from './demo-covers.js';
 import { models } from './models.js';
 
 const accounts = [
@@ -63,7 +64,7 @@ async function seed() {
     const documents = [...listings.map(listing => ({ ...listing, status: 'approved' })), ...pendingListings];
     for (const { key, owner, ...listing } of documents) {
       const file = listing.type === 'digital' ? { fileName: 'de-on-tap-mau.pdf', pdf: samplePdf() } : { condition: 'Bản in mẫu · còn sạch, không ghi chú' };
-      await models.docs.updateOne({ _id: demoId(key) }, { $setOnInsert: { ...listing, ...file, owner: String(demoId(accounts[owner].email)), createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, session, timestamps: false });
+      await models.docs.updateOne({ _id: demoId(key) }, { $setOnInsert: { ...listing, ...file, ...demoCoverFor(listing), owner: String(demoId(accounts[owner].email)), createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, session, timestamps: false });
     }
   });
   await Promise.all(['Đà Nẵng', 'Huế'].map(region => models.printStations.updateOne({ _id: demoId('print:' + region) }, {
