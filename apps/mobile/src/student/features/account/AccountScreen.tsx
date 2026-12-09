@@ -75,7 +75,7 @@ export function EditProfileScreen({ me, avatar, name, setName, educationOnly, ed
       </Pressable>
       <Field appearance="site" label="Họ và tên" value={name} change={setName} maxLength={90} />
     </View>}
-    <EducationFields value={education} change={setEducation} appearance="site" />
+    <EducationFields value={education} change={setEducation} />
     <Button caption={educationOnly ? 'Lưu thiết lập & Đồng bộ khu vực' : 'Lưu thay đổi'} onPress={onSave} disabled={busy} />
   </>;
 }

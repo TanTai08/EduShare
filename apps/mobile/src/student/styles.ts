@@ -2,7 +2,6 @@ import { StyleSheet } from 'react-native';
 import { palette } from './Workspace';
 
 export const styles = StyleSheet.create({
-  authMain: { flex: 1 },
   webShell: { backgroundColor: palette.canvas },
   detailStack: { gap: 12, minWidth: 0 },
   webSplit: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },

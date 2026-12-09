@@ -68,6 +68,7 @@ export default function EduShare() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
+  const [registrationStep, setRegistrationStep] = useState<1 | 2>(1);
   const [registration, setRegistration] = useState<EducationDraft>(emptyEducation);
   const [education, setEducation] = useState<EducationDraft>(emptyEducation);
   const [type, setType] = useState<ListingType>('digital');
@@ -106,11 +107,16 @@ export default function EduShare() {
   }
   function open(next: Page) {
     if (next === page) return;
+    if (next === 'register') setRegistrationStep(1);
     if (next === 'home' || next === 'welcome') history.current = [];
     else history.current.push(page);
     setNotice(''); setMessage(''); go(next);
   }
   function back() {
+    if (page === 'register' && registrationStep === 2) {
+      if (!busy) { setNotice(''); setRegistrationStep(1); }
+      return true;
+    }
     const previous = history.current.pop();
     if (!previous) return false;
     setNotice(''); setMessage(''); go(previous);
@@ -129,9 +135,10 @@ export default function EduShare() {
     secured('assistant');
   }
   useEffect(() => {
+    if (Platform.OS === 'web') return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', back);
     return () => subscription.remove();
-  }, [page]);
+  }, [page, registrationStep, busy]);
   useEffect(() => {
     if (!restoredUser) return;
     setRegion(restoredUser.region);
@@ -384,11 +391,15 @@ export default function EduShare() {
       .some(value => searchable(value || '').includes(keyword)));
   if (me?.role === 'admin') return <AdminConsole api={api} endpoint={endpoint} token={token} me={me} logout={logout} logoutBusy={busy} logoutError={notice} />;
   if (page === 'welcome' || page === 'login' || page === 'register') {
-    return <AuthScreen page={page} desktop={desktop} open={open} leaveAuth={() => {
+    const leaveAuth = () => {
+      if (page === 'register' && registrationStep === 2) { back(); return; }
       const previous = history.current.at(-1);
       if (previous !== 'login' && previous !== 'register') afterLogin.current = 'home';
       if (!desktop || !back()) open('welcome');
-    }} name={name} setName={setName} email={email} setEmail={setEmail} password={password} setPassword={setPassword}
+    };
+    return <AuthScreen page={page} desktop={desktop} open={open} step={registrationStep} leaveAuth={leaveAuth}
+      nextStep={() => { setNotice(''); setRegistrationStep(2); }}
+      name={name} setName={setName} email={email} setEmail={setEmail} password={password} setPassword={setPassword}
       confirmation={confirmation} setConfirmation={setConfirmation} education={registration} setEducation={setRegistration} notice={notice} busy={busy} authenticate={authenticate} />;
   }
   function openProfileEditor(destination: 'edit' | 'education') {
