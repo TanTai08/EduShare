@@ -8,7 +8,6 @@ export type AiTurn = { question: string; answer: string; mode?: 'ai' | 'catalog'
 export type Deal = { _id: string; doc: string; buyer: string; seller: string; type: string; price: number; time: string; location: string; status: string; confirmations: string[]; qrRequired?: boolean; qrVerifiedAt?: string; reviewed?: boolean; counterparty?: PublicUser; document?: { title: string; cover?: string } };
 export type Message = { _id: string; from: string; text: string; doc?: string; createdAt?: string };
 export type Point = { _id: string; amount: number; reason: string };
-export type Review = { _id: string; rating: number; text: string; book?: string };
 export type Page = 'welcome' | 'login' | 'register' | 'home' | 'detail' | 'publish' | 'preview' | 'posted' | 'account' | 'saved' | 'mine' | 'wallet' | 'deals' | 'appointment' | 'inbox' | 'chat' | 'profile' | 'assistant' | 'report' | 'edit' | 'education' | 'review' | 'region' | 'notifications' | 'dealProgress' | 'handoff' | 'pdfOpened' | 'reportSent' | 'printing' | 'printCatalog' | 'community' | 'barter';
 export const status: Record<string, string> = { requested: 'Chờ người đăng xác nhận', scheduled: 'Đã hẹn', waiting: 'Chờ bên còn lại xác nhận', completed: 'Hoàn tất', cancelled: 'Đã hủy', pending: 'Chờ duyệt', approved: 'Đã duyệt', revision: 'Cần sửa', rejected: 'Đã từ chối', removed: 'Đã gỡ', remove: 'Đã gỡ' };
 export const money = (n: number) => n.toLocaleString('vi-VN') + ' ₫';

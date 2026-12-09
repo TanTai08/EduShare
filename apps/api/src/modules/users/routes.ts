@@ -5,7 +5,7 @@ import { auth } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
 import { image, objectId, text } from '../../validation.js';
 import { educationSchema, validateEducation } from '../academic/selection.js';
-import { serializeDocuments } from '../documents/service.js';
+import { findAvailableDocuments, serializeDoc } from '../documents/service.js';
 import { privateUser, publicUser } from './profile.js';
 
 const router = Router();
@@ -45,18 +45,26 @@ router.get('/users/:id/reputation', async (req, res) => {
 router.get('/users/:id', async (req, res) => {
   const id = objectId.parse(req.params.id);
   const user = await models.users.findById(id) || fail(404, 'Không tìm thấy hồ sơ.');
-  const [reviews, stats, qrDeals, pdfs, physical, messages] = await Promise.all([
+  const [reviews, stats, qrDeals, pdfs, available, messages] = await Promise.all([
     models.reviews.find({ to: id }).sort({ createdAt: -1 }).limit(30),
     reviewStats(id),
     completedHandoffs(id),
     models.docs.countDocuments({ owner: id, type: 'digital', status: 'approved' }),
-    models.docs.find({ owner: id, type: { $in: ['sale', 'points'] }, status: 'approved' }).sort({ _id: -1 }).limit(30),
+    findAvailableDocuments({ owner: id, status: 'approved' }, 31),
     models.messages.find({ $or: [{ from: id }, { to: id }] }).sort({ _id: -1 }).limit(500).select('from to createdAt'),
   ]);
-  const deals = await models.deals.find({ _id: { $in: reviews.map(item => item.deal) } }).select('doc');
+  const [deals, authors, books] = await Promise.all([
+    models.deals.find({ _id: { $in: reviews.map(item => item.deal) } }).select('doc qrVerifiedAt'),
+    models.users.find({ _id: { $in: reviews.map(item => item.from) } }).select('name schoolId customSchool'),
+    Promise.all(available.slice(0, 30).map(item => serializeDoc(models.docs.hydrate(item)))),
+  ]);
   const docs = await models.docs.find({ _id: { $in: deals.map(item => item.doc) } }).select('title');
   const titles = new Map(docs.map(item => [item.id, item.title]));
-  const byDeal = new Map(deals.map(item => [item.id, titles.get(item.doc ?? '')]));
+  const byDeal = new Map(deals.map(item => [item.id, item]));
+  const byAuthor = new Map(authors.map(author => {
+    const { name, school } = publicUser(author);
+    return [author.id, { name, school }];
+  }));
   const received = new Map<string, number>();
   const durations: number[] = [];
   for (const message of messages.reverse()) {
@@ -67,11 +75,15 @@ router.get('/users/:id', async (req, res) => {
     }
   }
   const conversations = received.size + durations.length;
-  res.json({ ...publicUser(user), ...stats, qrDeals, pdfs,
+  res.json({ ...publicUser(user), major: privateUser(user).major, joinedAt: user.createdAt, ...stats, qrDeals, pdfs,
     replyRate: conversations ? Math.round(durations.length * 100 / conversations) : undefined,
     replyMinutes: durations.length ? Math.round(durations.reduce((total, duration) => total + duration, 0) / durations.length / 60000) : undefined,
-    books: (await serializeDocuments(physical)).filter(book => !book.fulfilled),
-    reviews: reviews.map(item => ({ ...item.toObject(), book: byDeal.get(item.deal ?? '') })),
+    books, moreBooks: available.length > books.length,
+    reviews: reviews.map(item => {
+      const deal = byDeal.get(item.deal ?? '');
+      return { ...item.toObject(), book: titles.get(deal?.doc ?? ''), verified: !!deal?.qrVerifiedAt,
+        author: byAuthor.get(item.from ?? '') };
+    }),
   });
 });
 
