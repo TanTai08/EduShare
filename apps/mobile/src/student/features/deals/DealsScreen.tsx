@@ -1,49 +1,209 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { PublicUser } from '../../../../../../packages/contracts';
-import { Button, Avatar, Field } from '../../ui';
+import { BookCover, Field } from '../../ui';
 import { styles } from '../../styles';
 import { WebButton } from '../../Workspace';
-import { money, status, type Deal, type User } from '../../models';
-import type { Api } from '../../../services/api';
-import { DealQr } from '../network/DealQr';
+import { DocumentAction, DocumentActions } from '../documents/DocumentScreen';
+import { money, status, type Deal } from '../../models';
 
-export function DealsScreen({ page, desktop, dealFilter, setDealFilter, visibleDeals, deals,
-  selectedDeal, onSelectDeal, showPeer, startChat, me, act, onReview, rating, setRating, message, setMessage, onReviewSubmit, api, onUpdate }: {
-  page: 'deals' | 'dealProgress' | 'review'; desktop: boolean;
-  dealFilter: string; setDealFilter: (value: string) => void; visibleDeals: Deal[]; deals: Deal[]; selectedDeal: string; onSelectDeal: (id: string) => void;
-  showPeer: (user: PublicUser) => void; startChat: (user: PublicUser) => void; me: User | null;
-  act: (id: string, action: string) => void; onReview: (id: string) => void; rating: number; setRating: (value: number) => void;
-  message: string; setMessage: (value: string) => void; onReviewSubmit: () => void; api: Api; onUpdate: (deal: Deal) => void;
+export function DealsScreen({ desktop, dealFilter, setDealFilter, visibleDeals, onSelectDeal }: {
+  desktop: boolean; dealFilter: string; setDealFilter: (value: string) => void; visibleDeals: Deal[]; onSelectDeal: (id: string) => void;
 }) {
-
-  if (page === 'deals') return <>
+  return <>
     {desktop && <View style={styles.wrap}>
-    {[
-      { key: '', label: 'Tất cả' }, { key: 'requested', label: 'Chờ xác nhận' }, { key: 'scheduled', label: 'Đã hẹn' },
-      { key: 'completed', label: 'Hoàn tất' }, { key: 'cancelled', label: 'Đã hủy' },
-    ].map(item => <WebButton key={item.key} title={item.label} primary={item.key === dealFilter} onPress={() => setDealFilter(item.key)} />)}
-  </View>}
-  {visibleDeals.length ? visibleDeals.map(deal => <Pressable accessibilityRole="button" key={deal._id} style={styles.panel} onPress={() => onSelectDeal(deal._id)}>
-    {!!deal.document?.cover && desktop && <Image source={{ uri: deal.document.cover }} style={styles.dealCover} />}
-    <Text style={styles.bold}>{deal.document?.title || 'Tài liệu'}</Text><Text style={styles.price}>{status[deal.status]}</Text><Text style={styles.small}>{deal.counterparty?.name} · {deal.location}</Text>
-  </Pressable>) : <Text>Chưa có giao dịch.</Text>}
+      {[
+        { key: '', label: 'Tất cả' }, { key: 'requested', label: 'Chờ xác nhận' }, { key: 'scheduled', label: 'Đã hẹn' },
+        { key: 'completed', label: 'Hoàn tất' }, { key: 'cancelled', label: 'Đã hủy' },
+      ].map(item => <WebButton key={item.key} title={item.label} primary={item.key === dealFilter} onPress={() => setDealFilter(item.key)} />)}
+    </View>}
+    {visibleDeals.length ? visibleDeals.map(deal => <Pressable accessibilityRole="button" accessibilityLabel={deal.document?.title || 'Tài liệu'}
+      key={deal._id} style={s.historyCard} onPress={() => onSelectDeal(deal._id)}>
+      <DealBook deal={deal} compact />
+      <View style={styles.flex}>
+        <Text style={styles.bold}>{deal.document?.title || 'Tài liệu'}</Text>
+        <Text style={s.statusText}>{status[deal.status]}</Text>
+        <Text style={styles.small}>{[deal.counterparty?.name, deal.location].filter(Boolean).join(' · ')}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={17} color="#1B7F5A" />
+    </Pressable>) : <Text style={styles.small}>Chưa có giao dịch.</Text>}
   </>;
-  if (page === 'dealProgress') return deals.filter(deal => deal._id === selectedDeal).map(deal => <View key={deal._id} style={styles.dealLayout}>
-    <View style={styles.row}>{deal.document?.cover && <Image source={{ uri: deal.document.cover }} style={styles.dealCover} />}<View style={styles.flex}><Text style={styles.bold}>{deal.document?.title || 'Tài liệu'}</Text><Text style={styles.price}>{status[deal.status]}</Text><Text style={styles.small}>{deal.location} · {deal.time}</Text></View></View>
-    <Text style={styles.small}>{deal.type === 'barter' ? 'Đổi sách nội vùng' : deal.type === 'sale' ? money(deal.price) + ' · Trả trực tiếp khi nhận' : deal.price + ' điểm · ' + (deal.status === 'cancelled' ? 'Đã hoàn điểm' : deal.status === 'completed' ? 'Đã sử dụng' : 'Đang giữ')}</Text>
-    {deal.counterparty && <Pressable accessibilityRole="button" style={styles.row} onPress={() => showPeer(deal.counterparty!)}><Avatar user={deal.counterparty} /><View><Text style={styles.bold}>{deal.counterparty.name}</Text><Text style={styles.small}>{deal.counterparty.school}</Text></View></Pressable>}
-    {deal.counterparty && ['requested', 'scheduled', 'waiting'].includes(deal.status) && <Button caption="Nhắn tin" alt onPress={() => startChat(deal.counterparty!)} />}
-    {deal.status !== 'cancelled' && (deal.qrRequired ? ['Thương lượng', 'Chốt lịch hẹn', 'Quét QR trao tay', 'Đánh giá'] : ['Đề nghị đặt hẹn', 'Chốt lịch và giao nhận', 'Hai bên xác nhận']).map((label, i) => {
-      const step = deal.status === 'requested' ? 0 : deal.status === 'scheduled' ? 1 : deal.status === 'completed' && deal.qrRequired ? 3 : 2;
-      const description = [deal.location + ' · ' + deal.time, deal.type === 'sale' ? 'Trả trực tiếp khi nhận tài liệu.' : 'Giao nhận tại điểm hẹn.', deal.qrRequired ? 'Người nhận quét mã của người giao khi gặp mặt.' : 'Hai bên xác nhận để hoàn tất.', 'Đánh giá giao dịch đã hoàn tất.'][i];
-      return <View key={label} style={[styles.stage, i === 1 && styles.stageBlue]}><Text style={i <= step ? styles.bold : styles.small}>{i + 1}  {label}</Text><Text style={styles.small}>{description}</Text></View>;
-    })}
-    {deal.status === 'waiting' && me && deal.confirmations.includes(me.id) && <Text style={styles.small}>Bạn đã xác nhận. Giao dịch hoàn tất khi bên còn lại xác nhận.</Text>}
-    {deal.status === 'requested' && deal.seller === me?.id && <Button caption="Chấp nhận lịch" onPress={() => void act(deal._id, 'accept')} />}
-    {['requested', 'scheduled'].includes(deal.status) && <Button caption={deal.type === 'points' ? 'Hủy và hoàn điểm' : 'Hủy lịch'} onPress={() => void act(deal._id, 'cancel')} alt />}
-    {deal.qrRequired && deal.status === 'scheduled' && me && <DealQr api={api} deal={deal} seller={deal.seller === me.id} update={onUpdate} />}
-    {!deal.qrRequired && ['scheduled', 'waiting'].includes(deal.status) && !!me && !deal.confirmations.includes(me.id) && <Button caption={deal.buyer === me.id ? 'Đã nhận tài liệu' : deal.type === 'sale' ? 'Đã giao và nhận tiền' : 'Đã giao tài liệu'} onPress={() => void act(deal._id, 'confirm')} />}
-    {deal.status === 'completed' && <Button caption="Đánh giá" onPress={() => onReview(deal._id)} alt />}
-  </View>);
-  return <><View style={styles.wrap}>{[1, 2, 3, 4, 5].map(n => <Button key={n} caption={n + ' ★'} alt={rating !== n} onPress={() => setRating(n)} />)}</View><Field label="Nhận xét" value={message} change={setMessage} /><Button caption="Gửi đánh giá" onPress={onReviewSubmit} /></>;
 }
+
+export function DealSummary({ deal, review = false, onProfile }: {
+  deal: Deal; review?: boolean; onProfile?: (person: PublicUser) => void;
+}) {
+  return <View style={s.card}>
+    <View style={styles.row}>
+      <DealBook deal={deal} />
+      <View style={styles.flex}>
+        <Text style={s.title}>{deal.document?.title || 'Tài liệu'}</Text>
+        {!review && <>
+          <Text style={[s.badge, deal.status === 'completed' && s.badgeDone, deal.status === 'cancelled' && s.badgeMuted]}>
+            {status[deal.status] || deal.status}
+          </Text>
+          <Text style={s.payment}>{deal.type === 'sale' ? money(deal.price) + ' · Trả trực tiếp khi nhận' :
+            deal.type === 'barter' ? 'Đổi sách nội vùng' : deal.price + ' điểm · ' +
+            (deal.status === 'cancelled' ? 'Đã hoàn' : deal.status === 'completed' ? 'Đã sử dụng' : 'Đang giữ')}</Text>
+        </>}
+      </View>
+    </View>
+    <View style={s.facts}>
+      {!review && !!deal.location && <Fact icon="location-outline" value={deal.location} />}
+      {!review && !!deal.time && <Fact icon="calendar-outline" value={deal.time} />}
+      {deal.counterparty && (onProfile ? <Pressable accessibilityRole="button" accessibilityLabel={'Xem hồ sơ ' + deal.counterparty.name}
+        style={s.fact} onPress={() => onProfile(deal.counterparty!)}><Party deal={deal} />
+        <Ionicons name="chevron-forward" size={15} color="#1B7F5A" /></Pressable> : <View style={s.fact}><Party deal={deal} /></View>)}
+    </View>
+  </View>;
+}
+
+export function DealProgress({ deal, viewerId, busy, onProfile, onCancel, onHistory }: {
+  deal: Deal; viewerId: string; busy: boolean; onProfile: (user: PublicUser) => void; onCancel: () => void; onHistory: () => void;
+}) {
+  const complete = deal.status === 'completed';
+  const cancelled = deal.status === 'cancelled';
+  const current = deal.reviewed ? 4 : complete ? 3 : deal.status === 'requested' ? 1 : 2;
+  const seller = viewerId === deal.seller;
+  const waiting = deal.status === 'waiting' && deal.confirmations.includes(viewerId);
+  const stages = [
+    { title: 'Thương lượng' },
+    { title: 'Chốt lịch hẹn', detail: seller ? 'Chấp nhận lịch khi bạn sẵn sàng giao sách.' : 'Chờ người giao chấp nhận lịch.' },
+    { title: deal.qrRequired ? 'Quét QR trao tay' : 'Xác nhận trao tay',
+      detail: waiting ? 'Bạn đã xác nhận. Đang chờ bên còn lại.' :
+        deal.qrRequired ? seller ? 'Tạo mã khi bạn gặp người nhận.' : 'Quét mã của người giao khi gặp mặt.' : 'Xác nhận sau khi đã giao nhận tài liệu.' },
+    { title: 'Đánh giá', detail: 'Chia sẻ trải nghiệm sau khi giao nhận.' },
+  ];
+
+  return <>
+    {complete && <View style={s.success}>
+      <View style={s.successIcon}><Ionicons name="checkmark" size={26} color="#fff" /></View>
+      <Text accessibilityRole="header" style={s.title}>Giao nhận hoàn tất</Text>
+      <Text style={styles.small}>{deal.qrVerifiedAt ? 'Đã xác nhận bằng mã QR' : 'Hai bên đã hoàn tất giao dịch'}</Text>
+    </View>}
+    <DealSummary deal={deal} onProfile={onProfile} />
+    {!cancelled && <View style={s.card}>
+      {stages.map((stage, index) => <View key={stage.title} style={s.step}>
+        <View style={s.rail}>
+          <View style={[s.marker, index < current && s.markerDone, index === current && s.markerCurrent]}>
+            {index < current && <Ionicons name="checkmark" size={13} color="#fff" />}
+          </View>
+          {index < stages.length - 1 && <View style={[s.line, index < current && s.lineDone]} />}
+        </View>
+        <View style={[s.stepBody, index === current && s.stepCurrent]}>
+          <Text style={[s.stepTitle, index > current && s.stepInactive]}>{stage.title}</Text>
+          {index === current && !!stage.detail && <Text style={styles.small}>{stage.detail}</Text>}
+        </View>
+      </View>)}
+    </View>}
+    {deal.reviewed && <Fact icon="checkmark-circle-outline" value="Bạn đã đánh giá giao dịch này." />}
+    {['requested', 'scheduled'].includes(deal.status) && <Pressable accessibilityRole="button" disabled={busy} onPress={onCancel} style={s.quiet}>
+      <Text style={s.cancel}>{deal.type === 'points' ? 'Hủy lịch và hoàn điểm' : 'Hủy lịch'}</Text>
+    </Pressable>}
+    {(complete || cancelled) && <Pressable accessibilityRole="button" onPress={onHistory} style={s.quiet}>
+      <Text style={s.link}>Về lịch sử giao dịch</Text>
+    </Pressable>}
+  </>;
+}
+
+export function DealProgressActions({ deal, viewerId, busy, onChat, onQr, onReview, onAct }: {
+  deal: Deal; viewerId: string; busy: boolean; onChat: (user: PublicUser) => void; onQr: () => void; onReview: () => void;
+  onAct: (action: 'accept' | 'confirm') => void;
+}) {
+  const seller = viewerId === deal.seller;
+  const ongoing = ['requested', 'scheduled', 'waiting'].includes(deal.status);
+  return (ongoing || (deal.status === 'completed' && !deal.reviewed)) ? <DocumentActions>
+    {ongoing && deal.counterparty && <DocumentAction label="Nhắn tin" icon="chatbubble-outline" outline onPress={() => onChat(deal.counterparty!)} />}
+    {deal.status === 'requested' && seller && <DocumentAction label="Chấp nhận lịch" icon="calendar-outline" wide disabled={busy} onPress={() => onAct('accept')} />}
+    {deal.status === 'scheduled' && deal.qrRequired && <DocumentAction label={seller ? 'Mã QR giao nhận' : 'Quét mã QR'} icon="qr-code-outline"
+      wide disabled={busy} onPress={onQr} />}
+    {!deal.qrRequired && ['scheduled', 'waiting'].includes(deal.status) && !deal.confirmations.includes(viewerId) &&
+      <DocumentAction label={seller ? 'Đã giao tài liệu' : 'Đã nhận tài liệu'} icon="checkmark-circle-outline" wide disabled={busy} onPress={() => onAct('confirm')} />}
+    {deal.status === 'completed' && !deal.reviewed &&
+      <DocumentAction label="Đánh giá giao dịch" icon="star-outline" wide disabled={busy} onPress={onReview} />}
+  </DocumentActions> : null;
+}
+
+const ratingLabels = ['', 'Rất không hài lòng', 'Không hài lòng', 'Bình thường', 'Hài lòng', 'Rất hài lòng'];
+
+export function ReviewScreen({ deal, rating, setRating, message, setMessage }: {
+  deal: Deal; rating: number; setRating: (rating: number) => void; message: string; setMessage: (text: string) => void;
+}) {
+  const suggestions = ['Sách đúng mô tả', 'Đúng giờ', 'Trao đổi rõ ràng'];
+  return <>
+    <DealSummary deal={deal} review />
+    <View style={s.card}>
+      <Text accessibilityRole="header" style={s.reviewTitle}>Trải nghiệm của bạn thế nào?</Text>
+      <View style={s.stars}>{[1, 2, 3, 4, 5].map(value => <Pressable key={value} accessibilityRole="button" accessibilityLabel={value + ' sao'}
+        accessibilityState={{ selected: rating === value }} aria-pressed={rating === value} style={s.star} onPress={() => setRating(value)}>
+        <Ionicons name={value <= rating ? 'star' : 'star-outline'} size={32} color={value <= rating ? '#C37711' : '#71857B'} />
+      </Pressable>)}</View>
+      <Text accessibilityLiveRegion="polite" style={s.ratingLabel}>{ratingLabels[rating] || 'Chọn từ 1 đến 5 sao'}</Text>
+      <View style={s.suggestions}>{suggestions.map(item => {
+        const lines = message.split('\n');
+        const selected = lines.includes(item);
+        return <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected }} aria-pressed={selected}
+          style={[s.suggestion, selected && s.selectedSuggestion]} onPress={() => {
+            if (selected) setMessage(lines.filter(line => line !== item).join('\n'));
+            else if (message.trimEnd().length + item.length + 1 <= 500) setMessage([message.trimEnd(), item].filter(Boolean).join('\n'));
+          }}>
+          {selected && <Ionicons name="checkmark" size={13} color="#1B7F5A" />}<Text style={s.suggestionText}>{item}</Text>
+        </Pressable>;
+      })}</View>
+      <Field appearance="site" label="Nhận xét" placeholder="Chia sẻ trải nghiệm của bạn…" value={message} change={setMessage} multiline maxLength={500} />
+    </View>
+  </>;
+}
+
+function DealBook({ deal, compact }: { deal: Deal; compact?: boolean }) {
+  return <BookCover compact={compact} doc={{ title: deal.document?.title || 'Tài liệu',
+    cover: deal.document?.cover, type: deal.type === 'points' || deal.type === 'barter' ? 'points' : 'sale' }} />;
+}
+
+function Fact({ icon, value }: { icon: React.ComponentProps<typeof Ionicons>['name']; value: string }) {
+  return <View style={s.fact}><Ionicons name={icon} size={17} color="#1B7F5A" /><Text style={[styles.small, styles.flex]}>{value}</Text></View>;
+}
+
+function Party({ deal }: { deal: Deal }) {
+  return <><Ionicons name="person-outline" size={17} color="#1B7F5A" />
+    <View style={styles.flex}><Text style={styles.bold}>{deal.counterparty?.name}</Text>
+      {!!deal.counterparty?.school && <Text style={styles.small}>{deal.counterparty.school}</Text>}</View></>;
+}
+
+const s = StyleSheet.create({
+  card: { gap: 11, padding: 13, borderRadius: 16, borderWidth: 1, borderColor: '#DAE9E1', backgroundColor: '#fff' },
+  historyCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 15, borderWidth: 1, borderColor: '#DAE9E1', backgroundColor: '#fff' },
+  title: { fontSize: 18, lineHeight: 23, fontWeight: '800', color: '#10241B' },
+  badge: { alignSelf: 'flex-start', marginTop: 5, marginBottom: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10,
+    color: '#7A480B', backgroundColor: '#FEF2D5', fontSize: 11, fontWeight: '800' },
+  badgeDone: { color: '#146B4B', backgroundColor: '#E4F4EB' },
+  badgeMuted: { color: '#526B5F', backgroundColor: '#EDF3EF' },
+  statusText: { color: '#1B7F5A', fontSize: 12, fontWeight: '700', marginVertical: 2 },
+  payment: { color: '#35594A', fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  facts: { borderTopWidth: 1, borderColor: '#EDF4F0', paddingTop: 9, gap: 9 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  success: { alignItems: 'center', padding: 17, borderRadius: 16, gap: 6, borderWidth: 1, borderColor: '#BEE3D2', backgroundColor: '#E1F3E9' },
+  successIcon: { width: 43, height: 43, borderRadius: 24, backgroundColor: '#1B7F5A', alignItems: 'center', justifyContent: 'center' },
+  step: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
+  rail: { width: 24, alignItems: 'center', paddingTop: 6 },
+  marker: { width: 19, height: 19, borderRadius: 11, borderWidth: 2, borderColor: '#A7BBB0', alignItems: 'center', justifyContent: 'center' },
+  markerDone: { backgroundColor: '#1B7F5A', borderColor: '#1B7F5A' },
+  markerCurrent: { borderColor: '#1B7F5A', borderWidth: 3 },
+  line: { flex: 1, width: 2, minHeight: 7, marginTop: 3, backgroundColor: '#D8E7DF' },
+  lineDone: { backgroundColor: '#1B7F5A' },
+  stepBody: { flex: 1, minHeight: 32, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 9, gap: 3 },
+  stepCurrent: { backgroundColor: '#E4F4EB' },
+  stepTitle: { color: '#0F3D2E', fontSize: 14, fontWeight: '800' },
+  stepInactive: { color: '#60766C', fontWeight: '600' },
+  quiet: { alignSelf: 'center', paddingHorizontal: 8, paddingVertical: 5 },
+  cancel: { color: '#853E30', fontSize: 13, fontWeight: '600' },
+  link: { color: '#146B4B', fontSize: 13, fontWeight: '800' },
+  reviewTitle: { color: '#10241B', fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  stars: { flexDirection: 'row', justifyContent: 'center', gap: 4 },
+  star: { minWidth: 43, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
+  ratingLabel: { textAlign: 'center', color: '#7A480B', fontSize: 13, fontWeight: '700' },
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginVertical: 3 },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 13, borderWidth: 1, borderColor: '#DCE8E1', paddingHorizontal: 8, paddingVertical: 5 },
+  selectedSuggestion: { borderColor: '#81B69D', backgroundColor: '#E4F4EB' },
+  suggestionText: { color: '#0F3D2E', fontSize: 12 },
+});

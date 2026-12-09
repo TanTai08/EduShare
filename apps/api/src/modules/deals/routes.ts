@@ -47,7 +47,12 @@ router.get('/deals', async (req, res) => {
   const people = new Map(counterparties.map(person => [person.id, publicUser(person)]));
   const documents = await models.docs.find({ _id: { $in: deals.map(deal => deal.doc) } }).select('title cover').lean();
   const byId = new Map(documents.map(doc => [String(doc._id), doc]));
-  res.json(deals.map(deal => ({ ...deal.toObject(), document: byId.get(deal.doc!), counterparty: people.get((deal.buyer === user.id ? deal.seller : deal.buyer)!) })));
+  const completedIds = deals.filter(deal => deal.status === 'completed').map(deal => deal.id);
+  const reviewed = new Set(completedIds.length
+    ? await models.reviews.distinct('deal', { deal: { $in: completedIds }, from: user.id })
+    : []);
+  res.json(deals.map(deal => ({ ...deal.toObject(), reviewed: reviewed.has(deal.id),
+    document: byId.get(deal.doc!), counterparty: people.get((deal.buyer === user.id ? deal.seller : deal.buyer)!) })));
 });
 router.post('/deals/:id/action', async (req, res) => {
   const user = await requireStudent(req);
