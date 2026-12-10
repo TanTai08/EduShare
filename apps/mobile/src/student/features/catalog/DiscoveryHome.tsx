@@ -1,18 +1,27 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { listingCategories, listingLabels, type Listing, type PublishedListingType } from '../../../../../../packages/contracts';
+import { bookListingCategory, listingCategories, listingLabels, pdfListingCategory, photoListingCategory, type Listing, type PublishedListingType } from '../../../../../../packages/contracts';
 import { BookCover, Button } from '../../ui';
 import { price } from '../../models';
 
 type CatalogFilter = PublishedListingType | '';
 type CategoryFilter = typeof listingCategories[number] | '';
-const filters: { id: CatalogFilter; label: string }[] = [
-  { id: '', label: 'Mọi hình thức' }, { id: 'digital', label: 'Miễn phí' },
-  { id: 'points', label: 'Đổi điểm' }, { id: 'sale', label: 'Bán giá rẻ' },
+type ModeChip = { id: PublishedListingType; label: string; icon: keyof typeof Ionicons.glyphMap; color: string };
+const filters: ModeChip[] = [
+  { id: 'digital', label: 'Miễn phí (PDF)', icon: 'document-text', color: '#19758E' },
+  { id: 'points', label: 'Đổi điểm', icon: 'layers', color: '#A96C11' },
+  { id: 'sale', label: 'Mua giá rẻ (VNĐ)', icon: 'pricetag', color: '#8C571D' },
 ];
-const categories: { id: CategoryFilter; label: string }[] = [
-  { id: '', label: 'Tất cả' }, ...listingCategories.map(id => ({ id, label: id })),
-];
+const categories = [
+  { id: '', label: 'Tất cả', title: 'Tất cả', surface: '#D5F1EF', edge: '#41978B',
+    image: require('../../../../assets/categories/all.png') },
+  { id: pdfListingCategory, label: 'Tài liệu PDF', title: 'Tài liệu PDF', surface: '#D7EAFC', edge: '#4584BD',
+    image: require('../../../../assets/categories/pdf.png') },
+  { id: bookListingCategory, label: bookListingCategory, title: 'Sách &\nGiáo trình', surface: '#FFDEAB', edge: '#B5772F',
+    image: require('../../../../assets/categories/books.png') },
+  { id: photoListingCategory, label: photoListingCategory, title: 'Tài liệu Photo', surface: '#E6E8E7', edge: '#687B75',
+    image: require('../../../../assets/categories/photo.png') },
+] as const;
 const colors = {
   digital: { ink: '#0D7490', surface: '#E0F2FE' },
   sale: { ink: '#1B7F5A', surface: '#E6F4EE' },
@@ -66,8 +75,8 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, category
     </View>
     <View style={[s.hero, desktop && s.heroWide]}>
       <View style={s.heroCopy}>
-        <Text accessibilityRole="header" style={[s.heroTitle, desktop && s.heroTitleWide]}>AI tóm tắt & Quiz trên PDF</Text>
-        <Text style={s.heroDetail}>Đổi điểm và mua tài liệu nội vùng</Text>
+        <Text accessibilityRole="header" style={[s.heroTitle, desktop && s.heroTitleWide]}>AI tóm tắt & Ôn Quiz nhanh</Text>
+        <Text style={s.heroDetail}>Tải PDF, đổi điểm và mua tài liệu nội vùng</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Đặt in PDF" style={s.heroAction} onPress={onPrint}>
           <Ionicons name="print-outline" size={15} color="#10241B" />
           <Text style={s.heroActionText}>Đặt in PDF</Text>
@@ -76,8 +85,36 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, category
       <View style={s.heroIcon}><Ionicons name="document-text-outline" size={desktop ? 34 : 25} color="#FBBF24" />
         <Text style={s.heroIconText}>PDF AI</Text></View>
     </View>
-    <CatalogChips items={categories} value={category} change={onCategory} />
-    <CatalogChips items={filters} value={filter} change={onFilter} />
+    <View style={s.discovery}>
+      <Text accessibilityRole="header" style={s.sectionTitle}>Khám phá danh mục</Text>
+      <View style={s.categoryRow}>
+        {categories.map(item => {
+          const selected = item.id === category;
+          return <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label}
+            accessibilityState={{ selected }} aria-pressed={selected} onPress={() => onCategory(item.id)}
+            style={({ pressed }) => [s.category, desktop && s.categoryWide, { backgroundColor: item.surface },
+              selected && { borderColor: item.edge }, pressed && s.pressed]}>
+            <Image accessibilityIgnoresInvertColors accessible={false} source={item.image} resizeMode="contain"
+              style={[s.categoryImage, desktop && s.categoryImageWide]} />
+            <Text style={s.categoryLabel}>{item.title}</Text>
+            {selected && <View style={[s.check, { backgroundColor: item.edge }]} pointerEvents="none">
+              <Ionicons name="checkmark" color="#fff" size={11} />
+            </View>}
+          </Pressable>;
+        })}
+      </View>
+      <View style={s.filters}>
+        {filters.map(item => {
+          const selected = item.id === filter;
+          return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label}
+            accessibilityState={{ selected }} aria-pressed={selected} onPress={() => onFilter(selected ? '' : item.id)}
+            style={[s.chip, selected && s.selected]}>
+            <Ionicons name={item.icon} size={14} color={selected ? '#fff' : item.color} />
+            <Text style={[s.chipText, selected && s.onPrimary]}>{item.label}</Text>
+          </Pressable>;
+        })}
+      </View>
+    </View>
     <View style={s.section}>
       <Text accessibilityRole="header" style={s.sectionTitle}>{filter ? listingLabels[filter] + (scope === 'local' ? ' · ' + region : '') :
         scope === 'national' ? 'Học liệu toàn quốc' : 'Nội vùng ' + region}</Text>
@@ -114,20 +151,10 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, category
   </>;
 }
 
-function CatalogChips<T extends string>({ items, value, change }: {
-  items: { id: T; label: string }[]; value: T; change: (value: T) => void;
-}) {
-  return <View style={s.filters}>{items.map(item => <Pressable key={item.id} accessibilityRole="button"
-    accessibilityState={{ selected: item.id === value }} aria-pressed={item.id === value}
-    onPress={() => change(item.id)} style={[s.chip, item.id === value && s.selected]}>
-    <Text style={[s.chipText, item.id === value && s.onPrimary]}>{item.label}</Text>
-  </Pressable>)}</View>;
-}
-
 const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   spacer: { flex: 1 },
-  location: { maxWidth: '78%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, minHeight: 40,
+  location: { maxWidth: '78%', minWidth: 0, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, minHeight: 40,
     borderRadius: 24, backgroundColor: '#fff', borderColor: '#D4E4DC', borderWidth: 1 },
   locationText: { flexShrink: 1, color: '#0F3D2E', fontSize: 13, fontWeight: '700' },
   iconButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
@@ -153,8 +180,17 @@ const s = StyleSheet.create({
   heroIcon: { width: 68, height: 68, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 3,
     backgroundColor: '#205A43', borderWidth: 1, borderColor: '#4A7C65' },
   heroIconText: { color: '#A7F3D0', fontSize: 10, fontWeight: '800' },
+  discovery: { gap: 10 },
+  categoryRow: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
+  category: { flex: 1, minWidth: 0, minHeight: 106, paddingHorizontal: 3, paddingVertical: 8, gap: 4,
+    alignItems: 'center', justifyContent: 'space-between', borderRadius: 16, borderWidth: 2, borderColor: 'transparent' },
+  categoryWide: { minHeight: 144, padding: 14 },
+  categoryImage: { width: '100%', maxWidth: 69, height: 61 },
+  categoryImageWide: { maxWidth: 96, height: 84 },
+  categoryLabel: { flex: 1, textAlign: 'center', textAlignVertical: 'center', color: '#142C23', fontSize: 12, lineHeight: 16, fontWeight: '800' },
+  check: { position: 'absolute', top: 4, right: 4, borderRadius: 9, width: 16, height: 16, justifyContent: 'center', alignItems: 'center' },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  chip: { minHeight: 37, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 20, backgroundColor: '#EDF4F0' },
+  chip: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, borderRadius: 20, backgroundColor: '#EDF4F0' },
   selected: { backgroundColor: '#1B7F5A' },
   chipText: { color: '#3B5246', fontSize: 12, fontWeight: '700' },
   onPrimary: { color: '#fff' },
@@ -164,7 +200,7 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '1.3%', rowGap: 10 },
   card: { minWidth: 0, borderRadius: 16, padding: 8, borderColor: '#E2ECE7', borderWidth: 1, backgroundColor: '#fff' },
   pressed: { opacity: 0.77 },
-  art: { borderRadius: 12, backgroundColor: '#F1F6F3', minHeight: 130, paddingVertical: 11, justifyContent: 'center', alignItems: 'center' },
+  art: { borderRadius: 12, backgroundColor: '#EAF3EF', minHeight: 125, paddingVertical: 11, justifyContent: 'center', alignItems: 'center' },
   badge: { position: 'absolute', top: 5, left: 5, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 10, fontSize: 10, fontWeight: '800' },
   artNote: { position: 'absolute', right: 4, bottom: 5, backgroundColor: '#fff', color: '#0F3D2E',
     borderRadius: 5, paddingHorizontal: 5, paddingVertical: 3, fontSize: 9, fontWeight: '800' },
