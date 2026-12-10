@@ -1,11 +1,12 @@
 import { HandoffQr } from './DealQr';
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { Listing, PublicUser } from '../../../../../../packages/contracts';
+import { listingLabels, type Listing, type PublicUser } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
-import { Button, Field, Segments } from '../../ui';
+import { BookCover, Button, Field, Segments } from '../../ui';
 import { styles } from '../../styles';
+import { money } from '../../models';
 import { useAction, useFeature } from './useFeature';
 
 const topics = { homework: '#HỏiBàiTập', books: '#TìmSáchGấp', pdf: '#ChiaSẻPDF', courses: '#HỏiMônHọc' };
@@ -17,7 +18,8 @@ type Topic = keyof typeof topics;
 type Reaction = keyof typeof reactions;
 type Post = { id: string; body: string; topic: Topic; author?: PublicUser; mine: boolean; best?: string; createdAt?: string; comments: number;
   reactions: { kind: Reaction; count: number; mine: boolean }[] };
-type Comment = { id: string; author?: PublicUser; parent?: string; body: string; best?: boolean; doc?: { id: string; title: string } };
+type Attachment = Pick<Listing, 'id' | 'title' | 'type' | 'subject' | 'category' | 'price' | 'hasPdfThumbnail' | 'pdfPageCount' | 'cover'>;
+type Comment = { id: string; author?: PublicUser; parent?: string; body: string; createdAt?: string; mine?: boolean; best?: boolean; doc?: Attachment };
 
 export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inbox, scrollToTop }: {
   api: Api; region: string; viewer: PublicUser; openDoc: (id: string) => void; openProfile: (user: PublicUser) => void; inbox: () => void;
@@ -44,12 +46,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
   const [search, setSearch] = useState('');
   const [term, setTerm] = useState('');
   const suggestions = useFeature<Listing[]>(api, term ? '/documents?q=' + encodeURIComponent(term) : '');
-  const owner = feed.data?.find(post => post.id === selected);
-  const commentRows = comments.data ?? [];
-  function thread(parentId?: string, depth = 0): { item: Comment; depth: number }[] {
-    return commentRows.filter(item => item.parent === parentId || (!parentId && !item.parent))
-      .flatMap(item => [{ item, depth }, ...thread(item.id, depth + 1)]);
-  }
+  const commentInput = useRef<ComponentRef<typeof TextInput>>(null);
   function choose(id: string) {
     select(id); setShowAttachments(false); setReply(''); setParent(undefined); attach(undefined); setTerm(''); setSearch('');
   }
@@ -151,55 +148,71 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
           </Pressable>)}
         </View>}
         <View style={feedStyle.actions}>
-          <Pressable accessibilityRole="button" accessibilityLabel={current ? reactions[current.kind] : 'Thích · Thả cảm xúc'}
-            accessibilityState={{ expanded: reactionPicker === post.id }}
+          <Pressable accessibilityRole="button" accessibilityLabel={current ? reactions[current.kind] : 'Thích'}
+            accessibilityState={{ expanded: reactionPicker === post.id }} aria-expanded={reactionPicker === post.id}
             onPress={() => setReactionPicker(reactionPicker === post.id ? '' : post.id)}
             style={[feedStyle.action, !!current && feedStyle.actionActive]}>
             {current ? <Text>{reactionEmoji[current.kind]}</Text> : <Ionicons name="thumbs-up-outline" size={17} color="#3B5246" />}
-            <Text style={feedStyle.actionText}>{current ? reactions[current.kind] : 'Thích · Thả cảm xúc'}</Text>
+            <Text style={feedStyle.actionText}>{current ? reactions[current.kind] : 'Thích'}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Đóng bình luận' : 'Bình luận'}
-            accessibilityState={{ expanded }} onPress={toggle}
+            accessibilityState={{ expanded }} aria-expanded={expanded} onPress={toggle}
             style={[feedStyle.action, expanded && feedStyle.actionActive]}>
             <Ionicons name="chatbox-outline" size={16} color="#3B5246" />
             <Text style={feedStyle.actionText}>{expanded ? 'Đóng bình luận' : 'Bình luận'}</Text>
           </Pressable>
         </View>
-      {selected === post.id && <>
-        {comments.loading && <Text>Đang tải bình luận…</Text>}
-        {thread().map(({ item, depth }) => <View key={item.id} style={[styles.panel, { marginLeft: Math.min(depth, 3) * 12 }]}>
-          <Text style={styles.bold}>{item.author?.name || 'Sinh viên ẩn danh'}{item.best ? ' · Câu trả lời hay nhất' : ''}</Text>
-          <Text style={styles.body}>{item.body}</Text>
-          {item.doc && <Button caption={item.doc.title} alt onPress={() => openDoc(item.doc!.id)} />}
-          <View style={styles.wrap}><Button caption="Trả lời" alt onPress={() => setParent(item)} />
-            {owner?.mine && !owner.best && <Button caption="Ghim câu trả lời" alt disabled={action.busy} onPress={() => void action.run(async () => {
-              await api('/community/' + post.id + '/best', 'POST', { comment: item.id }); feed.refresh(); comments.refresh();
-            })} />}</View>
-        </View>)}
-        {parent && <Button caption={'Đang trả lời ' + (parent.author?.name || 'sinh viên ẩn danh') + ' · Bỏ chọn'} alt onPress={() => setParent(undefined)} />}
-        <View style={feedStyle.commentComposer}>
-          <TextInput accessibilityLabel="Nội dung bình luận" placeholder="Viết bình luận…" placeholderTextColor="#597367"
-            style={feedStyle.commentInput} value={reply} onChangeText={setReply} maxLength={1200} multiline />
-          <Pressable accessibilityRole="button" accessibilityLabel="Đính kèm học liệu" accessibilityState={{ expanded: showAttachments }}
-            onPress={() => setShowAttachments(!showAttachments)} style={[feedStyle.fileButton, showAttachments && feedStyle.actionActive]}>
-            <Ionicons name="book-outline" size={17} color="#1B7F5A" />
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Gửi bình luận" disabled={!reply.trim() || action.busy}
-            style={[feedStyle.fileButton, feedStyle.send, (!reply.trim() || action.busy) && feedStyle.disabled]}
-            onPress={() => void action.run(async () => {
-              await api('/community/' + post.id + '/comments', 'POST', { body: reply.trim(), parent: parent?.id, doc: attachment?.id });
-              setReply(''); setParent(undefined); attach(undefined); setTerm(''); setSearch(''); setShowAttachments(false);
+        {expanded && <View style={feedStyle.thread}>
+          {comments.loading && <Text style={feedStyle.meta}>Đang tải bình luận…</Text>}
+          {comments.data?.length === 0 && <Text style={feedStyle.meta}>Chưa có bình luận.</Text>}
+          {!!comments.data?.length && <CommentThread rows={comments.data} onProfile={openProfile} onDoc={openDoc}
+            canPin={post.mine && !post.best} busy={action.busy}
+            onReply={item => { setParent(item); commentInput.current?.focus(); }}
+            onPin={item => void action.run(async () => {
+              await api('/community/' + post.id + '/best', 'POST', { comment: item.id });
               feed.refresh(); comments.refresh();
-            })}><Ionicons name="send-outline" size={16} color="#fff" /></Pressable>
-        </View>
-        {showAttachments && <>
-          <Field appearance="site" label="Tên học liệu muốn đính kèm" value={search} change={setSearch} maxLength={100} />
-          <Button caption="Tìm học liệu đính kèm" alt disabled={!search.trim()} onPress={() => setTerm(search.trim())} />
-          {suggestions.data?.slice(0, 5).map(item => <Button key={item.id} caption={item.title} alt={attachment?.id !== item.id}
-            onPress={() => { attach(item); setShowAttachments(false); }} />)}
-        </>}
-        {attachment && <Button caption={'Đính kèm ' + attachment.title + ' · Bỏ'} alt onPress={() => attach(undefined)} />}
-      </>}
+            })} />}
+          {parent && <View style={feedStyle.replyContext}>
+            <Text style={[feedStyle.meta, styles.flex]} numberOfLines={1}>Đang trả lời {parent.author?.name || 'sinh viên ẩn danh'}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Bỏ chọn trả lời" onPress={() => setParent(undefined)} style={feedStyle.clearContext}>
+              <Ionicons name="close" size={17} color="#306654" />
+            </Pressable>
+          </View>}
+          {attachment && <View style={feedStyle.replyContext}>
+            <Ionicons name="document-text-outline" size={16} color="#306654" />
+            <Text style={[feedStyle.meta, styles.flex]} numberOfLines={1}>{attachment.title}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Bỏ học liệu đính kèm" onPress={() => attach(undefined)} style={feedStyle.clearContext}>
+              <Ionicons name="close" size={17} color="#306654" />
+            </Pressable>
+          </View>}
+          <View style={feedStyle.commentComposer}>
+            <View style={feedStyle.commentEntry}>
+              <TextInput ref={commentInput} accessibilityLabel="Nội dung bình luận"
+                placeholder={parent ? 'Viết câu trả lời…' : 'Viết bình luận…'} placeholderTextColor="#597367"
+                style={feedStyle.commentInput} value={reply} onChangeText={setReply} maxLength={1200} multiline />
+              <Pressable accessibilityRole="button" accessibilityLabel="Đính kèm học liệu" accessibilityState={{ expanded: showAttachments }} aria-expanded={showAttachments}
+                onPress={() => setShowAttachments(value => !value)} style={[feedStyle.attachButton, showAttachments && feedStyle.actionActive]}>
+                <Ionicons name="attach-outline" size={20} color="#105E48" />
+              </Pressable>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Gửi bình luận" disabled={!reply.trim() || action.busy}
+              style={[feedStyle.fileButton, feedStyle.send, (!reply.trim() || action.busy) && feedStyle.disabled]}
+              onPress={() => void action.run(async () => {
+                await api('/community/' + post.id + '/comments', 'POST', { body: reply.trim(), parent: parent?.id, doc: attachment?.id });
+                setReply(''); setParent(undefined); attach(undefined); setTerm(''); setSearch(''); setShowAttachments(false);
+                feed.refresh(); comments.refresh();
+              })}><Ionicons name="send-outline" size={16} color="#fff" /></Pressable>
+          </View>
+          {showAttachments && <View style={feedStyle.attachmentPicker}>
+            <Field appearance="site" label="Tên học liệu muốn đính kèm" value={search} change={setSearch} maxLength={100} />
+            <Button caption="Tìm học liệu đính kèm" alt disabled={!search.trim()} onPress={() => setTerm(search.trim())} />
+            {suggestions.loading && <Text style={feedStyle.meta}>Đang tìm học liệu…</Text>}
+            {suggestions.data?.length === 0 && <Text style={feedStyle.meta}>Không tìm thấy học liệu phù hợp.</Text>}
+            {suggestions.data?.slice(0, 5).map(item => <AttachmentCard key={item.id} doc={item} label="Chọn" onPress={() => {
+              attach(item); setShowAttachments(false);
+            }} />)}
+          </View>}
+        </View>}
     </View>;
     })}
     <Modal visible={composing} animationType="fade" transparent onRequestClose={closePost}>
@@ -238,6 +251,77 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
   </>;
 }
 
+function CommentThread({ rows, onProfile, onDoc, canPin, busy, onReply, onPin }: {
+  rows: Comment[]; onProfile: (user: PublicUser) => void; onDoc: (id: string) => void;
+  canPin: boolean; busy: boolean; onReply: (item: Comment) => void; onPin: (item: Comment) => void;
+}) {
+  const byParent = new Map<string, Comment[]>();
+  const visibleIds = new Set(rows.map(row => row.id));
+  for (const row of rows) {
+    const key = row.parent && visibleIds.has(row.parent) ? row.parent : '';
+    const siblings = byParent.get(key) ?? [];
+    siblings.push(row);
+    byParent.set(key, siblings);
+  }
+
+  function branch(parent: string, depth: number) {
+    return byParent.get(parent)?.map(item => {
+      const author = item.author;
+      const time = postTime(item.createdAt);
+      const children = byParent.has(item.id);
+      const identity = <>
+        <FeedAvatar user={author} compact />
+        <View style={feedStyle.authorLine}>
+          <Text numberOfLines={1} style={feedStyle.commentAuthor}>{author?.name || 'Sinh viên ẩn danh'}</Text>
+          {!!time && <Text style={feedStyle.time}>· {time}</Text>}
+        </View>
+      </>;
+      return <View key={item.id} style={feedStyle.commentBranch}>
+        {depth > 0 && depth <= 2 && <View pointerEvents="none" style={feedStyle.branchElbow} />}
+        <View style={[feedStyle.commentBubble, item.best && feedStyle.bestComment]}>
+          {author ? <Pressable accessibilityRole="button" accessibilityLabel={'Hồ sơ ' + author.name}
+            onPress={() => onProfile(author)} style={feedStyle.row}>{identity}</Pressable> :
+            <View style={feedStyle.row}>{identity}</View>}
+          <Text style={feedStyle.commentBody}>{item.body}</Text>
+          {item.best && <Text style={feedStyle.bestLabel}>Câu trả lời hay nhất</Text>}
+        </View>
+        {item.doc && <AttachmentCard doc={item.doc} onPress={() => onDoc(item.doc!.id)} />}
+        <View style={feedStyle.commentActions}>
+          <Pressable accessibilityRole="button" onPress={() => onReply(item)} style={feedStyle.commentAction}>
+            <Text style={feedStyle.commentActionText}>Trả lời</Text>
+          </Pressable>
+          {canPin && !item.mine && <Pressable accessibilityRole="button" disabled={busy}
+            onPress={() => onPin(item)} style={feedStyle.commentAction}>
+            <Text style={feedStyle.commentActionText}>Ghim câu trả lời</Text>
+          </Pressable>}
+        </View>
+        {children && <View style={depth < 2 ? feedStyle.branchRail : feedStyle.commentBranch}>
+          {branch(item.id, depth + 1)}
+        </View>}
+      </View>;
+    });
+  }
+  return <View style={feedStyle.commentList}>{branch('', 0)}</View>;
+}
+
+function AttachmentCard({ doc, onPress, label = 'Xem' }: { doc: Attachment; onPress: () => void; label?: string }) {
+  const amount = doc.type === 'digital' ? 'Miễn phí' :
+    doc.type === 'points' && typeof doc.price === 'number' ? doc.price + ' EduPoints' :
+      doc.type === 'sale' && typeof doc.price === 'number' ? money(doc.price) : listingLabels[doc.type];
+  return <Pressable accessibilityRole="button" accessibilityLabel={label + ' ' + doc.title} onPress={onPress} style={feedStyle.attachmentCard}>
+    <BookCover doc={doc} compact />
+    <View style={styles.flex}>
+      <Text style={feedStyle.commentAuthor} numberOfLines={2}>{doc.title}</Text>
+      {!!doc.subject && <Text style={feedStyle.time} numberOfLines={1}>{doc.subject}</Text>}
+      {!!amount && <Text style={feedStyle.attachmentAmount}>{amount}</Text>}
+    </View>
+    <View style={feedStyle.attachmentAction}>
+      <Text style={feedStyle.commentActionText}>{label}</Text>
+      <Ionicons name={label === 'Xem' ? 'eye-outline' : 'add'} color="#105E48" size={13} />
+    </View>
+  </Pressable>;
+}
+
 function TopicChip({ label, selected, select }: { label: string; selected: boolean; select: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={select}
     style={[feedStyle.chip, selected && feedStyle.chipOn]}>
@@ -245,11 +329,11 @@ function TopicChip({ label, selected, select }: { label: string; selected: boole
   </Pressable>;
 }
 
-function FeedAvatar({ user, mine = false }: { user?: PublicUser; mine?: boolean }) {
+function FeedAvatar({ user, mine = false, compact = false }: { user?: PublicUser; mine?: boolean; compact?: boolean }) {
   const initials = user?.name.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toLocaleUpperCase('vi');
-  return user?.avatar ? <Image accessibilityIgnoresInvertColors source={{ uri: user.avatar }} style={feedStyle.avatar} /> :
-    <View style={[feedStyle.avatar, mine && feedStyle.avatarMine]}>
-      <Text style={[feedStyle.author, mine && feedStyle.createText]}>{initials || '?'}</Text>
+  return user?.avatar ? <Image accessibilityIgnoresInvertColors source={{ uri: user.avatar }} style={[feedStyle.avatar, compact && feedStyle.commentAvatar]} /> :
+    <View style={[feedStyle.avatar, compact && feedStyle.commentAvatar, mine && feedStyle.avatarMine]}>
+      <Text style={[feedStyle.author, compact && feedStyle.commentInitial, mine && feedStyle.createText]}>{initials || '?'}</Text>
     </View>;
 }
 
@@ -333,9 +417,37 @@ const feedStyle = StyleSheet.create({
   actionText: { color: '#3B5246', fontSize: 12, fontWeight: '700' },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   reaction: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 14, borderWidth: 1, borderColor: '#E2ECE7' },
-  commentComposer: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingTop: 8, borderTopWidth: 1, borderColor: '#EEF4F0' },
-  commentInput: { flex: 1, minWidth: 0, minHeight: 38, maxHeight: 114, paddingVertical: 8, paddingHorizontal: 12,
-    borderRadius: 18, borderWidth: 1, borderColor: '#DCE8E1', backgroundColor: '#F7FAF8', color: '#10241B', fontSize: 13 },
+  thread: { gap: 8 },
+  commentList: { gap: 8 },
+  commentBranch: { position: 'relative', gap: 4 },
+  branchRail: { marginLeft: 13, paddingLeft: 12, gap: 7, borderLeftWidth: 1, borderColor: '#BFD4CA' },
+  branchElbow: { position: 'absolute', left: -12, top: 17, width: 10, height: 8, borderBottomWidth: 1,
+    borderLeftWidth: 1, borderBottomLeftRadius: 6, borderColor: '#BFD4CA' },
+  commentBubble: { gap: 4, borderRadius: 15, backgroundColor: '#EAF3EF', paddingHorizontal: 9, paddingVertical: 7 },
+  commentAvatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#D5E9DF' },
+  commentInitial: { fontSize: 11 },
+  commentAuthor: { color: '#132C23', fontWeight: '800', fontSize: 13, flexShrink: 1 },
+  commentBody: { color: '#183329', fontSize: 13, lineHeight: 19, paddingLeft: 1 },
+  commentActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 11, paddingHorizontal: 8 },
+  commentAction: { minHeight: 26, justifyContent: 'center' },
+  commentActionText: { color: '#375F51', fontSize: 11, fontWeight: '700' },
+  bestComment: { borderWidth: 1, borderColor: '#AFD7BE', backgroundColor: '#E6F5EB' },
+  bestLabel: { color: '#105E48', fontWeight: '700', fontSize: 11 },
+  attachmentCard: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 7,
+    borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#A7CCB9', backgroundColor: '#EFF7F2' },
+  attachmentAmount: { color: '#106047', fontSize: 11, fontWeight: '800', marginTop: 2 },
+  attachmentAction: { alignItems: 'center', justifyContent: 'center', minHeight: 29, flexDirection: 'row', gap: 3,
+    paddingHorizontal: 5, backgroundColor: '#DDEEE5', borderRadius: 8 },
+  attachmentPicker: { gap: 7 },
+  replyContext: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 31, paddingLeft: 8,
+    borderRadius: 9, backgroundColor: '#F1F7F4' },
+  clearContext: { padding: 7 },
+  commentComposer: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, paddingTop: 8, borderTopWidth: 1, borderColor: '#E4EFE9' },
+  commentEntry: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-end', borderRadius: 19, borderWidth: 1,
+    borderColor: '#DCE8E1', backgroundColor: '#F1F7F4' },
+  commentInput: { flex: 1, minWidth: 0, minHeight: 37, maxHeight: 114, paddingVertical: 8, paddingLeft: 10, paddingRight: 2,
+    color: '#10241B', fontSize: 13 },
+  attachButton: { width: 35, height: 37, alignItems: 'center', justifyContent: 'center', borderRadius: 18 },
   fileButton: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#DCE8E1', alignItems: 'center', justifyContent: 'center' },
   send: { backgroundColor: '#1B7F5A', borderColor: '#1B7F5A' },
   disabled: { opacity: 0.5 },

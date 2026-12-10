@@ -15,6 +15,8 @@ const topics = z.enum(['homework', 'books', 'pdf', 'courses']);
 const reactions = z.enum(['like', 'helpful', 'thanks', 'insightful']);
 type Viewer = Awaited<ReturnType<typeof requireStudent>>;
 
+const withoutSampleLabel = (value?: string | null) => (value ?? '').replace(/^(?:\s*\[\s*mẫu\s*\]\s*)+/iu, '');
+
 function area(user: Viewer, scope: 'local' | 'national') {
   return scope === 'local' ? { scope, region: userRegion(user) || fail(400, 'Hãy chọn khu vực trong hồ sơ.') } : { scope };
 }
@@ -42,7 +44,7 @@ router.get('/community', async (req, res) => {
   const users = new Map(people.map(person => [person.id, publicUser(person)]));
   const counts = new Map(comments.map(item => [item._id, item.count]));
   res.json(posts.map(post => ({
-    id: post.id, body: post.body, topic: post.topic, scope: post.scope, region: post.region, best: post.best,
+    id: post.id, body: withoutSampleLabel(post.body), topic: post.topic, scope: post.scope, region: post.region, best: post.best,
     author: post.anonymous ? null : users.get(post.author ?? ''), mine: post.author === user.id, createdAt: post.createdAt,
     comments: counts.get(post.id) || 0,
     reactions: votes.filter(vote => vote._id.post === post.id).map(vote => ({ kind: vote._id.kind, count: vote.count, mine: !!vote.mine })),
@@ -71,12 +73,15 @@ router.get('/community/:id/comments', async (req, res) => {
   const rows = await models.communityComments.find({ post: post.id }).sort({ _id: 1 }).limit(150);
   const [people, docs] = await Promise.all([
     models.users.find({ _id: { $in: rows.map(item => item.author) } }),
-    models.docs.find({ _id: { $in: rows.flatMap(item => item.doc ? [item.doc] : []) }, status: 'approved' }).select('title type'),
+    models.docs.find({ _id: { $in: rows.flatMap(item => item.doc ? [item.doc] : []) }, status: 'approved' }).select('title type subject category price hasPdfThumbnail pdfPageCount'),
   ]);
   const users = new Map(people.map(person => [person.id, publicUser(person)]));
-  const documents = new Map(docs.map(item => [item.id, { id: item.id, title: item.title, type: item.type }]));
+  const documents = new Map(docs.map(item => [item.id, {
+    id: item.id, title: withoutSampleLabel(item.title), type: item.type, subject: item.subject, category: item.category,
+    price: item.price, hasPdfThumbnail: item.hasPdfThumbnail, pdfPageCount: item.pdfPageCount,
+  }]));
   res.json(rows.map(item => ({ id: item.id, author: item.author === post.author && post.anonymous ? null : users.get(item.author ?? ''),
-    parent: item.parent, body: item.body, best: post.best === item.id, doc: documents.get(item.doc ?? '') })));
+    parent: item.parent, body: withoutSampleLabel(item.body), createdAt: item.createdAt, mine: item.author === user.id, best: post.best === item.id, doc: documents.get(item.doc ?? '') })));
 });
 router.post('/community/:id/comments', async (req, res) => {
   const user = await requireStudent(req);

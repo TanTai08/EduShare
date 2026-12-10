@@ -126,7 +126,7 @@ async function seed(password: string) {
     return {
       _id: id('post', item.index), author: item.user, topic: topics[item.index % topics.length],
       region: item.region.name, scope: (Math.floor(item.index / 4) + item.index % 2) % 2 ? 'national' : 'local',
-      body: '[Mẫu] ' + question, anonymous: item.index % 10 === 0, createdAt: item.createdAt, updatedAt: item.updatedAt,
+      body: question, anonymous: item.index % 10 === 0, createdAt: item.createdAt, updatedAt: item.updatedAt,
     };
   });
   const interactions = learners.map(item => {
@@ -139,9 +139,9 @@ async function seed(password: string) {
     return {
       comments: [
         { _id: parent, post, author: peer.user, doc: attachment,
-          body: '[Mẫu] Mình ôn theo đề cương trước, sau đó làm lại bài tập trên lớp.', createdAt, updatedAt: createdAt },
+          body: 'Mình ôn theo đề cương trước, sau đó làm lại bài tập trên lớp.', createdAt, updatedAt: createdAt },
         { _id: id('reply', item.index), post, author: item.user, parent: String(parent),
-          body: '[Mẫu] Cảm ơn bạn, mình sẽ thử cách đó.', createdAt: replyAt, updatedAt: replyAt },
+          body: 'Cảm ơn bạn, mình sẽ thử cách đó.', createdAt: replyAt, updatedAt: replyAt },
       ],
       vote: { post, user: peer.user, kind: reactions[item.index % reactions.length] },
     };
