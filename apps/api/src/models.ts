@@ -30,7 +30,7 @@ export const models = {
   }, { timestamps: true }).index({ user: 1, rewardKind: 1, createdAt: 1 }).index({ pair: 1, createdAt: 1 })),
   messages: mongoose.model('Message', new Schema({
     from: String, to: String, text: String, doc: String,
-  }, { timestamps: true })),
+  }, { timestamps: true }).index({ from: 1, createdAt: -1, _id: -1 }).index({ to: 1, createdAt: -1, _id: -1 })),
   study: mongoose.model('StudyMaterial', new Schema({
     doc: { type: String, unique: true }, pages: [{ _id: false, page: Number, text: String }],
     pageCount: Number, summary: [String], quiz: Schema.Types.Mixed,

@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Field, PanelGradient } from '../../ui';
+import { PanelGradient } from '../../ui';
 import { styles } from '../../styles';
 import { EducationFields, type EducationDraft } from '../academic/EducationFields';
 import type { User } from '../../models';
@@ -60,24 +60,35 @@ export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, o
   </>;
 }
 
-export function EditProfileScreen({ me, avatar, name, setName, educationOnly, education, setEducation, busy, onPickAvatar, onSave }: {
+export function EditProfileScreen({ me, avatar, name, setName, educationOnly, education, setEducation, onPickAvatar }: {
   me: User; avatar: string; name: string; setName: (name: string) => void; educationOnly: boolean;
-  education: EducationDraft; setEducation: (value: EducationDraft) => void; busy: boolean; onPickAvatar: () => void; onSave: () => void;
+  education: EducationDraft; setEducation: (value: EducationDraft) => void; onPickAvatar: () => void;
 }) {
+  const identity = <View style={account.nameField}>
+    <View style={account.nameLabel}><Ionicons name="person-outline" size={16} color="#105E48" /><Text style={account.actionText}>Họ và tên</Text></View>
+    <View style={account.nameBox}>
+      <TextInput accessibilityLabel="Họ và tên" value={name} onChangeText={setName} maxLength={90} style={account.nameInput} />
+      <Ionicons name="pencil-outline" size={16} color="#105E48" />
+    </View>
+  </View>;
   return <>
-    {educationOnly ? <View style={[account.card, account.educationNote]}>
-      <Text style={account.actionText}>Đăng ký mở · Không cần xác thực thẻ sinh viên</Text>
-      <Text style={account.meta}>Bạn có thể thay đổi khu vực, trường và ngành bất kỳ lúc nào. EduShare sẽ đồng bộ điểm giao nhận sách in và bảng tin theo khu vực bạn chọn.</Text>
-    </View> : <View style={account.card}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Đổi ảnh đại diện" onPress={onPickAvatar} style={account.avatarEdit}>
-        <ProfileAvatar user={{ ...me, avatar }} />
-        <View style={account.camera}><Ionicons name="camera-outline" size={15} color="#0F3D2E" /></View>
-      </Pressable>
-      <Field appearance="site" label="Họ và tên" value={name} change={setName} maxLength={90} />
-    </View>}
-    <EducationFields value={education} change={setEducation} />
-    <Button caption={educationOnly ? 'Lưu thiết lập & Đồng bộ khu vực' : 'Lưu thay đổi'} onPress={onSave} disabled={busy} />
+    {!educationOnly && <Pressable accessibilityRole="button" accessibilityLabel="Đổi ảnh đại diện" onPress={onPickAvatar} style={account.avatarEdit}>
+      <ProfileAvatar user={{ ...me, avatar }} />
+      <View style={styles.flex}>
+        <Text style={account.avatarEyebrow}>Hồ sơ của bạn</Text>
+        <Text style={account.avatarTitle}>Ảnh đại diện</Text>
+      </View>
+      <View style={account.camera}><Ionicons name="camera-outline" size={17} color="#E1F4DB" /></View>
+    </Pressable>}
+    <EducationFields value={education} change={setEducation} compact identity={educationOnly ? undefined : identity} />
   </>;
+}
+
+export function ProfileSaveButton({ busy, onSave }: { busy: boolean; onSave: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel="Lưu thay đổi" disabled={busy} onPress={onSave}
+    style={[account.save, busy && account.saveDisabled]}>
+    <Ionicons name="checkmark" color="#D7F2E3" size={19} /><Text style={account.saveLabel}>Lưu thay đổi</Text>
+  </Pressable>;
 }
 
 export function WalletCard({ balance, region, onPrint, onPublish }: {
@@ -141,9 +152,18 @@ const account = StyleSheet.create({
   meta: { color: '#526B5F', fontSize: 12, lineHeight: 17 },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#1B7F5A', alignItems: 'center', justifyContent: 'center' },
   initials: { fontSize: 17, fontWeight: '800', color: '#fff' },
-  avatarEdit: { alignSelf: 'center' },
-  camera: { position: 'absolute', right: -6, bottom: -2, width: 28, height: 28, borderRadius: 14,
-    justifyContent: 'center', alignItems: 'center', backgroundColor: '#E6F4EE' },
+  avatarEdit: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 14, borderRadius: 18, backgroundColor: '#123C32' },
+  avatarEyebrow: { color: '#D8EEAA', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
+  avatarTitle: { color: '#fff', fontSize: 17, fontWeight: '800', marginTop: 2 },
+  camera: { width: 38, height: 38, borderRadius: 11, justifyContent: 'center', alignItems: 'center', backgroundColor: '#2A574B' },
+  nameField: { gap: 6 },
+  nameLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  nameBox: { minHeight: 43, paddingHorizontal: 11, alignItems: 'center', flexDirection: 'row', gap: 8,
+    borderWidth: 1, borderColor: '#DCE9E2', borderRadius: 12, backgroundColor: '#F1F6F3' },
+  nameInput: { flex: 1, minWidth: 0, paddingVertical: 8, color: '#132B24', fontSize: 14 },
+  save: { minHeight: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 12, backgroundColor: '#105E48' },
+  saveDisabled: { opacity: 0.5 },
+  saveLabel: { color: '#fff', fontSize: 14, fontWeight: '800' },
   stats: { flexDirection: 'row', gap: 7, borderTopWidth: 1, borderColor: '#EEF4F0', paddingTop: 9 },
   stat: { flex: 1, minWidth: 0, alignItems: 'center', padding: 7, borderRadius: 13, backgroundColor: '#F4F8F5' },
   statValue: { fontWeight: '800', fontSize: 14 },
@@ -162,5 +182,4 @@ const account = StyleSheet.create({
   link: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, minHeight: 49, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#E2ECE7' },
   linkText: { color: '#10241B', fontSize: 14, fontWeight: '700' },
   badge: { backgroundColor: '#E6F4EE', color: '#1B7F5A', borderRadius: 13, fontSize: 11, fontWeight: '700', paddingVertical: 4, paddingHorizontal: 8 },
-  educationNote: { backgroundColor: '#E6F4EE', borderColor: '#B7DFCB', gap: 4 },
 });

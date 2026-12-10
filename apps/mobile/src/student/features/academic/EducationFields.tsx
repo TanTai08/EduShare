@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -26,8 +26,9 @@ function useCatalog<T>(path: string) {
   return { rows: current?.rows ?? [], loading: !!path && !current, error: current?.error, retry: () => setAttempt(value => value + 1) };
 }
 
-export function EducationFields({ value, change, onReadyChange }: {
+export function EducationFields({ value, change, onReadyChange, compact = false, identity }: {
   value: EducationDraft; change: (value: EducationDraft) => void; onReadyChange?: (ready: boolean) => void;
+  compact?: boolean; identity?: ReactNode;
 }) {
   const schools = useCatalog<AcademicSchool>(value.region ? '/schools?region=' + encodeURIComponent(value.region) : '');
   const customSchool = value.schoolId === customSchoolId;
@@ -52,43 +53,46 @@ export function EducationFields({ value, change, onReadyChange }: {
     if (majorId !== value.majorId) change({ region: value.region, schoolId: value.schoolId, majorId });
   };
 
+  const regionFields = <View style={s.group}>
+    <View style={s.row}><Ionicons name="location-outline" size={17} color="#1B7F5A" />
+      <Text style={s.cardTitle}>Khu vực (Tỉnh/Thành)</Text></View>
+    <Choice label="Khu vực" placeholder="Chọn tỉnh hoặc thành phố" items={academicRegions} value={value.region} choose={chooseRegion} />
+  </View>;
+  const schoolFields = <View style={s.group}>
+    <View style={s.row}>
+      <Ionicons name="business-outline" size={17} color="#1B7F5A" />
+      <Text style={s.cardTitle}>Trường học{selectedRegion ? ' · ' + selectedRegion.name : ''}</Text>
+    </View>
+    {!customSchool && <Choice key={value.region} label="Trường / cơ sở" placeholder="Chọn trường hoặc cơ sở"
+      items={schools.rows} value={value.schoolId} disabled={!schools.rows.length || schools.loading || !!schools.error}
+      choose={chooseSchool} />}
+    {!selectedRegion && <Text style={s.hint}>Chọn tỉnh hoặc thành phố để xem danh sách trường.</Text>}
+    {!customSchool && <CatalogStatus label="danh sách trường" {...schools} />}
+    {!customSchool && selectedRegion && !schools.loading && !schools.error && !schools.rows.length &&
+      <Text style={s.hint}>Danh mục hiện chưa có trường ở {selectedRegion.name}.</Text>}
+    {customSchool && <TextInput accessibilityLabel="Tên trường" placeholder="Nhập tên trường đại học / cao đẳng"
+      maxLength={120} value={value.customSchool || ''} onChangeText={customSchool => change({ ...value, customSchool })} style={s.search} />}
+    {!!selectedRegion && <Pressable accessibilityRole="button" onPress={() => chooseSchool(customSchool ? '' : customSchoolId)}>
+      <Text style={s.link}>{customSchool ? 'Chọn từ danh sách' : '+ Tự nhập tên trường'}</Text>
+    </Pressable>}
+  </View>;
+  const majorFields = <View style={s.group}>
+    <View style={s.row}><Ionicons name="school-outline" size={17} color="#1B7F5A" />
+      <Text style={s.cardTitle}>Ngành học</Text></View>
+    {!canEnterMajor && <Choice key={value.schoolId} label="Ngành học" placeholder="Chọn ngành của trường"
+      items={majors.rows} value={value.majorId} disabled={!majors.rows.length || majors.loading || !!majors.error} choose={chooseMajor} />}
+    {!value.schoolId && <Text style={s.hint}>Chọn trường để xem các ngành đang có trong danh mục.</Text>}
+    <CatalogStatus label="danh sách ngành" {...majors} />
+    {canEnterMajor && <TextInput accessibilityLabel="Tên ngành học" placeholder="Nhập tên ngành học" maxLength={120}
+      value={value.customMajor || ''} onChangeText={customMajor => change({ ...value, customMajor })} style={s.search} />}
+    {!!options.length && <Choice key={value.majorId} label="Chuyên ngành (nếu có)" showLabel
+      placeholder="Chọn chuyên ngành" items={options} value={value.specializationId}
+      clearable choose={specializationId => change({ ...value, specializationId: specializationId || undefined })} />}
+  </View>;
   return <View style={s.fields}>
-    <View style={s.card}>
-      <View style={s.row}><Ionicons name="location-outline" size={17} color="#1B7F5A" />
-        <Text style={s.cardTitle}>Khu vực (Tỉnh/Thành)</Text></View>
-      <Choice label="Khu vực" placeholder="Chọn tỉnh hoặc thành phố" items={academicRegions} value={value.region} choose={chooseRegion} />
-    </View>
-    <View style={s.card}>
-      <View style={s.row}>
-        <Ionicons name="business-outline" size={17} color="#1B7F5A" />
-        <Text style={s.cardTitle}>Trường học{selectedRegion ? ' · ' + selectedRegion.name : ''}</Text>
-      </View>
-      {!customSchool && <Choice key={value.region} label="Trường / cơ sở" placeholder="Chọn trường hoặc cơ sở"
-        items={schools.rows} value={value.schoolId} disabled={!schools.rows.length || schools.loading || !!schools.error}
-        choose={chooseSchool} />}
-      {!selectedRegion && <Text style={s.hint}>Chọn tỉnh hoặc thành phố để xem danh sách trường.</Text>}
-      {!customSchool && <CatalogStatus label="danh sách trường" {...schools} />}
-      {!customSchool && selectedRegion && !schools.loading && !schools.error && !schools.rows.length &&
-        <Text style={s.hint}>Danh mục hiện chưa có trường ở {selectedRegion.name}.</Text>}
-      {customSchool && <TextInput accessibilityLabel="Tên trường" placeholder="Nhập tên trường đại học / cao đẳng"
-        maxLength={120} value={value.customSchool || ''} onChangeText={customSchool => change({ ...value, customSchool })} style={s.search} />}
-      {!!selectedRegion && <Pressable accessibilityRole="button" onPress={() => chooseSchool(customSchool ? '' : customSchoolId)}>
-        <Text style={s.link}>{customSchool ? 'Chọn từ danh sách' : '+ Tự nhập tên trường'}</Text>
-      </Pressable>}
-    </View>
-    <View style={s.card}>
-      <View style={s.row}><Ionicons name="school-outline" size={17} color="#1B7F5A" />
-        <Text style={s.cardTitle}>Ngành học</Text></View>
-      {!canEnterMajor && <Choice key={value.schoolId} label="Ngành học" placeholder="Chọn ngành của trường"
-        items={majors.rows} value={value.majorId} disabled={!majors.rows.length || majors.loading || !!majors.error} choose={chooseMajor} />}
-      {!value.schoolId && <Text style={s.hint}>Chọn trường để xem các ngành đang có trong danh mục.</Text>}
-      <CatalogStatus label="danh sách ngành" {...majors} />
-      {canEnterMajor && <TextInput accessibilityLabel="Tên ngành học" placeholder="Nhập tên ngành học" maxLength={120}
-        value={value.customMajor || ''} onChangeText={customMajor => change({ ...value, customMajor })} style={s.search} />}
-      {!!options.length && <Choice key={value.majorId} label="Chuyên ngành (nếu có)" showLabel
-        placeholder="Chọn chuyên ngành" items={options} value={value.specializationId}
-        clearable choose={specializationId => change({ ...value, specializationId: specializationId || undefined })} />}
-    </View>
+    <View style={s.card}>{identity}{regionFields}</View>
+    <View style={s.card}>{schoolFields}{compact && majorFields}</View>
+    {!compact && <View style={s.card}>{majorFields}</View>}
   </View>;
 }
 
@@ -148,6 +152,7 @@ const s = StyleSheet.create({
   cardTitle: { color: '#10241B', fontSize: 14, fontWeight: '700', flexShrink: 1 },
   link: { color: '#1B7F5A', fontSize: 12, fontWeight: '700', paddingVertical: 4 },
   fields: { gap: 10 },
+  group: { gap: 7 },
   field: { gap: 5 },
   label: { fontSize: 13, fontWeight: '700', color: '#0F3D2E' },
   hint: { fontSize: 12, color: '#526579' },

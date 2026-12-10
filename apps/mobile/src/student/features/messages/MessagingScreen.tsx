@@ -1,22 +1,70 @@
 import { useRef } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../../../packages/contracts';
-import { Avatar, BookCover, Field } from '../../ui';
+import { BookCover, Field } from '../../ui';
 import { styles } from '../../styles';
 import { HandoffProgress } from '../deals/HandoffProgress';
-import { price, type Deal, type Message } from '../../models';
+import { price, type Conversation, type Deal, type Message } from '../../models';
 
-export function InboxScreen({ desktop, contactQuery, setContactQuery, contacts, startChat }: {
+const vietnamDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+const calendarDate = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: 'numeric', month: 'numeric', year: 'numeric' });
+const avatarTints = [
+  { background: '#EDE6FA', ink: '#60467C' },
+  { background: '#F8E0E8', ink: '#884657' },
+  { background: '#E2F1E8', ink: '#14664F' },
+];
+
+function conversationTime(value?: string) {
+  if (!value) return '';
+  const timestamp = new Date(value);
+  if (!Number.isFinite(timestamp.getTime())) return '';
+  const now = Date.now();
+  const minutes = Math.floor(Math.max(0, now - timestamp.getTime()) / 60_000);
+  if (minutes === 0) return 'Vừa xong';
+  if (minutes < 60) return minutes + ' phút trước';
+  if (vietnamDate.format(timestamp) === vietnamDate.format(now)) return Math.floor(minutes / 60) + ' giờ trước';
+  if (vietnamDate.format(timestamp) === vietnamDate.format(now - 86_400_000)) return 'Hôm qua';
+  return calendarDate.format(timestamp);
+}
+
+export function InboxScreen({ desktop, contactQuery, setContactQuery, contacts, startChat, viewerId }: {
   desktop: boolean; contactQuery: string; setContactQuery: (value: string) => void;
-  contacts: PublicUser[]; startChat: (user: PublicUser) => void;
+  contacts: Conversation[]; startChat: (user: PublicUser) => void; viewerId?: string;
 }) {
   return <>
+    <View style={inbox.hero}>
+      <View style={styles.flex}>
+        <Text style={inbox.eyebrow}>Giao dịch</Text>
+        <Text style={inbox.heroTitle}>Hộp thư giao dịch</Text>
+      </View>
+      <View style={inbox.symbol}><Ionicons name="chatbox-ellipses-outline" size={21} color="#D9F1AE" /></View>
+    </View>
     {desktop && <Field label="Tìm cuộc trò chuyện" value={contactQuery} change={setContactQuery} />}
-    <Text style={styles.heading}>Hộp thư giao dịch 1-1</Text>
-    {contacts.length ? contacts.map(user => <Pressable key={user.id} accessibilityRole="button" accessibilityLabel={user.name}
-      style={styles.card} onPress={() => startChat(user)}><Avatar user={user} /><Text style={styles.bold}>{user.name}</Text></Pressable>) :
-      <Text style={styles.small}>Bắt đầu trò chuyện từ trang chi tiết tài liệu.</Text>}
+    <View style={inbox.section}>
+      <Text accessibilityRole="header" style={inbox.sectionTitle}>Cuộc trò chuyện</Text>
+      <Text accessibilityLabel={contacts.length + ' cuộc trò chuyện'} style={inbox.count}>{contacts.length}</Text>
+    </View>
+    <View style={inbox.list}>
+      {contacts.length ? contacts.map(user => {
+        const last = user.lastMessage;
+        const time = conversationTime(last?.createdAt);
+        const tint = avatarTints[(user.id.charCodeAt(user.id.length - 1) || 0) % avatarTints.length];
+        return <Pressable key={user.id} accessibilityRole="button" accessibilityLabel={user.name}
+          style={inbox.card} onPress={() => startChat(user)}>
+          {user.avatar ? <Image source={{ uri: user.avatar }} style={inbox.avatar} /> :
+            <View style={[inbox.avatar, { backgroundColor: tint.background }]}>
+              <Text style={[inbox.initial, { color: tint.ink }]}>{user.name.trim().slice(0, 1).toLocaleUpperCase('vi')}</Text>
+            </View>}
+          <View style={inbox.summary}>
+            <Text numberOfLines={1} style={inbox.name}>{user.name}</Text>
+            {!!last?.text && <Text numberOfLines={1} style={inbox.message}>{last.from === viewerId ? 'Bạn: ' : ''}{last.text}</Text>}
+            {!!time && <Text style={inbox.time}>{time}</Text>}
+          </View>
+          <Ionicons name="chevron-forward" size={16} color="#105E48" />
+        </Pressable>;
+      }) : <Text style={styles.small}>{contactQuery.trim() ? 'Không tìm thấy cuộc trò chuyện.' : 'Bắt đầu trò chuyện từ trang chi tiết tài liệu.'}</Text>}
+    </View>
   </>;
 }
 
@@ -95,6 +143,26 @@ export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBoo
     </View>
   </KeyboardAvoidingView>;
 }
+
+const inbox = StyleSheet.create({
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 15, borderRadius: 18, backgroundColor: '#123C32' },
+  eyebrow: { color: '#D6EEAB', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
+  heroTitle: { marginTop: 3, color: '#fff', fontSize: 20, fontWeight: '800' },
+  symbol: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#2A574B', alignItems: 'center', justifyContent: 'center' },
+  section: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sectionTitle: { fontSize: 15, color: '#132B24', fontWeight: '800' },
+  count: { borderRadius: 13, minWidth: 24, paddingHorizontal: 5, paddingVertical: 3, textAlign: 'center',
+    color: '#105E48', backgroundColor: '#E2F1E8', fontSize: 11, fontWeight: '800' },
+  list: { gap: 8 },
+  card: { minHeight: 65, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 11, paddingVertical: 9,
+    borderWidth: 1, borderColor: '#DCE9E2', borderRadius: 15, backgroundColor: '#fff' },
+  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontSize: 17, fontWeight: '800' },
+  summary: { flex: 1, minWidth: 0, gap: 2 },
+  name: { color: '#132B24', fontSize: 14, fontWeight: '800' },
+  message: { color: '#36584C', fontSize: 13 },
+  time: { color: '#526F64', fontSize: 11 },
+});
 
 const chat = StyleSheet.create({
   frame: { flex: 1, minHeight: 0, width: '100%', maxWidth: 690, alignSelf: 'center', backgroundColor: '#F4F8F5' },

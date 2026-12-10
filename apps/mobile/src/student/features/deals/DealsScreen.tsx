@@ -3,7 +3,6 @@ import { Ionicons } from '@expo/vector-icons';
 import type { PublicUser } from '../../../../../../packages/contracts';
 import { BookCover, Field } from '../../ui';
 import { styles } from '../../styles';
-import { WebButton } from '../../Workspace';
 import { DocumentAction, DocumentActions } from '../documents/DocumentScreen';
 import { money, status, type Deal } from '../../models';
 
@@ -11,26 +10,49 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
   dealFilter: string; setDealFilter: (value: string) => void; visibleDeals: Deal[]; onSelectDeal: (id: string) => void;
 }) {
   return <>
-    <View style={styles.wrap}>
+    <View style={s.historyFilters}>
       {[
         { key: '', label: 'Tất cả' }, { key: 'requested', label: 'Chờ xác nhận' }, { key: 'scheduled', label: 'Đã hẹn' },
         { key: 'completed', label: 'Hoàn tất' }, { key: 'cancelled', label: 'Đã hủy' },
-      ].map(item => <WebButton key={item.key} title={item.label} primary={item.key === dealFilter} onPress={() => setDealFilter(item.key)} />)}
+      ].map(item => {
+        const selected = item.key === dealFilter;
+        return <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected }} aria-pressed={selected}
+          onPress={() => setDealFilter(item.key)} style={[s.historyFilter, selected && s.historyFilterActive]}>
+          <Text style={[s.historyFilterLabel, selected && s.historyFilterLabelActive]}>{item.label}</Text>
+        </Pressable>;
+      })}
     </View>
-    {visibleDeals.length ? visibleDeals.map(deal => <Pressable accessibilityRole="button" accessibilityLabel={deal.document?.title || 'Tài liệu'}
-      key={deal._id} style={s.historyCard} onPress={() => onSelectDeal(deal._id)}>
-      <DealBook deal={deal} compact />
-      <View style={styles.flex}>
-        <Text style={styles.bold}>{deal.document?.title || 'Tài liệu'}</Text>
-        <Text style={s.statusText}>{status[deal.status]}</Text>
-        <Text style={styles.small}>{[deal.counterparty?.name, deal.type === 'points' ? deal.price + ' EduPoints' :
-          deal.type === 'sale' ? money(deal.price) : undefined].filter(Boolean).join(' · ')}</Text>
-        {!!deal.time && <Text style={styles.small}>{deal.time}</Text>}
-        {!!deal.location && <Text style={styles.small}>{deal.pickupKind === 'locker' ? 'Smart Locker · ' : ''}{deal.location}</Text>}
-      </View>
-      <Ionicons name="chevron-forward" size={17} color="#1B7F5A" />
-    </Pressable>) : <Text style={styles.small}>Chưa có giao dịch.</Text>}
+    <View style={s.historyList}>
+      {visibleDeals.length ? visibleDeals.map(deal => {
+        const tone = deal.status === 'completed' ? { icon: 'checkmark' as const, color: '#14664F', surface: '#E1F2E9' } :
+          deal.status === 'cancelled' ? { icon: 'close' as const, color: '#8D3E32', surface: '#F9EBE8' } :
+            { icon: 'time-outline' as const, color: '#75490E', surface: '#FBEDD4' };
+        const cost = deal.type === 'points' ? deal.price + ' EduPoints' : deal.type === 'sale' ? money(deal.price) : undefined;
+        return <Pressable accessibilityRole="button" accessibilityLabel={deal.document?.title || 'Tài liệu'}
+          key={deal._id} style={s.historyCard} onPress={() => onSelectDeal(deal._id)}>
+          <DealBook deal={deal} compact />
+          <View style={s.historyCopy}>
+            <Text numberOfLines={2} style={styles.bold}>{deal.document?.title || 'Tài liệu'}</Text>
+            <View style={[s.historyBadge, { backgroundColor: tone.surface }]}>
+              <Ionicons name={tone.icon} color={tone.color} size={12} />
+              <Text style={[s.historyStatus, { color: tone.color }]}>{status[deal.status] || deal.status}</Text>
+            </View>
+            <Text numberOfLines={1} style={s.historyCounterparty}>{[deal.counterparty?.name, cost].filter(Boolean).join(' · ')}</Text>
+            {!!deal.time && <HistoryFact icon="time-outline" text={deal.time} />}
+            {!!deal.location && <HistoryFact icon="location-outline" text={(deal.pickupKind === 'locker' ? 'Smart Locker · ' : '') + deal.location} />}
+          </View>
+          <Ionicons name="chevron-forward" size={16} color="#105E48" />
+        </Pressable>;
+      }) : <Text style={styles.small}>{dealFilter ? 'Chưa có giao dịch ở trạng thái này.' : 'Chưa có giao dịch.'}</Text>}
+    </View>
   </>;
+}
+
+function HistoryFact({ icon, text }: { icon: 'time-outline' | 'location-outline'; text: string }) {
+  return <View style={s.historyFact}>
+    <Ionicons name={icon} size={13} color="#526F64" />
+    <Text numberOfLines={1} style={s.historyDetail}>{text}</Text>
+  </View>;
 }
 
 export function DealSummary({ deal, review = false, onProfile }: {
@@ -182,7 +204,19 @@ const s = StyleSheet.create({
     color: '#7A480B', backgroundColor: '#FEF2D5', fontSize: 11, fontWeight: '800' },
   badgeDone: { color: '#146B4B', backgroundColor: '#E4F4EB' },
   badgeMuted: { color: '#526B5F', backgroundColor: '#EDF3EF' },
-  statusText: { color: '#1B7F5A', fontSize: 12, fontWeight: '700', marginVertical: 2 },
+  historyFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  historyFilter: { minHeight: 33, paddingHorizontal: 8, paddingVertical: 5, justifyContent: 'center', borderRadius: 9,
+    backgroundColor: '#fff', borderWidth: 1, borderColor: '#D9E7DF' },
+  historyFilterActive: { backgroundColor: '#105E48', borderColor: '#105E48' },
+  historyFilterLabel: { color: '#36584C', fontSize: 11, fontWeight: '800' },
+  historyFilterLabelActive: { color: '#fff' },
+  historyList: { gap: 9 },
+  historyCopy: { flex: 1, minWidth: 0, gap: 4 },
+  historyBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2 },
+  historyStatus: { flexShrink: 1, fontSize: 11, lineHeight: 15, fontWeight: '800' },
+  historyCounterparty: { color: '#18352B', fontSize: 12, fontWeight: '700' },
+  historyFact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  historyDetail: { flex: 1, color: '#526F64', fontSize: 11 },
   payment: { color: '#35594A', fontSize: 12, lineHeight: 17, fontWeight: '600' },
   facts: { borderTopWidth: 1, borderColor: '#EDF4F0', paddingTop: 9, gap: 9 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 8 },

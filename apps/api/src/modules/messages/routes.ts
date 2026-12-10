@@ -12,9 +12,23 @@ const router = Router();
 
 router.get('/chat', async (req, res) => {
   const user = await auth(req);
-  const messages = await models.messages.find({ $or: [{ from: user.id }, { to: user.id }] }).sort({ createdAt: -1 }).limit(200);
-  const ids = [...new Set(messages.map(m => m.from === user.id ? m.to : m.from))];
-  res.json((await models.users.find({ _id: { $in: ids } })).map(publicUser));
+  const messages = await models.messages.aggregate<{
+    _id: string; lastMessage: { text: string; from: string; createdAt?: Date };
+  }>([
+    { $match: { $or: [{ from: user.id }, { to: user.id }] } },
+    { $sort: { createdAt: -1, _id: -1 } },
+    { $group: { _id: { $cond: [{ $eq: ['$from', user.id] }, '$to', '$from'] },
+      latest: { $first: { id: '$_id', text: { $substrCP: [{ $ifNull: ['$text', ''] }, 0, 180] }, from: '$from', createdAt: '$createdAt' } } } },
+    { $sort: { 'latest.createdAt': -1, 'latest.id': -1 } },
+    { $limit: 200 },
+    { $project: { lastMessage: { text: '$latest.text', from: '$latest.from', createdAt: '$latest.createdAt' } } },
+  ]);
+  const people = await models.users.find({ _id: { $in: messages.map(message => message._id) } });
+  const byId = new Map(people.map(person => [person.id, publicUser(person)]));
+  res.json(messages.flatMap(({ _id, lastMessage }) => {
+    const person = byId.get(_id);
+    return person ? [{ ...person, lastMessage }] : [];
+  }));
 });
 router.get('/chat/:id', async (req, res) => {
   const user = await auth(req);

@@ -6,6 +6,7 @@ export type User = SessionUser;
 export type ModerationNotice = { id: string; title: string; action: string; note?: string; createdAt: string };
 export type AiTurn = { question: string; answer: string; mode?: 'ai' | 'catalog'; sources: { id: string; title: string }[] };
 export type Deal = { _id: string; doc: string; buyer: string; seller: string; type: string; price: number; time: string; location: string; pickupKind?: string; pickupDemo?: boolean; status: string; confirmations: string[]; qrRequired?: boolean; qrVerifiedAt?: string; reviewed?: boolean; counterparty?: PublicUser; document?: { title: string; cover?: string } };
+export type Conversation = PublicUser & { lastMessage?: Pick<Message, 'text' | 'from' | 'createdAt'> };
 export type Message = { _id: string; from: string; text: string; doc?: string; createdAt?: string };
 export type Point = { _id: string; amount: number; reason: string };
 export type Page = 'welcome' | 'login' | 'register' | 'home' | 'detail' | 'publish' | 'preview' | 'posted' | 'account' | 'saved' | 'mine' | 'wallet' | 'deals' | 'appointment' | 'inbox' | 'chat' | 'profile' | 'assistant' | 'report' | 'edit' | 'education' | 'review' | 'region' | 'notifications' | 'dealProgress' | 'handoff' | 'pdfOpened' | 'reportSent' | 'printing' | 'printCatalog' | 'community';
