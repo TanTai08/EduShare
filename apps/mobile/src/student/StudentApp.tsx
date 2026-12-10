@@ -27,6 +27,7 @@ import { validatePublish } from './features/publish/validation';
 import { readPickedPdf } from './features/publish/readPdf';
 import { usePublishDraft } from './features/publish/usePublishDraft';
 import { ChatScreen, InboxScreen } from './features/messages/MessagingScreen';
+import type { ChatDraftAttachment } from './features/messages/chatAttachments';
 import { StudyAssistant } from './features/assistant/StudyAssistant';
 import { StudentLibrary } from './features/catalog/LibraryHome';
 import { Workspace,palette,type Destination } from './Workspace';
@@ -88,6 +89,7 @@ export default function EduShare() {
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [peer, setPeer] = useState<PublicUser>(sample[0].owner);
   const [contacts, setContacts] = useState<Conversation[]>([]);
+  const [chatAttachment, setChatAttachment] = useState<ChatDraftAttachment>();
   const [messages, setMessages] = useState<Message[]>([]);
   const [chatDocument, setChatDocument] = useState<Listing | null>(null);
   const [profilePerson, setProfilePerson] = useState<PublicUser>();
@@ -158,7 +160,7 @@ export default function EduShare() {
     previousToken.current = token;
     if (!previous || token) return;
     setTurns([]); setQuestion(''); setDeals([]); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
-    setMessage(''); setChatDocument(null); setProfilePerson(undefined); setPoints({ balance: 0, entries: [] }); publishDraft.reset(); setPublishChecked(false); setEditing('');
+    setMessage(''); setChatAttachment(undefined); setChatDocument(null); setProfilePerson(undefined); setPoints({ balance: 0, entries: [] }); publishDraft.reset(); setPublishChecked(false); setEditing('');
     setProfileName(''); setAvatar(''); setEducation(emptyEducation); setEvidence(''); setReason(''); setRating(0); setPlace(''); setPickup(''); setAppointment(null);
     activeChat.current = ''; libraryDirty.current = false; setLibrary(emptyLibrary); setLibraryFilter(''); setLibraryQuery(''); setModerationNotices([]);
     afterLogin.current = 'home'; history.current = []; go(desktop ? 'home' : 'welcome');
@@ -254,18 +256,21 @@ export default function EduShare() {
   }
   async function sendMessage() {
     const draft = message.trim();
-    if (!draft) return;
+    if (!draft && !chatAttachment) return;
     const recipient = peer.id;
-    const sent = await api<Message>('/chat/' + recipient, 'POST', { text: draft, doc: chatDocument?.id });
+    const upload = chatAttachment && { kind: chatAttachment.kind, name: chatAttachment.name, base64: chatAttachment.base64 };
+    const sent = await api<Message>('/chat/' + recipient, 'POST', { text: draft, doc: chatListing?.id, attachment: upload });
     if (currentToken.current !== token) return;
     setContacts(rows => {
       const existing = rows.find(row => row.id === recipient);
       if (sent.createdAt && existing?.lastMessage?.createdAt && existing.lastMessage.createdAt > sent.createdAt) return rows;
-      return [{ ...peer, lastMessage: { text: sent.text.slice(0, 180), from: sent.from, createdAt: sent.createdAt } },
+      const summary = sent.text || (sent.attachment?.kind === 'image' ? 'Ảnh đính kèm' : 'Tệp: ' + (sent.attachment?.name || ''));
+      return [{ ...peer, lastMessage: { text: summary.slice(0, 180), from: sent.from, createdAt: sent.createdAt } },
         ...rows.filter(row => row.id !== recipient)];
     });
     if (activeChat.current !== recipient) return;
     setMessage(current => current.trim() === draft ? '' : current);
+    setChatAttachment(current => current === chatAttachment ? undefined : current);
     setMessages(rows => rows.some(row => row._id === sent._id) ? rows : [...rows, sent]);
   }
   useRealtime(token, event => {
@@ -356,7 +361,7 @@ export default function EduShare() {
   function startChat(user: PublicUser, listing: Listing | null = null) {
     if (user.id.startsWith('sample')) { setNotice('Hãy chọn tài liệu đã lưu trên máy chủ để nhắn tin.'); return; }
     if (page === 'chat' && peer.id === user.id) return;
-    activeChat.current = user.id; setPeer(user); setChatDocument(listing); setMessages([]); setMessage(''); secured('chat');
+    activeChat.current = user.id; setPeer(user); setChatDocument(listing); setMessages([]); setMessage(''); setChatAttachment(undefined); secured('chat');
   }
   useEffect(() => {
     if (!token || page !== 'chat') return;
@@ -492,19 +497,21 @@ export default function EduShare() {
   const visibleContacts = desktop ? contacts.filter(user => searchable(user.name).includes(searchable(contactQuery.trim()))) : contacts;
   const relatedDeal = page === 'chat' ? deals.find(deal =>
     deal.counterparty?.id === peer.id && (!chatDocument || deal.doc === chatDocument.id) &&
-      ['requested', 'scheduled', 'waiting', 'completed'].includes(deal.status)) : undefined;
+      ['requested', 'scheduled', 'waiting'].includes(deal.status)) : undefined;
+  const chatListing = chatDocument && !withAvailability(chatDocument).fulfilled ? chatDocument : null;
   const viewerRegion = me?.region || region;
   const detailDocument = withAvailability(doc);
   const outsideRegion = !!doc.owner?.region && doc.owner.region !== viewerRegion;
   const digital = doc.type === 'digital';
-  const bookable = chatDocument && chatDocument.owner?.id === peer.id && (chatDocument.type === 'sale' || chatDocument.type === 'points') &&
-    chatDocument.status === 'approved' && !withAvailability(chatDocument).fulfilled && chatDocument.owner.region === viewerRegion;
+  const bookable = chatListing && chatListing.owner?.id === peer.id && (chatListing.type === 'sale' || chatListing.type === 'points') &&
+    chatListing.status === 'approved' && chatListing.owner.region === viewerRegion;
 
   const content = (
-    page === 'chat' ? <ChatScreen key={peer.id} peer={peer} listing={chatDocument} onOpen={showListing} deal={relatedDeal}
-      onDeal={openDeal} canBook={!!bookable} onBook={() => { if (chatDocument) bookListing(chatDocument); }}
+    page === 'chat' ? <ChatScreen key={peer.id} peer={peer} listing={chatListing} onOpen={showListing} deal={relatedDeal}
+      onDeal={openDeal} canBook={!!bookable} onBook={() => { if (chatListing) bookListing(chatListing); }}
       onBack={goBack} onProfile={() => showPeer(peer)} messages={messages} viewerId={me?.id}
-      message={message} setMessage={setMessage} busy={busy} notice={notice} onSend={() => void run(sendMessage)} /> :
+      message={message} setMessage={setMessage} attachment={chatAttachment} setAttachment={setChatAttachment} token={token}
+      busy={busy} notice={notice} onSend={() => void run(sendMessage)} /> :
     <>
     {page === 'detail' && <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={saveListing} busy={busy} />}
     {compactHeading && <View style={[styles.siteFooterInner, styles.siteHeading]}>

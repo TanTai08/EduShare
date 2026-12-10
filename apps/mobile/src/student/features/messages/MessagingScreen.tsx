@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../../../packages/contracts';
@@ -6,6 +6,9 @@ import { BookCover, Field } from '../../ui';
 import { styles } from '../../styles';
 import { HandoffProgress } from '../deals/HandoffProgress';
 import { price, type Conversation, type Deal, type Message } from '../../models';
+import {
+  chatAttachmentUrl, fetchChatAttachment, openChatAttachment, pickChatAttachment, type ChatDraftAttachment, type ChatPicker,
+} from './chatAttachments';
 
 const vietnamDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 const calendarDate = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: 'numeric', month: 'numeric', year: 'numeric' });
@@ -69,13 +72,47 @@ export function InboxScreen({ desktop, contactQuery, setContactQuery, contacts, 
 }
 
 export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBook, onBack, onProfile, messages, viewerId,
-  message, setMessage, busy, notice, onSend }: {
+  message, setMessage, attachment, setAttachment, token, busy, notice, onSend }: {
   peer: PublicUser; listing: Listing | null; onOpen: (doc: Listing) => void; deal?: Deal; onDeal: (id: string) => void;
   canBook: boolean; onBook: () => void; onBack: () => void; onProfile: () => void;
-  messages: Message[]; viewerId?: string; message: string; setMessage: (value: string) => void; busy: boolean; notice: string; onSend: () => void;
+  messages: Message[]; viewerId?: string; message: string; setMessage: (value: string) => void;
+  attachment?: ChatDraftAttachment; setAttachment: (value: ChatDraftAttachment | undefined) => void; token: string;
+  busy: boolean; notice: string; onSend: () => void;
 }) {
   const scroll = useRef<ScrollViewInstance>(null);
   const nearBottom = useRef(true);
+  const [focused, setFocused] = useState(false);
+  const [attachmentError, setAttachmentError] = useState('');
+  const [picking, setPicking] = useState(false);
+  const mounted = useRef(false);
+  const pickingRef = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const canSend = !!(message.trim() || attachment) && !busy && !picking;
+  const pickers: { kind: ChatPicker; name: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
+    { kind: 'camera', name: 'Chụp ảnh', icon: 'camera-outline' },
+    { kind: 'image', name: 'Gửi ảnh', icon: 'image-outline' },
+    { kind: 'file', name: 'Gửi tệp', icon: 'attach-outline' },
+  ];
+
+  async function chooseAttachment(picker: ChatPicker) {
+    if (pickingRef.current || busy) return;
+    pickingRef.current = true;
+    setPicking(true);
+    setAttachmentError('');
+    try {
+      const selected = await pickChatAttachment(picker);
+      if (selected && mounted.current) setAttachment(selected);
+    } catch (error) {
+      if (mounted.current) setAttachmentError(error instanceof Error ? error.message : 'Không đọc được tệp đính kèm.');
+    } finally {
+      pickingRef.current = false;
+      if (mounted.current) setPicking(false);
+    }
+  }
+
   const lastMessage = messages.at(-1);
   const quick = listing?.type === 'digital' ? ['Bạn có thể chia sẻ thêm về tài liệu này không?'] :
     ['Sách còn không bạn?', 'Tình trạng sách thế nào?', 'Có thể hẹn ở thư viện không?'];
@@ -119,29 +156,85 @@ export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBoo
       {messages.map(item => {
         const mine = item.from === viewerId;
         return <View key={item._id} style={[chat.message, mine && chat.myMessage]}>
-          <Text style={[chat.bubble, mine && chat.myBubble]}>{item.text}</Text>
+          {!!item.attachment && <ChatMessageAttachment item={item} token={token}
+            onError={error => { if (mounted.current) setAttachmentError(error); }} />}
+          {!!item.text && <Text style={[chat.bubble, mine && chat.myBubble]}>{item.text}</Text>}
           {!!item.createdAt && <Text style={chat.time}>{new Date(item.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</Text>}
         </View>;
       })}
       {!messages.length && <Text style={chat.empty}>Bắt đầu cuộc trò chuyện với {peer.name}.</Text>}
     </ScrollView>
     <View style={chat.composer}>
-      {!!notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
+      {!!(notice || attachmentError) && <Text accessibilityRole="alert" style={styles.notice}>{notice || attachmentError}</Text>}
+      {!!attachment && <View style={chat.draft}>
+        {attachment.previewUri ? <Image source={{ uri: attachment.previewUri }} style={chat.draftImage} /> :
+          <Ionicons name="document-attach-outline" size={22} color="#105E48" />}
+        <Text numberOfLines={1} style={[styles.bold, styles.flex]}>{attachment.name}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Bỏ tệp đính kèm" disabled={busy || picking}
+          style={chat.tool} onPress={() => setAttachment(undefined)}><Ionicons name="close" color="#105E48" size={18} /></Pressable>
+      </View>}
       {!!listing && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         contentContainerStyle={chat.quick}>
         {quick.map(item => <Pressable key={item} accessibilityRole="button" disabled={busy} style={chat.quickChip}
           onPress={() => setMessage(item)}><Text style={chat.quickLabel}>{item}</Text></Pressable>)}
       </ScrollView>}
-      <View style={chat.pinnedRow}>
+      <View style={chat.composeRow}>
+        {!focused && pickers.map(picker => <Pressable key={picker.kind} accessibilityRole="button" accessibilityLabel={picker.name}
+          disabled={busy || picking} style={[chat.tool, (busy || picking) && chat.disabled]} onPress={() => void chooseAttachment(picker.kind)}>
+          <Ionicons name={picker.icon} size={19} color="#105E48" />
+        </Pressable>)}
         <TextInput accessibilityLabel="Nhập tin nhắn" placeholder="Nhắn riêng…" placeholderTextColor="#677D73"
-          style={chat.input} value={message} onChangeText={setMessage} multiline maxLength={2000} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Gửi tin nhắn" disabled={busy || !message.trim()}
-          style={[chat.send, (busy || !message.trim()) && chat.disabled]} onPress={onSend}>
+          style={chat.input} value={message} onChangeText={setMessage} multiline maxLength={2000}
+          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Gửi tin nhắn" disabled={!canSend}
+          style={[chat.send, !canSend && chat.disabled]} onPress={() => { setAttachmentError(''); onSend(); }}>
           <Ionicons name="send-outline" size={19} color="#fff" />
         </Pressable>
       </View>
     </View>
   </KeyboardAvoidingView>;
+}
+
+function ChatMessageAttachment({ item, token, onError }: { item: Message; token: string; onError: (error: string) => void }) {
+  const [preview, setPreview] = useState<string>();
+  const [opening, setOpening] = useState(false);
+  const attachment = item.attachment!;
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || attachment.kind !== 'image' || !token) return;
+    let url: string | undefined;
+    const controller = new AbortController();
+    void fetchChatAttachment(item._id, token, controller.signal).then(blob => {
+      if (controller.signal.aborted) return;
+      url = URL.createObjectURL(blob);
+      setPreview(url);
+    }).catch(() => {});
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [item._id, attachment.kind, token]);
+
+  const source = Platform.OS === 'web' ? (preview ? { uri: preview } : undefined) :
+    { uri: chatAttachmentUrl(item._id), headers: { Authorization: 'Bearer ' + token }, cache: 'reload' as const };
+  const image = attachment.kind === 'image';
+
+  return <Pressable accessibilityRole="button" accessibilityLabel={'Mở ' + attachment.name} disabled={opening}
+    style={[chat.messageFile, image && source && chat.messageImageCard]} onPress={() => void (async () => {
+      setOpening(true);
+      try { await openChatAttachment(item._id, attachment, token); }
+      catch (error) { onError(error instanceof Error ? error.message : 'Không mở được tệp đính kèm.'); }
+      finally { setOpening(false); }
+    })()}>
+    {image && source ? <Image source={source} resizeMode="cover" style={chat.messageImage} /> : <>
+      <Ionicons name={image ? 'image-outline' : 'document-attach-outline'} size={23} color="#105E48" />
+      <View style={chat.fileCopy}>
+        <Text numberOfLines={2} style={styles.bold}>{attachment.name}</Text>
+        <Text style={styles.small}>{opening ? 'Đang mở…' : Math.max(1, Math.round(attachment.size / 1000)) + ' KB'}</Text>
+      </View>
+      <Ionicons name="download-outline" size={16} color="#105E48" />
+    </>}
+  </Pressable>;
 }
 
 const inbox = StyleSheet.create({
@@ -191,6 +284,17 @@ const chat = StyleSheet.create({
   quickLabel: { fontSize: 11, color: '#0F3D2E', fontWeight: '600' },
   input: { flex: 1, minWidth: 0, minHeight: 42, maxHeight: 100, paddingHorizontal: 13, paddingVertical: 9,
     backgroundColor: '#F4F8F5', borderWidth: 1, borderColor: '#DAE9E1', borderRadius: 22, color: '#10241B', fontSize: 14 },
+  composeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 5 },
+  tool: { width: 33, height: 36, borderRadius: 10, marginBottom: 3, backgroundColor: '#DAEFE5',
+    justifyContent: 'center', alignItems: 'center' },
+  draft: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingHorizontal: 9,
+    borderRadius: 12, backgroundColor: '#EAF5EF' },
+  draftImage: { width: 36, height: 36, borderRadius: 7 },
+  messageFile: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 9, maxWidth: '100%',
+    minWidth: 144, borderRadius: 12, borderWidth: 1, borderColor: '#DAE9E1', backgroundColor: '#EAF5EF' },
+  messageImageCard: { padding: 0, overflow: 'hidden' },
+  messageImage: { width: 200, maxWidth: '100%', height: 145 },
+  fileCopy: { flexShrink: 1, minWidth: 0, gap: 3 },
   send: { width: 42, height: 42, borderRadius: 22, backgroundColor: '#1B7F5A', alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.5 },
 });
