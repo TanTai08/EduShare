@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import mongoose from 'mongoose';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { z } from 'zod';
+import { listingCategories } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
 import { requireAdmin } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
@@ -9,7 +10,7 @@ import { objectId, schoolId } from '../../validation.js';
 import { findSchool } from '../academic/catalog.js';
 import { hashToken } from '../auth/session.js';
 import { credentials } from '../auth/validation.js';
-import { serializeDoc } from '../documents/service.js';
+import { listingCategoryExpression, serializeDoc } from '../documents/service.js';
 import { pdfBytes } from '../media/storage.js';
 import { disconnectRealtime } from '../realtime/socket.js';
 import { prepareStudy } from '../study/content.js';
@@ -100,7 +101,10 @@ export function createAdminRouter() {
     const query = z.object({ ...paging, status: z.enum(postStates).optional(), category: z.string().max(70).optional(),
       type: z.enum(['digital', 'sale', 'points']).optional() }).parse(req.query);
     const { status, category, type, q, order, limit } = query;
-    const filter: mongoose.FilterQuery<Doc> = { ...(status && { status }), ...(category && { category }), ...(type && { type }) };
+    const filter: mongoose.FilterQuery<Doc> = { ...(status && { status }), ...(type && { type }) };
+    if (category && listingCategories.some(label => label === category)) {
+      filter.$expr = { $eq: [listingCategoryExpression, category] };
+    } else if (category) filter.category = category;
     if (q) {
       const regex = matchText(q);
       const owners = await models.users.find({ name: regex }).distinct('_id');
@@ -271,16 +275,15 @@ export function createAdminRouter() {
   router.get('/admin/overview', async (req, res) => {
     await requireAdmin(req);
     const { from: today } = dateRange(1, new Date());
-    const [users, restricted, locked, approved, pending, pendingToday, revision, reports, reviewing, high, categories] = await Promise.all([
+    const [users, restricted, locked, approved, pending, pendingToday, revision, reports, reviewing, high] = await Promise.all([
       models.users.countDocuments(), models.users.countDocuments({ status: 'restricted' }), models.users.countDocuments({ status: 'locked' }),
       models.docs.countDocuments({ status: 'approved' }), models.docs.countDocuments({ status: 'pending' }),
       models.docs.countDocuments({ status: 'pending', $or: [{ submittedAt: { $gte: today } }, { submittedAt: null, createdAt: { $gte: today } }] }),
       models.docs.countDocuments({ status: 'revision' }), models.reports.countDocuments({ status: 'pending' }),
       models.reports.countDocuments({ status: 'reviewing' }),
       models.reports.countDocuments({ status: { $in: ['pending', 'reviewing'] }, reason: highPriority }),
-      models.docs.distinct('category'),
     ]);
-    res.json({ users, active: users - restricted - locked, restricted, locked, approved, pending, pendingToday, revision, reports, reviewing, high, categories: categories.filter(Boolean).sort() });
+    res.json({ users, active: users - restricted - locked, restricted, locked, approved, pending, pendingToday, revision, reports, reviewing, high, categories: listingCategories });
   });
 
   router.get('/admin/stats', async (req, res) => {
@@ -296,8 +299,9 @@ export function createAdminRouter() {
       models.docs.aggregate<Counts>([{ $match: { approvedAt: range } }, { $group: { _id: perDay('approvedAt'), count: { $sum: 1 } } }]),
       models.opens.aggregate<Counts>([{ $match: { createdAt: range } }, { $group: { _id: perDay('createdAt'), count: { $sum: 1 } } }]),
       models.reports.aggregate<Counts>([{ $match: { resolvedAt: range } }, { $group: { _id: perDay('resolvedAt'), count: { $sum: 1 } } }]),
-      models.docs.aggregate<Counts>([{ $match: { approvedAt: { $gte: from, $lt: to }, category: { $type: 'string' } } },
-        { $group: { _id: '$category', count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }]),
+      models.docs.aggregate<Counts>([{ $match: { approvedAt: { $gte: from, $lt: to }, type: { $in: ['digital', 'sale', 'points'] } } },
+        { $group: { _id: listingCategoryExpression, count: { $sum: 1 } } },
+        { $sort: { count: -1, _id: 1 } }]),
       models.users.aggregate<{ _id: string; members: number; posts: number }>([
         { $project: { schoolId: 1, createdAt: 1, userId: { $toString: '$_id' } } },
         { $lookup: { from: models.docs.collection.name, localField: 'userId', foreignField: 'owner', pipeline: [

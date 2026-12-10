@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  isListingPdfUrl, listingPriceErrors, listingPriceLimits, listingTextError, type ListingTextField,
+  isListingPdfUrl, listingCategory, listingPriceErrors, listingPriceLimits, listingTextError, type ListingTextField,
 } from '../../../../../packages/contracts/index.js';
 import { image, text } from '../../validation.js';
 
@@ -14,7 +14,7 @@ function requiredText(key: ListingTextField) {
 const url = z.string().trim().refine(isListingPdfUrl, 'Vui lòng nhập liên kết PDF bắt đầu bằng HTTPS hợp lệ.');
 export const listing = z.object({
   title: requiredText('title'), subject: requiredText('subject'),
-  category: requiredText('category'), description: requiredText('description'),
+  category: z.string().max(70).optional(), description: requiredText('description'),
   type: z.enum(['digital', 'sale', 'points']),
   price: z.number({ invalid_type_error: 'Giá bán hoặc số điểm phải là số.' }).default(0),
   cover: image.optional(), condition: text(180).optional(), fileUrl: url.optional(),
@@ -30,4 +30,4 @@ export const listing = z.object({
     ctx.addIssue({ code: 'custom', path: ['price'], message: listingPriceErrors[type] });
   }
   if (fileUrl || pdf) ctx.addIssue({ code: 'custom', path: ['fileUrl'], message: 'Tệp PDF chỉ dùng cho tài liệu tải miễn phí.' });
-});
+}).transform(doc => ({ ...doc, category: listingCategory(doc.type, doc.category) }));

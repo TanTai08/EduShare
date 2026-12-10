@@ -1,9 +1,22 @@
 import type { InferSchemaType, Types } from 'mongoose';
+import { bookCategoryAliases, bookListingCategory, listingCategory, pdfListingCategory, photoListingCategory } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
 import { publicUser } from '../users/profile.js';
 
 type Document = InstanceType<typeof models.docs>;
 type StoredDocument = InferSchemaType<typeof models.docs.schema> & { _id: Types.ObjectId };
+
+const storedCategory = { $trim: { input: { $convert: { input: '$category', to: 'string', onError: '', onNull: '' } } } };
+export const listingCategoryExpression = {
+  $switch: {
+    branches: [
+      { case: { $eq: ['$type', 'digital'] }, then: pdfListingCategory },
+      { case: { $regexMatch: { input: storedCategory, regex: '^(?:' + bookCategoryAliases.join('|') + ')$', options: 'i' } },
+        then: bookListingCategory },
+    ],
+    default: photoListingCategory,
+  },
+};
 
 export async function findAvailableDocuments(match: Record<string, unknown>, limit: number, fields?: Record<string, 1>) {
   return models.docs.aggregate<StoredDocument>([
@@ -27,7 +40,9 @@ export async function findAvailableDocuments(match: Record<string, unknown>, lim
 async function serialize(item: Document, fulfilled?: boolean) {
   const user = await models.users.findById(item.owner);
   const { pdf: _pdf, storedPdfUrl: _storedPdfUrl, pdfThumbnail: _pdfThumbnail, ...data } = item.toObject();
-  return { ...data, studyAvailable: item.type === 'digital' && !!item.fileName && !item.fileUrl, id: item.id, owner: user ? publicUser(user) : null, fulfilled };
+  const type = item.type;
+  const category = type === 'digital' || type === 'sale' || type === 'points' ? listingCategory(type, data.category) : data.category;
+  return { ...data, category, studyAvailable: type === 'digital' && !!item.fileName && !item.fileUrl, id: item.id, owner: user ? publicUser(user) : null, fulfilled };
 }
 
 export function serializeDoc(item: Document) {

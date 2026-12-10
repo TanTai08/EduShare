@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { pdfListingCategory } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
 import { HttpError } from '../../middlewares/errors.js';
 import { auth } from '../../middlewares/auth.js';
@@ -18,7 +19,8 @@ const filler = new Set(['tim', 'cho', 'minh', 'toi', 'muon', 'can', 'co', 'khong
 router.post('/ai/cover', async (req, res) => {
   const user = await auth(req);
   const { cover, type } = z.object({ cover: image, type: z.enum(['digital', 'sale', 'points']).default('sale') }).parse(req.body);
-  const result = await scanCover(cover, type);
+  const scanned = await scanCover(cover);
+  const result = type === 'digital' ? { ...scanned, category: pdfListingCategory } : scanned;
   const region = userRegion(user);
   const title = normalize(result.title);
   if (type !== 'sale' || !title || !region) { res.json(result); return; }

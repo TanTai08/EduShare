@@ -42,16 +42,27 @@ export type Listing = {
 export const listingLabels: Record<ListingType, string> = {
   digital: 'Tải miễn phí', sale: 'Bán bản in', points: 'Nhận bằng điểm',
 };
+export const pdfListingCategory = 'File PDF';
+export const bookListingCategory = 'Sách & giáo trình';
+export const photoListingCategory = 'Tài liệu photo';
+export const bookCategoryAliases = [bookListingCategory, 'Giáo trình', 'Sách giáo trình', 'Sách'];
+export const printedListingCategories = [bookListingCategory, photoListingCategory] as const;
+export type PrintedListingCategory = typeof printedListingCategories[number];
+export const listingCategories = [pdfListingCategory, ...printedListingCategories] as const;
+export function listingCategory(type: ListingType, value?: string | null) {
+  if (type === 'digital') return pdfListingCategory;
+  const name = value?.trim().toLowerCase();
+  return bookCategoryAliases.some(label => label.toLowerCase() === name) ? bookListingCategory : photoListingCategory;
+}
 
 export const listingTextFields = {
   title: { label: 'Tên tài liệu', max: 130 },
   subject: { label: 'Môn học', max: 90 },
-  category: { label: 'Danh mục', max: 70 },
   description: { label: 'Mô tả', max: 1200 },
 } as const;
 export type ListingTextField = keyof typeof listingTextFields;
 export const listingTextKeys = Object.keys(listingTextFields) as ListingTextField[];
-export type CoverSuggestion = Record<ListingTextField, string> & { suggestedPrice?: number; referenceCount?: number };
+export type CoverSuggestion = Record<ListingTextField, string> & { category?: PrintedListingCategory; suggestedPrice?: number; referenceCount?: number };
 
 export function listingTextError(key: ListingTextField, value: string) {
   const { label, max } = listingTextFields[key];

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { imageSize } from 'image-size';
 import { createWorker, OEM, PSM, type Line, type Worker } from 'tesseract.js';
-import { listingTextFields, type CoverSuggestion, type ListingType } from '../../../../../../packages/contracts/index.js';
+import { bookListingCategory, listingTextFields, photoListingCategory, type CoverSuggestion } from '../../../../../../packages/contracts/index.js';
 import { fail, HttpError } from '../../../middlewares/errors.js';
 import { prepareCoverImages } from './image.js';
 import { normalizeCoverText, predictCoverSubject, type CoverModel } from './classifier.js';
@@ -11,10 +11,10 @@ import { normalizeCoverText, predictCoverSubject, type CoverModel } from './clas
 const require = createRequire(import.meta.url);
 const langPath = join(dirname(require.resolve('@tesseract.js-data/vie')), '4.0.0_best_int');
 const model = JSON.parse(readFileSync(new URL('../../../../assets/cover-model/model.json', import.meta.url), 'utf8')) as CoverModel;
-const blankResult: CoverSuggestion = { title: '', subject: '', category: '', description: '' };
+const blankResult: CoverSuggestion = { title: '', subject: '', description: '' };
 let activeScans = 0;
 
-function coverMetadata(lines: Line[], type: ListingType) {
+function coverMetadata(lines: Line[]) {
   const readable = lines.map(line => ({
     text: line.text.trim().replace(/\s+/g, ' '),
     confidence: line.confidence,
@@ -42,23 +42,20 @@ function coverMetadata(lines: Line[], type: ListingType) {
   if (!subject && (raw.match(/\p{L}/gu)?.length ?? 0) < 8) return { result: blankResult, score: 0 };
 
   const heading = readable.filter(line => line.top <= largest.bottom).map(line => normalizeCoverText(line.text)).join(' ');
-  const category = /\bde cuong\b/.test(heading) ? (type === 'digital' ? 'Đề cương PDF' : 'Đề cương bản in')
-    : /\bslide\b/.test(heading) ? (type === 'digital' ? 'Slide học tập' : 'Slide bản in')
-      : /\bgiao trinh\b/.test(heading) ? 'Giáo trình'
-        : /\bbai giang\b/.test(heading) ? 'Bài giảng'
-          : type === 'digital' ? 'Tài liệu PDF' : 'Tài liệu bản in';
-  const title = (category === 'Giáo trình' && !/^giao trinh\b/.test(normalizeCoverText(raw)) ? 'Giáo trình ' + raw : raw)
+  const title = (/\bgiao trinh\b/.test(heading) && !/^giao trinh\b/.test(normalizeCoverText(raw)) ? 'Giáo trình ' + raw : raw)
     .slice(0, listingTextFields.title.max).trim();
+  const category = /\b(?:sach photo|ban photo|photocopy|de cuong|slides?|bai giang)\b/.test(heading) ? photoListingCategory
+    : /\bgiao trinh\b/.test(heading) ? bookListingCategory : undefined;
   const excerpt = candidates.filter(line => !nearby.includes(line) && line.top > largest.bottom &&
     line.confidence >= 75 && line.text.length >= 25 && line.text.split(' ').length >= 5)
     .sort((a, b) => a.top - b.top).slice(0, 2).map(line => line.text).join(' ');
   const description = (excerpt || 'Tài liệu “' + title + '”.' + (subject ? ' Môn học: ' + subject + '.' : ''))
     .slice(0, listingTextFields.description.max);
   const score = largest.confidence + (subject ? 24 : 0) + Math.min(nearby.length, 3) * 4;
-  return { result: { title, subject, category, description }, score };
+  return { result: { title, subject, description, category } satisfies CoverSuggestion, score };
 }
 
-export async function scanCover(image: string, type: ListingType): Promise<CoverSuggestion> {
+export async function scanCover(image: string): Promise<CoverSuggestion> {
   const bytes = Buffer.from(image.slice(image.indexOf(',') + 1), 'base64');
   let dimensions;
   try { dimensions = imageSize(bytes); } catch { return fail(422, 'Không đọc được tệp ảnh. Hãy chọn ảnh JPG, PNG hoặc WebP khác.'); }
@@ -86,7 +83,7 @@ export async function scanCover(image: string, type: ListingType): Promise<Cover
       async function read(imageBytes: Buffer, mode: PSM) {
         await reader.setParameters({ tessedit_pageseg_mode: mode });
         const { data } = await reader.recognize(imageBytes, {}, { blocks: true });
-        return coverMetadata(data.blocks?.flatMap(block => block.paragraphs.flatMap(paragraph => paragraph.lines)) ?? [], type);
+        return coverMetadata(data.blocks?.flatMap(block => block.paragraphs.flatMap(paragraph => paragraph.lines)) ?? []);
       }
       const full = await read(images.full, PSM.SPARSE_TEXT);
       if (expired) return blankResult;

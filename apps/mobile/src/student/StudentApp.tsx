@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { academicRegions,type Listing,type ListingType,type PublicUser } from '../../../../packages/contracts';
+import { academicRegions,listingCategory,type Listing,type ListingType,type PublicUser } from '../../../../packages/contracts';
 import AdminConsole from '../admin/AdminConsole';
 import { sample } from '../sample';
 import { styles } from './styles';
@@ -363,7 +363,11 @@ export default function EduShare() {
     }).catch(error => { if (alive) setNotice(error instanceof Error ? error.message : 'Chưa tải được thư viện.'); });
     return () => { alive = false; };
   }, [token, page, api]);
-  function chooseType(value: ListingType) { if (!scanBusy) setType(value); }
+  function chooseType(value: ListingType) {
+    if (scanBusy || value === type) return;
+    if (value === 'digital') publishDraft.clearSuggestions();
+    setType(value);
+  }
   const validateDraft = () => validatePublish(form, type, Boolean(editing && form.fileName));
   function previewDraft() {
     setPublishChecked(true);
@@ -381,8 +385,8 @@ export default function EduShare() {
       return;
     }
     await api(editing ? '/documents/' + editing : '/documents', editing ? 'PATCH' : 'POST', {
-      title: form.title, subject: form.subject, category: form.category, description: form.description,
-      type, price: type === 'digital' ? 0 : Number(form.cost), cover: form.cover || undefined,
+      title: form.title, subject: form.subject, category: listingCategory(type, form.category), description: form.description,
+      type, price: type === 'digital' ? 0 : Number(form.cost), cover: type === 'digital' ? undefined : form.cover || undefined,
       fileUrl: type === 'digital' ? form.fileUrl.trim() || undefined : undefined,
       pdf: type === 'digital' ? form.pdf || undefined : undefined,
       fileName: type === 'digital' ? form.fileName || undefined : undefined,
@@ -558,7 +562,7 @@ export default function EduShare() {
         list.length ? list.map(item => card(item)) : <Text>Chưa có tài liệu đã lưu.</Text>)}
       {page === 'mine' && (list.length ? list.map(item => <View key={item.id} style={styles.panel}>
         {card(item)}{!withAvailability(item).fulfilled && <Text>{status[item.status]}</Text>}{!!item.feedback && <Text style={styles.small}>{item.feedback}</Text>}
-        {item.status === 'revision' && <Button caption="Sửa và gửi lại" onPress={() => { setEditing(item.id); setPublishChecked(false); setType(item.type); publishDraft.reset({ title: item.title, subject: item.subject, category: item.category, description: item.description, condition: item.condition || '', cover: item.cover || '', cost: String(item.price), fileUrl: item.fileUrl || '', fileName: item.fileName || '', pdf: '' }); open('publish'); }} />}
+        {item.status === 'revision' && <Button caption="Sửa và gửi lại" onPress={() => { setEditing(item.id); setPublishChecked(false); setType(item.type); publishDraft.reset({ title: item.title, subject: item.subject, category: item.type === 'digital' ? '' : item.category, description: item.description, condition: item.condition || '', cover: item.cover || '', cost: String(item.price), fileUrl: item.fileUrl || '', fileName: item.fileName || '', pdf: '' }); open('publish'); }} />}
       </View>) : <Text>Chưa có bài đăng.</Text>)}
       {page === 'wallet' && <><WalletCard balance={points.balance} region={me?.region || region} onPrint={printCatalog} onPublish={startPublish} />{points.entries.map(p => <View key={p._id} style={styles.panel}><Text style={styles.bold}>{p.amount > 0 ? '+' : ''}{p.amount} điểm</Text><Text>{p.reason}</Text></View>)}</>}
       {page === 'printCatalog' && me && <PrintCatalog api={api} onSelect={item => { setDoc(item); open('printing'); }} />}

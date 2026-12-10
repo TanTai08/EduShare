@@ -4,8 +4,10 @@ import type { Api } from '../../../services/api';
 import { blank } from '../../models';
 
 type Draft = typeof blank;
+const scanFields = [...listingTextKeys, 'category'] as const;
+type ScanField = ListingTextField | 'category';
 type ScanPhase = 'idle' | 'picking' | 'scanning' | 'complete' | 'error';
-type State = { form: Draft; aiFields: ListingTextField[]; phase: ScanPhase; feedback: string };
+type State = { form: Draft; aiFields: ScanField[]; phase: ScanPhase; feedback: string };
 const cleanDraft = (form = blank): State => ({ form, aiFields: [], phase: 'idle', feedback: '' });
 
 export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promise<string | undefined>) {
@@ -27,6 +29,14 @@ export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promi
 
   function setPdf(pdf: string, fileName: string) {
     setState(current => ({ ...current, form: { ...current.form, pdf, fileName, fileUrl: '' } }));
+  }
+
+  function clearSuggestions() {
+    setState(current => {
+      const form = { ...current.form };
+      for (const field of current.aiFields) form[field] = '';
+      return cleanDraft(form);
+    });
   }
 
   async function scan(type: ListingType, picker?: () => Promise<string | undefined>) {
@@ -51,7 +61,7 @@ export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promi
       if (inFlight.current !== request) return;
       setState(current => {
         const form = { ...current.form };
-        const suggested = listingTextKeys.filter(field => suggestion[field]?.trim());
+        const suggested = scanFields.filter(field => suggestion[field]?.trim());
         const aiFields = current.aiFields.filter(field => suggested.includes(field));
         for (const field of current.aiFields) {
           if (!suggested.includes(field)) form[field] = '';
@@ -59,7 +69,7 @@ export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promi
         let applied = 0;
         for (const field of suggested) {
           if (form[field].trim() && !aiFields.includes(field)) continue;
-          form[field] = suggestion[field].trim();
+          form[field] = suggestion[field]?.trim() ?? '';
           if (!aiFields.includes(field)) aiFields.push(field);
           applied++;
         }
@@ -67,7 +77,7 @@ export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promi
           ? ' Giá tham chiếu ' + suggestion.suggestedPrice.toLocaleString('vi-VN') + ' ₫ từ ' + suggestion.referenceCount + ' sách cùng tên.'
           : '';
         const missing = listingTextKeys.filter(field => !form[field].trim()).map(field => listingTextFields[field].label.toLocaleLowerCase('vi'));
-        const feedback = applied ? 'AI đã điền ' + applied + '/4 trường. ' +
+        const feedback = applied ? 'AI đã điền ' + applied + '/' + scanFields.length + ' trường. ' +
           (missing.length ? 'Bạn cần bổ sung ' + missing.join(', ') + '.' : 'Bạn có thể kiểm tra và chỉnh sửa.')
           : suggested.length ? 'AI đã đọc ảnh. Thông tin bạn nhập được giữ lại.'
             : 'AI chưa đọc rõ thông tin. Bạn có thể chọn ảnh khác hoặc tự nhập.';
@@ -84,7 +94,7 @@ export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promi
   }
 
   return {
-    ...state, reset, setPdf, formField,
+    ...state, reset, setPdf, formField, clearSuggestions,
     scanBusy: state.phase === 'picking' || state.phase === 'scanning',
     chooseCover: (type: ListingType, camera = false) => void scan(type, () => pickImage(camera)),
     rescan: (type: ListingType) => void scan(type),

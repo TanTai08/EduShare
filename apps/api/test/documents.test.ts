@@ -27,3 +27,9 @@ test('free documents accept an uploaded PDF or an HTTPS link', () => {
   assert.equal(listing.safeParse({ ...digital, fileUrl: 'http://example.com/notes.pdf' }).success, false);
   assert.equal(listing.safeParse({ ...textbook, pdf }).success, false);
 });
+
+test('PDF category is automatic and old print categories map to the two print choices', () => {
+  assert.equal(listing.parse({ ...textbook, category: 'Giáo trình' }).category, 'Sách & giáo trình');
+  assert.equal(listing.parse({ ...textbook, type: 'points', price: 10, category: 'Slide bản in' }).category, 'Tài liệu photo');
+  assert.equal(listing.parse({ ...textbook, type: 'digital', price: 0, fileUrl: 'https://example.com/notes.pdf' }).category, 'File PDF');
+});

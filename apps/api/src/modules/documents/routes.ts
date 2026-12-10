@@ -4,11 +4,11 @@ import { z } from 'zod';
 import { models } from '../../models.js';
 import { auth, checkParticipation, requireStudent } from '../../middlewares/auth.js';
 import { HttpError, fail } from '../../middlewares/errors.js';
-import { academicRegions } from '../../../../../packages/contracts/index.js';
+import { academicRegions, listingCategories } from '../../../../../packages/contracts/index.js';
 import { objectId } from '../../validation.js';
 import { schoolIdsInRegion } from '../academic/catalog.js';
 import type { User } from '../users/profile.js';
-import { findAvailableDocuments, serializeDoc, serializeDocuments } from './service.js';
+import { findAvailableDocuments, listingCategoryExpression, serializeDoc, serializeDocuments } from './service.js';
 import { storeMedia, pdfBytes } from '../media/storage.js';
 import { listing } from './validation.js';
 import { buildPdfCover } from './pdf-cover.js';
@@ -21,7 +21,9 @@ router.get('/documents', async (req, res) => {
   const match: Record<string, unknown> = { status: 'approved' };
   if (query.q) {
     const regex = new RegExp(query.q.replace(/[.*+?^{}()|[\]\\$]/g, '\\$&'), 'iu');
-    match.$or = [{ title: regex }, { subject: regex }, { category: regex }];
+    const categories = listingCategories.filter(category => regex.test(category));
+    match.$or = [{ title: regex }, { subject: regex }, { category: regex },
+      ...(categories.length ? [{ $expr: { $in: [listingCategoryExpression, categories] } }] : [])];
   }
   if (query.type) match.type = query.type;
   if (query.scope === 'national') {
@@ -98,10 +100,10 @@ router.post('/documents', async (req, res) => {
   if (input.type !== 'digital' && (!input.cover || !input.condition)) return fail(400, 'Sách in cần ảnh bìa thực tế và mô tả tình trạng.');
   const bytes = pdf ? Buffer.from(pdf, 'base64') : undefined;
   const [storedPdfUrl, coverUrl, preview] = await Promise.all([
-    storeMedia(pdf && 'data:application/pdf;base64,' + pdf, 'raw'), storeMedia(input.cover, 'image'),
+    storeMedia(pdf && 'data:application/pdf;base64,' + pdf, 'raw'), storeMedia(input.type === 'digital' ? undefined : input.cover, 'image'),
     bytes ? buildPdfCover(bytes) : undefined,
   ]);
-  const doc = await models.docs.create({ ...input, ...preview, fileUrl: undefined, cover: coverUrl || input.cover, storedPdfUrl,
+  const doc = await models.docs.create({ ...input, ...preview, fileUrl: undefined, cover: input.type === 'digital' ? undefined : coverUrl || input.cover, storedPdfUrl,
     fileName: pdf ? input.fileName || 'tai-lieu.pdf' : undefined, pdf: !storedPdfUrl ? bytes : undefined,
     owner: user.id, status: 'pending', submittedAt: new Date() });
   res.status(201).json(await serializeDoc(doc));
@@ -113,8 +115,8 @@ router.patch('/documents/:id', async (req, res) => {
   const previous = await models.docs.findOne({ _id: id, owner: user.id, status: 'revision' }).select('+pdf +storedPdfUrl') || fail(404, 'Chỉ sửa được bài được yêu cầu bổ sung.');
   const body = { ...req.body };
   const keepPdf = body.type === 'digital' && !body.fileUrl && !body.pdf;
-  const keepCover = body.cover === previous.cover;
-  if (keepCover) delete body.cover;
+  const keepCover = body.type === 'digital' ? previous.type === 'digital' : body.cover === previous.cover;
+  if (body.type === 'digital' || keepCover) delete body.cover;
   const stored = keepPdf && previous.storedPdfUrl;
   if (stored) body.fileUrl = stored;
   if (keepPdf && !stored && previous.pdf) {
