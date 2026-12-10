@@ -51,6 +51,7 @@ export const listingTextFields = {
 } as const;
 export type ListingTextField = keyof typeof listingTextFields;
 export const listingTextKeys = Object.keys(listingTextFields) as ListingTextField[];
+export type CoverSuggestion = Record<ListingTextField, string> & { suggestedPrice?: number; referenceCount?: number };
 
 export function listingTextError(key: ListingTextField, value: string) {
   const { label, max } = listingTextFields[key];

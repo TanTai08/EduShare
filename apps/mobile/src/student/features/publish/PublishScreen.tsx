@@ -1,4 +1,4 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { listingTextFields, listingTextKeys, type ListingType } from '../../../../../../packages/contracts';
 import { Button, Field, PanelGradient, Segments } from '../../ui';
@@ -7,10 +7,12 @@ import { money, type blank } from '../../models';
 import type { PublishErrors } from './validation';
 
 export function PublishScreen({ page, region, school, form, aiFields, errors, type, formField, chooseType, onCover, onCamera, onReadCover, onPickPdf,
+  scanBusy, scanning, scanError, scanFeedback,
   onSubmit, onEdit, onMine }: {
   page: 'publish' | 'preview' | 'posted'; region: string; school?: string; form: typeof blank; aiFields: string[]; errors: PublishErrors; type: ListingType;
   formField: (key: keyof typeof blank) => (value: string) => void; chooseType: (type: ListingType) => void;
   onCover: () => void; onCamera?: () => void; onReadCover: () => void; onPickPdf: () => void;
+  scanBusy: boolean; scanning: boolean; scanError: boolean; scanFeedback: string;
   onSubmit: () => void; onEdit: () => void; onMine: () => void;
 }) {
   const digital = type === 'digital';
@@ -18,7 +20,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
     <Segments value={type} change={chooseType} items={[
       { id: 'digital', label: 'PDF miễn phí' }, { id: 'sale', label: 'Bản bán in' }, { id: 'points', label: 'Đổi điểm' },
     ]} />
-    {digital ? <>
+    {digital && <>
       <Pressable accessibilityRole="button" accessibilityLabel="Chọn tệp PDF" onPress={onPickPdf} style={publish.pdfBox}>
         <PanelGradient from="#083344" to="#0D7490" />
         <View style={publish.row}><Ionicons name="cloud-upload-outline" color="#FDE68A" size={20} />
@@ -34,21 +36,27 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
         </View>
       </Pressable>
       {!!errors.fileUrl && <Text accessibilityRole="alert" style={styles.notice}>{errors.fileUrl}</Text>}
-    </> : <View style={publish.coverBox}>
+    </>}
+    <View style={publish.coverBox}>
       <PanelGradient from="#0F3D2E" to="#1B7F5A" />
-      <View style={publish.row}><Ionicons name="camera-outline" color="#FBBF24" size={21} />
-        <Text style={publish.pdfTitle}>Chụp ảnh bìa sách vật lý</Text>
-        <Pressable accessibilityRole="button" onPress={onReadCover} disabled={!form.cover.startsWith('data:')}
-          style={[publish.scan, !form.cover.startsWith('data:') && publish.disabled]}><Text style={styles.bold}>AI Quét bìa</Text></Pressable>
+      <View style={publish.row}><Ionicons name="sparkles-outline" color="#FBBF24" size={21} />
+        <Text style={publish.pdfTitle}>{digital ? 'Ảnh tài liệu để AI tự điền' : 'Ảnh bìa để AI tự điền'}</Text>
+        {form.cover.startsWith('data:') && <Pressable accessibilityRole="button" onPress={onReadCover} disabled={scanBusy}
+          style={[publish.scan, scanBusy && publish.disabled]}><Text style={styles.bold}>Quét lại</Text></Pressable>}
       </View>
-      {!!form.cover && <Image source={{ uri: form.cover }} style={styles.picture} />}
-      <Text style={publish.pdfText}>{aiFields.length ? 'Bạn có thể sửa các ô AI đã điền.' : 'Dùng ảnh bìa thật để AI gợi ý tên sách và giá tham chiếu.'}</Text>
+      {!!form.cover && <Image accessibilityLabel="Ảnh tài liệu đã chọn" source={{ uri: form.cover }} style={styles.picture} />}
+      {scanning ? <View style={publish.row}><ActivityIndicator size="small" color="#FDE68A" />
+        <Text accessibilityLiveRegion="polite" style={publish.pdfText}>AI đang đọc ảnh…</Text>
+      </View> : <Text accessibilityRole={scanError ? 'alert' : undefined} accessibilityLiveRegion="polite" style={publish.pdfText}>
+        {scanFeedback || (digital ? 'Tùy chọn. Chọn ảnh bìa hoặc trang đầu rõ chữ để điền thông tin PDF.' :
+          'Chọn ảnh bìa thật, rõ chữ. AI sẽ tự điền thông tin đọc được.')}
+      </Text>}
       <View style={styles.wrap}>
-        <Button caption="Chọn ảnh bìa" alt onPress={onCover} />
-        {onCamera && <Button caption="Chụp ảnh bìa" alt onPress={onCamera} />}
+        <Button caption={form.cover ? 'Đổi ảnh tài liệu' : 'Chọn ảnh tài liệu'} alt onPress={onCover} disabled={scanBusy} />
+        {onCamera && <Button caption="Chụp ảnh tài liệu" alt onPress={onCamera} disabled={scanBusy} />}
       </View>
       {!!errors.cover && <Text accessibilityRole="alert" style={styles.notice}>{errors.cover}</Text>}
-    </View>}
+    </View>
     <Field appearance="site" label={aiFields.includes('title') ? 'Tên tài liệu · AI' : 'Tên tài liệu'} value={form.title}
       placeholder={digital ? 'Ví dụ: Đề cương ôn tập Mạng máy tính' : 'Ví dụ: Giáo trình Mạng máy tính'}
       change={formField('title')} error={errors.title} maxLength={listingTextFields.title.max} />

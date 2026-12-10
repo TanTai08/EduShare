@@ -11,7 +11,7 @@ import AdminConsole from '../admin/AdminConsole';
 import { sample } from '../sample';
 import { styles } from './styles';
 import { Button,Field,Cover,Nav } from './ui';
-import { blank,emptyLibrary,price,searchable,status,type AiTurn,type LibraryData,type Deal,type Message,type ModerationNotice,type Page,type Point,type User } from './models';
+import { emptyLibrary,price,searchable,status,type AiTurn,type LibraryData,type Deal,type Message,type ModerationNotice,type Page,type Point,type User } from './models';
 import { emptyEducation, type EducationDraft } from './features/academic/EducationFields';
 import { AccountScreen, EditProfileScreen, WalletCard } from './features/account/AccountScreen';
 import { PublicProfileScreen } from './features/account/PublicProfileScreen';
@@ -24,6 +24,7 @@ import { DocumentAction, DocumentActions, DocumentHeader, DocumentScreen, Opened
 import { PublishScreen } from './features/publish/PublishScreen';
 import { validatePublish } from './features/publish/validation';
 import { readPickedPdf } from './features/publish/readPdf';
+import { usePublishDraft } from './features/publish/usePublishDraft';
 import { ChatScreen, InboxScreen } from './features/messages/MessagingScreen';
 import { StudyAssistant } from './features/assistant/StudyAssistant';
 import { StudentLibrary } from './features/catalog/LibraryHome';
@@ -75,9 +76,9 @@ export default function EduShare() {
   const [registration, setRegistration] = useState<EducationDraft>(emptyEducation);
   const [education, setEducation] = useState<EducationDraft>(emptyEducation);
   const [type, setType] = useState<ListingType>('digital');
-  const [form, setForm] = useState(blank);
+  const publishDraft = usePublishDraft(api, pick);
+  const { form, aiFields, formField, scanBusy } = publishDraft;
   const [publishChecked, setPublishChecked] = useState(false);
-  const [aiFields, setAiFields] = useState<string[]>([]);
   const [editing, setEditing] = useState('');
   const [place, setPlace] = useState('');
   const [pickup, setPickup] = useState('');
@@ -154,7 +155,7 @@ export default function EduShare() {
     previousToken.current = token;
     if (!previous || token) return;
     setTurns([]); setQuestion(''); setDeals([]); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
-    setMessage(''); setChatDocument(null); setProfilePerson(undefined); setPoints({ balance: 0, entries: [] }); setForm(blank); setPublishChecked(false); setAiFields([]); setEditing('');
+    setMessage(''); setChatDocument(null); setProfilePerson(undefined); setPoints({ balance: 0, entries: [] }); publishDraft.reset(); setPublishChecked(false); setEditing('');
     setProfileName(''); setAvatar(''); setEducation(emptyEducation); setEvidence(''); setReason(''); setRating(0); setPlace(''); setPickup(''); setAppointment(null);
     activeChat.current = ''; libraryDirty.current = false; setLibrary(emptyLibrary); setLibraryFilter(''); setLibraryQuery(''); setModerationNotices([]);
     afterLogin.current = 'home'; history.current = []; go(desktop ? 'home' : 'welcome');
@@ -205,7 +206,10 @@ export default function EduShare() {
     const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
     const value = result.assets?.[0];
     if (result.canceled || !value?.base64) return;
-    const encoded = 'data:image/jpeg;base64,' + value.base64;
+    const mime = value.base64.startsWith('/9j/') ? 'jpeg' : value.base64.startsWith('iVBORw0KGgo') ? 'png'
+      : value.base64.startsWith('UklGR') ? 'webp' : undefined;
+    if (!mime) throw new Error('Hãy chọn ảnh JPG, PNG hoặc WebP.');
+    const encoded = 'data:image/' + mime + ';base64,' + value.base64;
     if (encoded.length > 4_000_000) throw new Error('Ảnh quá lớn. Hãy chọn ảnh nhỏ hơn.');
     return encoded;
   }
@@ -239,7 +243,7 @@ export default function EduShare() {
   function showDeals(destination: 'deals' | 'notifications' = 'deals') { openWorkspacePage(destination); }
   function startPublish() {
     if (page !== 'publish' && page !== 'preview') {
-      setForm(blank); setPublishChecked(false); setAiFields([]); setEditing(''); setType('digital');
+      publishDraft.reset(); setPublishChecked(false); setEditing(''); setType('digital');
     }
     secured('publish');
   }
@@ -359,8 +363,7 @@ export default function EduShare() {
     }).catch(error => { if (alive) setNotice(error instanceof Error ? error.message : 'Chưa tải được thư viện.'); });
     return () => { alive = false; };
   }, [token, page, api]);
-  function chooseType(value: ListingType) { setType(value); }
-  function formField(key: keyof typeof blank) { return (value: string) => { setForm(current => ({ ...current, [key]: value })); setAiFields(fields => key === 'cover' ? [] : fields.filter(field => field !== key)); }; }
+  function chooseType(value: ListingType) { if (!scanBusy) setType(value); }
   const validateDraft = () => validatePublish(form, type, Boolean(editing && form.fileName));
   function previewDraft() {
     setPublishChecked(true);
@@ -385,7 +388,7 @@ export default function EduShare() {
       fileName: type === 'digital' ? form.fileName || undefined : undefined,
       condition: type === 'digital' ? undefined : form.condition,
     });
-    setForm(blank); setPublishChecked(false); setAiFields([]); setEditing(''); open('posted');
+    publishDraft.reset(); setPublishChecked(false); setEditing(''); open('posted');
   });
   function card(value: Listing, press?: () => void) {
     return <Pressable key={value.id} style={styles.card} onPress={press || (() => showListing(value))}>
@@ -439,18 +442,12 @@ export default function EduShare() {
   const ownHeading = page === 'community' || page === 'account' || page === 'detail' || compactHeading;
   const formHeading = page === 'publish' || page === 'edit' || page === 'education';
   const goBack = () => { if (!back()) open('home'); };
-  const readCover = () => void run(async () => {
-      const { suggestedPrice, referenceCount, ...result } = await api<Partial<typeof blank> & { suggestedPrice?: number; referenceCount?: number }>('/ai/cover', 'POST', { cover: form.cover });
-      if (type === 'sale' && suggestedPrice) setNotice('Giá tham chiếu ' + suggestedPrice.toLocaleString('vi-VN') + ' ₫ từ ' + referenceCount + ' sách cùng tên. Bạn có thể chỉnh giá.');
-      setAiFields(Object.entries(result).filter(([, value]) => Boolean(value)).map(([key]) => key));
-      setForm(old => ({ ...old, title: result.title || old.title, subject: result.subject || old.subject, category: result.category || old.category, description: result.description || old.description, cost: old.cost || (type === 'sale' && suggestedPrice ? String(suggestedPrice) : '') }));
-    });
   const pickPdf = () => void run(async () => {
     const selected = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', multiple: false, copyToCacheDirectory: true });
     if (selected.canceled || !selected.assets[0]) return;
     const picked = selected.assets[0];
     const pdf = await readPickedPdf(picked);
-    setForm(current => ({ ...current, pdf, fileName: picked.name, fileUrl: '' }));
+    publishDraft.setPdf(pdf, picked.name);
   });
   const visibleDeals = !desktop || !dealFilter ? deals : deals.filter(deal =>
     deal.status === dealFilter || (dealFilter === 'scheduled' && deal.status === 'waiting'));
@@ -535,9 +532,10 @@ export default function EduShare() {
       {page === 'review' && currentDeal && <ReviewScreen deal={currentDeal} rating={rating} setRating={setRating} message={message} setMessage={setMessage} />}
       {dealHeading && !currentDeal && <Text style={styles.small}>Không tìm thấy giao dịch.</Text>}
       {(page === 'publish' || page === 'preview' || page === 'posted') && <PublishScreen page={page} region={me?.region || region} school={me?.school} form={form} aiFields={aiFields} errors={publishChecked ? validateDraft() : {}}
-        type={type} chooseType={chooseType} formField={formField} onCover={() => void run(async () => { const value = await pick(); if (value) formField('cover')(value); })}
-        onCamera={Platform.OS !== 'web' ? () => void run(async () => { const value = await pick(true); if (value) formField('cover')(value); }) : undefined}
-        onReadCover={readCover} onPickPdf={pickPdf}
+        type={type} chooseType={chooseType} formField={formField} onCover={() => publishDraft.chooseCover(type)}
+        onCamera={Platform.OS !== 'web' ? () => publishDraft.chooseCover(type, true) : undefined}
+        onReadCover={() => publishDraft.rescan(type)} onPickPdf={pickPdf}
+        scanBusy={scanBusy} scanning={publishDraft.phase === 'scanning'} scanError={publishDraft.phase === 'error'} scanFeedback={publishDraft.feedback}
         onSubmit={() => void submit()} onEdit={() => open('publish')} onMine={() => loadList('/documents/mine', 'mine')} />}
       {page === 'account' && me && <AccountScreen api={api} me={me} onEdit={() => openProfileEditor('edit')}
         onEducation={() => openProfileEditor('education')} onSaved={() => { setLibraryFilter('saved'); openWorkspacePage('saved'); }}
@@ -560,7 +558,7 @@ export default function EduShare() {
         list.length ? list.map(item => card(item)) : <Text>Chưa có tài liệu đã lưu.</Text>)}
       {page === 'mine' && (list.length ? list.map(item => <View key={item.id} style={styles.panel}>
         {card(item)}{!withAvailability(item).fulfilled && <Text>{status[item.status]}</Text>}{!!item.feedback && <Text style={styles.small}>{item.feedback}</Text>}
-        {item.status === 'revision' && <Button caption="Sửa và gửi lại" onPress={() => { setEditing(item.id); setPublishChecked(false); setAiFields([]); setType(item.type); setForm({ title: item.title, subject: item.subject, category: item.category, description: item.description, condition: item.condition || '', cover: item.cover || '', cost: String(item.price), fileUrl: item.fileUrl || '', fileName: item.fileName || '', pdf: '' }); open('publish'); }} />}
+        {item.status === 'revision' && <Button caption="Sửa và gửi lại" onPress={() => { setEditing(item.id); setPublishChecked(false); setType(item.type); publishDraft.reset({ title: item.title, subject: item.subject, category: item.category, description: item.description, condition: item.condition || '', cover: item.cover || '', cost: String(item.price), fileUrl: item.fileUrl || '', fileName: item.fileName || '', pdf: '' }); open('publish'); }} />}
       </View>) : <Text>Chưa có bài đăng.</Text>)}
       {page === 'wallet' && <><WalletCard balance={points.balance} region={me?.region || region} onPrint={printCatalog} onPublish={startPublish} />{points.entries.map(p => <View key={p._id} style={styles.panel}><Text style={styles.bold}>{p.amount > 0 ? '+' : ''}{p.amount} điểm</Text><Text>{p.reason}</Text></View>)}</>}
       {page === 'printCatalog' && me && <PrintCatalog api={api} onSelect={item => { setDoc(item); open('printing'); }} />}
@@ -633,7 +631,7 @@ export default function EduShare() {
         open('dealProgress');
       })} />}
     {page === 'publish' && <View style={styles.siteFooter}>
-      <View style={styles.siteFooterInner}><Button caption="Xem trước bài đăng" onPress={previewDraft} disabled={busy} /></View>
+      <View style={styles.siteFooterInner}><Button caption="Xem trước bài đăng" onPress={previewDraft} disabled={busy || scanBusy} /></View>
     </View>}
     </>
   );

@@ -100,6 +100,7 @@ Các luồng giữ, hoàn và thưởng điểm dùng MongoDB transaction. Nếu
 
 ## Study Copilot, giao nhận và vận hành
 
+- **Tự điền từ ảnh.** Trong màn Đăng tài liệu, chọn ảnh bìa hoặc trang đầu. AI sẽ tự gợi ý tên, môn học, danh mục và mô tả. Người đăng có thể sửa từng ô hoặc quét lại. Đặt `GEMINI_API_KEY` hoặc `OPENAI_API_KEY` ở backend. Bài PDF vẫn cần tệp PDF gốc.
 - **PDF toàn quốc và sách in nội vùng.** Danh mục có bộ lọc theo 63 vùng của đặc tả và cho nhập trường/ngành khi chưa có trong danh mục. Tỉnh/thành là dữ liệu nghiệp vụ của dự án theo danh sách trước sắp xếp hành chính, không đồng nghĩa với danh mục 34 đơn vị đang áp dụng. Giao dịch bản in kiểm tra vùng hồ sơ ở API.
 - **Study Copilot.** PDF tải trực tiếp lên EduShare được lập chỉ mục theo trang sau khi duyệt hoặc khi mở lần đầu. Cấu hình `GEMINI_API_KEY` để sinh TL;DR, quiz 3 câu và câu trả lời theo trang. Tóm tắt và quiz được lưu lại trong MongoDB. Khi thiếu khóa, app hiển thị trích đoạn và tìm trang theo từ khóa. Mỗi người nhận +5 EduPoints một lần trên mỗi PDF khi nộp quiz. Hiện hỗ trợ PDF có lớp chữ, tối đa 3 MB và 150 trang cho Copilot. PDF cũ dùng liên kết ngoài vẫn có thể mở qua liên kết, không đưa vào chỉ mục.
 - **Ảnh bìa và lưu trữ.** Cấu hình `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET` để lưu các tệp mới ngoài MongoDB. Với môi trường demo không có cấu hình, tệp nhỏ tiếp tục dùng cơ chế lưu của phiên bản trước. Quét ảnh bìa dùng Gemini khi có khóa hoặc OpenAI nếu chỉ cấu hình OpenAI. Giá tham chiếu lấy từ bản in cùng tên đã duyệt ở cùng vùng.
