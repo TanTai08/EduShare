@@ -1,111 +1,239 @@
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { listingCategory, listingLabels, listingTextFields, listingTextKeys, exchangePointRange, pdfDailyRewardLimit, pdfRewardBands, pointsShareReward, standardHandoffReward, printedListingCategories, publishedListingTypes, type PublishedListingType } from '../../../../../../packages/contracts';
-import { Button, Field, PanelGradient, Segments } from '../../ui';
+import {
+  bookListingCategory, exchangePointRange, listingCategory, listingLabels, listingTextFields, listingTextKeys,
+  pdfDailyRewardLimit, pdfRewardBands, pointsShareReward, printedListingCategories, publishedListingTypes,
+  standardHandoffReward, type PublishedListingType,
+} from '../../../../../../packages/contracts';
+import { Button, PanelGradient } from '../../ui';
 import { styles } from '../../styles';
 import { money, type blank } from '../../models';
 import type { PublishErrors } from './validation';
 
+type Icon = React.ComponentProps<typeof Ionicons>['name'];
+const modeIcons: Record<PublishedListingType, Icon> = {
+  digital: 'document-text-outline', points: 'swap-horizontal-outline', sale: 'pricetag-outline',
+};
+
 export function PublishScreen({ page, region, school, form, aiFields, errors, type, formField, chooseType, onCover, onCamera, onReadCover, onPickPdf,
-  scanBusy, scanning, scanError, scanFeedback, changingLegacyMode,
-  onSubmit, onEdit, onMine }: {
+  scanBusy, scanning, scanError, scanFeedback, changingLegacyMode, onBack, onSubmit, onEdit, onMine }: {
   page: 'publish' | 'preview' | 'posted'; region: string; school?: string; form: typeof blank; aiFields: string[]; errors: PublishErrors; type: PublishedListingType;
   formField: (key: keyof typeof blank) => (value: string) => void; chooseType: (type: PublishedListingType) => void;
   onCover: () => void; onCamera?: () => void; onReadCover: () => void; onPickPdf: () => void;
   scanBusy: boolean; scanning: boolean; scanError: boolean; scanFeedback: string; changingLegacyMode: boolean;
-  onSubmit: () => void; onEdit: () => void; onMine: () => void;
+  onBack: () => void; onSubmit: () => void; onEdit: () => void; onMine: () => void;
 }) {
+  const [showHelp, setShowHelp] = useState(false);
   const digital = type === 'digital';
   const category = listingCategory(type, form.category);
   const pointsRange = exchangePointRange(category);
   const modes = changingLegacyMode ? publishedListingTypes.filter(item => item !== 'digital') : publishedListingTypes;
   if (page === 'publish') return <>
-    <Text style={styles.small}>Hình thức chia sẻ</Text>
-    <Segments value={type} items={modes.map(item => ({ id: item, label: listingLabels[item] }))} change={chooseType} />
-    {!digital && <View style={publish.categoryPanel}>
-      <Text style={styles.small}>Loại tài liệu giấy</Text>
-      <Segments value={category} change={item => { if (!scanBusy) formField('category')(item); }} items={printedListingCategories.map(item => ({ id: item, label: item }))} />
+    <View style={publish.heading}>
+      <View style={publish.navigation}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={publish.iconControl}>
+          <Ionicons name="arrow-back" color="#124C3E" size={17} />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Hướng dẫn đăng tài liệu" accessibilityState={{ expanded: showHelp }}
+          onPress={() => setShowHelp(value => !value)} style={publish.iconControl}>
+          <Ionicons name="help-circle-outline" color="#124C3E" size={18} />
+        </Pressable>
+      </View>
+      <Text accessibilityRole="header" aria-level={1} style={publish.title}>Đăng tài liệu mới</Text>
+      <Text style={publish.subtitle}>Chia sẻ tài liệu học tập với cộng đồng.</Text>
+    </View>
+    {showHelp && <View style={publish.card}>
+      <Text style={publish.hint}>{digital ? 'Chọn PDF toàn văn có dung lượng tối đa 3 MB. Chỉ chia sẻ tài liệu bạn có quyền đăng.' :
+        'Dùng ảnh bìa rõ chữ để AI gợi ý thông tin. Kiểm tra lại các trường trước khi gửi duyệt.'}</Text>
     </View>}
-    {digital && <>
+    <View style={publish.card}>
+      <Text accessibilityRole="header" style={publish.cardTitle}>Hình thức chia sẻ</Text>
+      <View style={publish.modes}>
+        {modes.map(item => {
+          const selected = item === type;
+          return <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected, disabled: scanBusy }}
+            aria-pressed={selected} accessibilityLabel={listingLabels[item]} disabled={scanBusy} onPress={() => chooseType(item)}
+            style={[publish.mode, selected && publish.modeSelected]}>
+            <Ionicons name={modeIcons[item]} size={17} color={selected ? '#fff' : '#42685D'} />
+            <Text style={[publish.modeLabel, selected && publish.modeLabelSelected]}>{item === 'points' ? 'Đổi điểm' : listingLabels[item]}</Text>
+          </Pressable>;
+        })}
+      </View>
+      {!digital && <>
+        <Text style={publish.hint}>Loại tài liệu giấy</Text>
+        <View style={publish.row}>
+          {printedListingCategories.map(item => {
+            const selected = item === category;
+            const icon = item === bookListingCategory ? 'book-outline' : 'copy-outline';
+            return <Pressable key={item} accessibilityRole="button" accessibilityLabel={item} aria-pressed={selected}
+              accessibilityState={{ selected, disabled: scanBusy }} disabled={scanBusy} onPress={() => formField('category')(item)}
+              style={[publish.paperMode, selected && publish.paperSelected]}>
+              <Ionicons name={icon} size={15} color="#105E48" />
+              <Text style={publish.paperLabel}>{item}</Text>
+              {selected && <Ionicons name="checkmark" size={13} color="#105E48" />}
+            </Pressable>;
+          })}
+        </View>
+      </>}
+    </View>
+    {digital ? <>
       <Pressable accessibilityRole="button" accessibilityLabel="Chọn tệp PDF" onPress={onPickPdf} style={publish.pdfBox}>
         <PanelGradient from="#083344" to="#0D7490" />
-        <View style={publish.row}><Ionicons name="cloud-upload-outline" color="#FDE68A" size={20} />
-          <Text style={publish.pdfTitle}>Tải lên File PDF Toàn văn</Text>
-          <Text style={publish.pill}>{form.fileName ? 'Đổi file' : 'Chọn file'}</Text>
+        <View style={publish.row}>
+          <Ionicons name="cloud-upload-outline" color="#FDE68A" size={20} />
+          <Text style={publish.pdfTitle}>Tải tệp PDF toàn văn</Text>
+          <Text style={publish.pill}>{form.fileName ? 'Đổi tệp' : 'Chọn tệp'}</Text>
         </View>
         <View style={[publish.row, publish.file]}>
           <Ionicons name="document-text-outline" color="#BAE6FD" size={16} />
           <Text numberOfLines={1} style={publish.fileText}>{form.fileName || 'Chưa chọn PDF · Tối đa 3 MB'}</Text>
         </View>
-        <View style={publish.row}><Ionicons name="sparkles-outline" color="#FDE68A" size={17} />
-          <Text style={publish.pdfText}>Hệ thống AI sẽ đọc file PDF để tạo <Text style={publish.emphasis}>Tóm tắt TL;DR</Text> và <Text style={publish.emphasis}>Quiz ôn thi 3 câu</Text> sau khi tài liệu được duyệt.</Text>
-        </View>
+        <Text style={publish.pdfText}>Sau khi bài được duyệt, AI đọc PDF để tạo tóm tắt và quiz ôn tập.</Text>
       </Pressable>
       {!!errors.fileUrl && <Text accessibilityRole="alert" style={styles.notice}>{errors.fileUrl}</Text>}
-      <Text style={styles.small}>Thưởng khi PDF được duyệt · {pdfRewardBands.map(band => band.label + ' +' + band.points).join(' · ')} EduPoints. Tối đa {pdfDailyRewardLimit} tệp được thưởng mỗi ngày.</Text>
-    </>}
-    {!digital && <View style={publish.coverBox}>
-      <PanelGradient from="#0F3D2E" to="#1B7F5A" />
-      <View style={publish.row}><Ionicons name="sparkles-outline" color="#FBBF24" size={21} />
-        <Text style={publish.pdfTitle}>Ảnh bìa để AI tự điền</Text>
-        {form.cover.startsWith('data:') && <Pressable accessibilityRole="button" onPress={onReadCover} disabled={scanBusy}
-          style={[publish.scan, scanBusy && publish.disabled]}><Text style={styles.bold}>Quét lại</Text></Pressable>}
+      <Text style={publish.hint}>Thưởng khi PDF được duyệt · {pdfRewardBands.map(band => band.label + ' +' + band.points).join(' · ')} EduPoints. Tối đa {pdfDailyRewardLimit} tệp được thưởng mỗi ngày.</Text>
+    </> : <View style={publish.coverBox}>
+      <View style={publish.coverHeader}>
+        <View style={publish.coverCopy}>
+          <View style={publish.aiPill}><Ionicons name="sparkles-outline" size={13} color="#DDF6A9" /><Text style={publish.aiPillText}>Điền tự động</Text></View>
+          <Text accessibilityRole="header" style={publish.coverTitle}>Ảnh bìa để AI{'\n'}tự điền thông tin</Text>
+          <Text style={publish.coverText}>Chụp ảnh bìa thật rõ chữ. AI sẽ đọc và điền vào biểu mẫu bên dưới.</Text>
+        </View>
+        <View accessible={false} importantForAccessibility="no-hide-descendants" style={publish.scanArt} pointerEvents="none">
+          <View style={publish.scanHalo} />
+          <Ionicons name="scan-outline" color="#DCF6A7" size={49} />
+          <Ionicons name="document-text" color="#9EDDCA" size={30} style={publish.scanPage} />
+          <Ionicons name="sparkles" color="#E8F9B8" size={16} style={publish.scanSpark} />
+        </View>
       </View>
-      {!!form.cover && <Image accessibilityLabel="Ảnh tài liệu đã chọn" source={{ uri: form.cover }} style={styles.picture} />}
-      {scanning ? <View style={publish.row}><ActivityIndicator size="small" color="#FDE68A" />
-        <Text accessibilityLiveRegion="polite" style={publish.pdfText}>AI đang đọc ảnh…</Text>
-      </View> : <Text accessibilityRole={scanError ? 'alert' : undefined} accessibilityLiveRegion="polite" style={publish.pdfText}>
-        {scanFeedback || 'Chọn ảnh bìa thật, rõ chữ. AI sẽ tự điền thông tin đọc được.'}
-      </Text>}
-      <View style={styles.wrap}>
-        <Button caption={form.cover ? 'Đổi ảnh tài liệu' : 'Chọn ảnh tài liệu'} alt onPress={onCover} disabled={scanBusy} />
-        {onCamera && <Button caption="Chụp ảnh tài liệu" alt onPress={onCamera} disabled={scanBusy} />}
+      {!!form.cover && <Image accessibilityLabel="Ảnh tài liệu đã chọn" source={{ uri: form.cover }} resizeMode="contain" style={publish.coverPhoto} />}
+      {(scanning || !!scanFeedback) && <View style={publish.row}>
+        {scanning && <ActivityIndicator size="small" color="#DDF6A9" />}
+        <Text accessibilityRole={scanError ? 'alert' : undefined} accessibilityLiveRegion="polite" style={publish.coverText}>
+          {scanning ? 'AI đang đọc ảnh…' : scanFeedback}
+        </Text>
+      </View>}
+      <View style={publish.row}>
+        <CoverAction label={form.cover ? 'Đổi ảnh tài liệu' : 'Chọn ảnh tài liệu'} icon="folder-open-outline" disabled={scanBusy} onPress={onCover} />
+        {onCamera && <CoverAction label="Chụp ảnh tài liệu" icon="camera-outline" standout disabled={scanBusy} onPress={onCamera} />}
       </View>
+      {form.cover.startsWith('data:') && <CoverAction label="Quét lại" icon="scan-outline" disabled={scanBusy} onPress={onReadCover} />}
       {!!errors.cover && <Text accessibilityRole="alert" style={styles.notice}>{errors.cover}</Text>}
     </View>}
-    <Field appearance="site" label={aiFields.includes('title') ? 'Tên tài liệu · AI' : 'Tên tài liệu'} value={form.title}
-      placeholder={digital ? 'Ví dụ: Đề cương ôn tập Mạng máy tính' : 'Ví dụ: Giáo trình Mạng máy tính'}
-      change={formField('title')} error={errors.title} maxLength={listingTextFields.title.max} />
-    {listingTextKeys.filter(key => key !== 'title').map(key => {
-      const { label, max } = listingTextFields[key];
-      return <Field key={key} appearance="site" label={aiFields.includes(key) ? label + ' · AI' : label} value={form[key]}
-        change={formField(key)} error={errors[key]} multiline={key === 'description'} maxLength={max} />;
-    })}
-    {!digital && <>
-      <Field appearance="site" label="Tình trạng độ mới sách vật lý" placeholder="Ví dụ: Mới 95%, không viết vẽ"
-        value={form.condition} change={formField('condition')} error={errors.condition} maxLength={180} />
-      {(type === 'sale' || type === 'points') && <Field appearance="site" label={type === 'sale' ? 'Giá bán (VNĐ)' : 'Số điểm quy đổi'}
-        placeholder={type === 'points' ? pointsRange.min + '–' + pointsRange.max + ' điểm' : undefined}
-        keyboardType="numeric" value={form.cost} change={formField('cost')} error={errors.cost} />}
-      {type === 'points' && <Text style={styles.small}>Sinh viên dùng EduPoints tích lũy từ học tập và đóng góp để nhận tài liệu.</Text>}
-      {type === 'points' && <Text style={styles.small}>Sau khi quét QR, bạn nhận số điểm quy đổi và có thể nhận thêm {pointsShareReward} điểm cho 3 lượt thưởng đầu tiên, sau đó {standardHandoffReward} điểm mỗi lượt.</Text>}
-    </>}
-    <View style={publish.visibility}>
-      <View style={styles.flex}><Text style={styles.small}>Phạm vi hiển thị</Text>
-        <Text style={publish.range}>{digital ? 'Mở khóa Toàn quốc (63 Tỉnh/Thành)' :
-          'Giao nhận nội vùng ' + [region, school].filter(Boolean).join(' · ')}</Text></View>
-      <Ionicons name={digital ? 'globe-outline' : 'location-outline'} color={digital ? '#0D7490' : '#1B7F5A'} size={20} />
+    <View style={publish.card}>
+      <Text accessibilityRole="header" style={publish.cardTitle}>Thông tin tài liệu</Text>
+      {listingTextKeys.map(key => {
+        const { label, max } = listingTextFields[key];
+        const placeholder = key === 'title' ? (digital ? 'Ví dụ: Đề cương ôn tập Mạng máy tính' : 'Ví dụ: Giáo trình Mạng máy tính') :
+          key === 'subject' ? 'Nhập môn học (ví dụ: Mạng máy tính)' : 'Mô tả chi tiết về tài liệu…';
+        return <PublishField key={key} label={aiFields.includes(key) ? label + ' · AI' : label} value={form[key]} onChangeText={formField(key)}
+          placeholder={placeholder} error={errors[key]} maxLength={max} multiline={key === 'description'} />;
+      })}
+      {!digital && <PublishField label="Tình trạng độ mới sách vật lý" placeholder="Ví dụ: Mới 95%, không viết vẽ…"
+        value={form.condition} onChangeText={formField('condition')} error={errors.condition} maxLength={180} />}
+      {!digital && <PublishField label={type === 'sale' ? 'Giá bán (VNĐ)' : 'Số điểm quy đổi'}
+        placeholder={type === 'sale' ? 'Nhập giá bán' : pointsRange.min + '–' + pointsRange.max + ' điểm'}
+        unit={type === 'sale' ? 'VNĐ' : 'Điểm'} keyboardType="numeric" value={form.cost} onChangeText={formField('cost')} error={errors.cost} />}
+      {type === 'points' && <Text style={publish.hint}>Sau khi quét QR, bạn nhận số điểm quy đổi và có thể nhận thêm {pointsShareReward} điểm cho 3 lượt thưởng đầu tiên, sau đó {standardHandoffReward} điểm mỗi lượt.</Text>}
+    </View>
+    <View style={publish.range}>
+      <Ionicons name={digital ? 'globe-outline' : 'location-outline'} color="#105E48" size={17} />
+      <Text style={publish.hint}>{digital ? 'PDF miễn phí toàn quốc' : 'Giao nhận nội vùng · ' + [region, school].filter(Boolean).join(' · ')}</Text>
     </View>
   </>;
   if (page === 'preview') return <>{!digital && !!form.cover && <Image source={{ uri: form.cover }} style={styles.picture} />}<Text style={styles.heading}>{form.title}</Text><Text>{form.subject} · {category}</Text><Text>{form.description}</Text><Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : listingLabels[type]}</Text><Button caption="Gửi bài để duyệt" onPress={onSubmit} /><Button caption="Chỉnh sửa" alt onPress={onEdit} /></>;
   return <View style={styles.hero}><Ionicons name="checkmark-circle" size={50} color="#287248" /><Text style={styles.heading}>Tài liệu đang chờ duyệt</Text><Button caption="Bài đăng của tôi" onPress={onMine} /></View>;
 }
 
+export function PublishPreviewButton({ disabled, onPress }: { disabled: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel="Xem trước bài đăng" disabled={disabled} onPress={onPress}
+    style={[publish.previewButton, disabled && publish.disabled]}>
+    <Text style={publish.previewLabel}>Xem trước bài đăng</Text>
+    <Ionicons name="arrow-forward" color="#BDE8D6" size={18} style={publish.previewArrow} />
+  </Pressable>;
+}
+
+function CoverAction({ label, icon, disabled, onPress, standout }: {
+  label: string; icon: Icon; disabled: boolean; onPress: () => void; standout?: boolean;
+}) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
+    style={[publish.coverAction, standout && publish.coverActionBright, disabled && publish.disabled]}>
+    <Ionicons name={icon} color={standout ? '#164834' : '#DCF3E9'} size={15} />
+    <Text style={[publish.coverActionText, standout && publish.coverActionInk]}>{label}</Text>
+  </Pressable>;
+}
+
+function PublishField({ label, error, unit, multiline, ...input }: Pick<TextInputProps,
+  'placeholder' | 'value' | 'onChangeText' | 'keyboardType' | 'maxLength' | 'multiline'> & { label: string; error?: string; unit?: string }) {
+  return <View style={publish.field}>
+    <Text style={publish.fieldLabel}>{label} <Text style={publish.required}>*</Text></Text>
+    <View style={[publish.inputBox, !!error && publish.inputError]}>
+      <TextInput {...input} accessibilityLabel={label} accessibilityHint={error} autoCapitalize="none" multiline={multiline}
+        placeholderTextColor="#637D73" style={[publish.input, multiline && publish.multiline]} />
+      {!!unit && <Text style={publish.unit}>{unit}</Text>}
+    </View>
+    {!!error && <Text accessibilityRole="alert" style={publish.error}>{error}</Text>}
+  </View>;
+}
 
 const publish = StyleSheet.create({
+  heading: { gap: 4, paddingBottom: 2 },
+  navigation: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
+  iconControl: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#fff', borderColor: '#DAE8E0', borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center' },
+  title: { color: '#132B24', fontSize: 28, lineHeight: 34, fontWeight: '900' },
+  subtitle: { color: '#506C62', fontSize: 13, lineHeight: 19 },
+  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#DCE9E1', borderRadius: 17, padding: 13, gap: 8 },
+  cardTitle: { color: '#132B24', fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  modes: { flexDirection: 'row', gap: 4, borderRadius: 11, padding: 4, backgroundColor: '#EDF4F0' },
+  mode: { flex: 1, minWidth: 0, minHeight: 51, paddingHorizontal: 4, paddingVertical: 5, gap: 4,
+    justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
+  modeSelected: { backgroundColor: '#105E48' },
+  modeLabel: { flexShrink: 1, color: '#284B40', textAlign: 'center', fontSize: 11, fontWeight: '700', lineHeight: 14 },
+  modeLabelSelected: { color: '#fff' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  paperMode: { flex: 1, minWidth: 0, minHeight: 36, paddingHorizontal: 5, paddingVertical: 5, flexDirection: 'row',
+    alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 9, borderWidth: 1, borderColor: '#DCE9E1' },
+  paperSelected: { backgroundColor: '#E3F2E9', borderColor: '#BADCC8' },
+  paperLabel: { flexShrink: 1, textAlign: 'center', color: '#174437', fontSize: 11, fontWeight: '700' },
+  hint: { flexShrink: 1, color: '#49685D', fontSize: 12, lineHeight: 17 },
   pdfBox: { padding: 14, gap: 10, borderRadius: 17, overflow: 'hidden', backgroundColor: '#0C576F' },
   pdfTitle: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '800' },
-  pdfText: { flexShrink: 1, color: '#F0FAFD', fontSize: 12, lineHeight: 18 },
+  pdfText: { color: '#F0FAFD', fontSize: 12, lineHeight: 18 },
   file: { backgroundColor: '#ffffff24', borderRadius: 10, padding: 10 },
-  fileText: { color: '#BAE6FD', fontSize: 13, fontWeight: '600', flex: 1 },
-  emphasis: { fontWeight: '700' },
-  range: { color: '#1B7F5A', fontSize: 13, fontWeight: '700', marginTop: 3 },
-  scan: { backgroundColor: '#E59A24', borderRadius: 14, paddingHorizontal: 9, paddingVertical: 6 },
-  disabled: { opacity: 0.46 },
+  fileText: { color: '#D6F1FC', fontSize: 13, fontWeight: '600', flex: 1 },
   pill: { color: '#fff', backgroundColor: '#ffffff26', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, fontSize: 11 },
-  coverBox: { gap: 9, backgroundColor: '#0F3D2E', borderRadius: 16, padding: 12, overflow: 'hidden' },
-  visibility: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 13,
-    padding: 12, borderWidth: 1, borderColor: '#DAE9E1' },
-  categoryPanel: { gap: 8, backgroundColor: '#fff', borderRadius: 13, padding: 12, borderWidth: 1, borderColor: '#DAE9E1' },
+  coverBox: { gap: 11, backgroundColor: '#103C31', borderRadius: 17, padding: 13 },
+  coverHeader: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  coverCopy: { flex: 1, minWidth: 0, gap: 4 },
+  aiPill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 4,
+    backgroundColor: '#285742', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
+  aiPillText: { color: '#E0F7B1', fontWeight: '800', fontSize: 9, textTransform: 'uppercase' },
+  coverTitle: { color: '#fff', fontSize: 19, lineHeight: 23, fontWeight: '900' },
+  coverText: { flexShrink: 1, color: '#D6EDE5', fontSize: 12, lineHeight: 17 },
+  scanArt: { width: 78, height: 78, borderRadius: 39, backgroundColor: '#205546', alignItems: 'center', justifyContent: 'center' },
+  scanHalo: { position: 'absolute', top: 8, left: 8, right: 8, bottom: 8, borderRadius: 32, borderWidth: 1, borderStyle: 'dotted', borderColor: '#79AF90' },
+  scanPage: { position: 'absolute', transform: [{ rotate: '-13deg' }] },
+  scanSpark: { position: 'absolute', right: 6, top: 6 },
+  coverPhoto: { width: '100%', height: 144, borderRadius: 11, backgroundColor: '#DCEEE6' },
+  coverAction: { flex: 1, minWidth: 0, minHeight: 37, paddingHorizontal: 6, paddingVertical: 6, borderRadius: 9,
+    borderWidth: 1, borderColor: '#48786A', backgroundColor: '#25584B', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  coverActionBright: { borderColor: '#D4EBA2', backgroundColor: '#DCF4AE' },
+  coverActionText: { color: '#fff', textAlign: 'center', flexShrink: 1, fontSize: 11, fontWeight: '800' },
+  coverActionInk: { color: '#154533' },
+  disabled: { opacity: 0.48 },
+  field: { gap: 4 },
+  fieldLabel: { fontSize: 12, lineHeight: 16, fontWeight: '700', color: '#1A352C' },
+  required: { color: '#AA412F' },
+  inputBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F3F8F5', borderRadius: 9, borderWidth: 1, borderColor: '#DDEAE2' },
+  input: { flex: 1, minWidth: 0, minHeight: 38, paddingHorizontal: 10, paddingVertical: 7, fontSize: 14, color: '#132B24' },
+  multiline: { minHeight: 66, textAlignVertical: 'top' },
+  unit: { marginRight: 8, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, backgroundColor: '#E1F0E8', fontSize: 10, fontWeight: '800', color: '#105E48' },
+  inputError: { borderColor: '#BF5B4D' },
+  error: { color: '#9E3629', fontSize: 12, lineHeight: 16 },
+  range: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 3 },
+  previewButton: { minHeight: 45, borderRadius: 12, backgroundColor: '#105E48', paddingHorizontal: 30, justifyContent: 'center', alignItems: 'center' },
+  previewLabel: { color: '#fff', textAlign: 'center', fontSize: 14, fontWeight: '800' },
+  previewArrow: { position: 'absolute', right: 15 },
 });

@@ -21,7 +21,7 @@ import { appointmentTimestamp, formatAppointment, pastAppointmentMessage, type A
 import { AuthScreen } from './features/auth/AuthScreen';
 import { DiscoveryHome } from './features/catalog/DiscoveryHome';
 import { DocumentAction, DocumentActions, DocumentHeader, DocumentScreen, OpenedPdf } from './features/documents/DocumentScreen';
-import { PublishScreen } from './features/publish/PublishScreen';
+import { PublishPreviewButton, PublishScreen } from './features/publish/PublishScreen';
 import { validatePublish } from './features/publish/validation';
 import { readPickedPdf } from './features/publish/readPdf';
 import { usePublishDraft } from './features/publish/usePublishDraft';
@@ -457,8 +457,8 @@ export default function EduShare() {
   const sitePage = ['community', 'account', 'edit', 'education', 'publish', 'wallet', 'detail', 'appointment', 'dealProgress', 'handoff', 'review', 'profile'].includes(page);
   const dealHeading = page === 'dealProgress' || page === 'handoff' || page === 'review';
   const compactHeading = dealHeading || page === 'profile';
-  const ownHeading = page === 'community' || page === 'account' || page === 'detail' || compactHeading;
-  const formHeading = page === 'publish' || page === 'edit' || page === 'education';
+  const ownHeading = page === 'publish' || page === 'community' || page === 'account' || page === 'detail' || compactHeading;
+  const formHeading = page === 'edit' || page === 'education';
   const goBack = () => { if (!back()) open('home'); };
   const pickPdf = () => void run(async () => {
     const selected = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', multiple: false, copyToCacheDirectory: true });
@@ -558,7 +558,7 @@ export default function EduShare() {
         onCamera={Platform.OS !== 'web' ? () => publishDraft.chooseCover(type, true) : undefined}
         onReadCover={() => publishDraft.rescan(type)} onPickPdf={pickPdf}
         scanBusy={scanBusy} scanning={publishDraft.phase === 'scanning'} scanError={publishDraft.phase === 'error'} scanFeedback={publishDraft.feedback}
-        onSubmit={() => void submit()} onEdit={() => open('publish')} onMine={() => loadList('/documents/mine', 'mine')} />}
+        onBack={goBack} onSubmit={() => void submit()} onEdit={() => open('publish')} onMine={() => loadList('/documents/mine', 'mine')} />}
       {page === 'account' && me && <AccountScreen api={api} me={me} onEdit={() => openProfileEditor('edit')}
         onEducation={() => openProfileEditor('education')} onSaved={() => { setLibraryFilter('saved'); openWorkspacePage('saved'); }}
         onMine={() => loadList('/documents/mine', 'mine')} onDeals={() => showDeals()} onWallet={() => openWorkspacePage('wallet')}
@@ -655,7 +655,7 @@ export default function EduShare() {
         open('dealProgress');
       })} />}
     {page === 'publish' && <View style={styles.siteFooter}>
-      <View style={styles.siteFooterInner}><Button caption="Xem trước bài đăng" onPress={previewDraft} disabled={busy || scanBusy} /></View>
+      <View style={styles.siteFooterInner}><PublishPreviewButton onPress={previewDraft} disabled={busy || scanBusy} /></View>
     </View>}
     </>
   );
