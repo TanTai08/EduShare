@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import { pdfUploadMaxBase64 } from '../../../packages/contracts/index.js';
 import { databaseStatus } from './config/database.js';
 import { errorHandler } from './middlewares/errors.js';
 import academicRoutes from './modules/academic/routes.js';
@@ -22,6 +23,9 @@ import userRoutes from './modules/users/routes.js';
 export function createApp() {
   const app = express();
   app.use(cors());
+  const documentBody = express.json({ limit: pdfUploadMaxBase64 + 1_000_000 });
+  app.post('/documents', documentBody);
+  app.patch('/documents/:id', documentBody);
   app.use(express.json({ limit: '10mb' }));
 
   app.get('/health', (_, res) => res.json({ api: 'ok', database: databaseStatus() }));

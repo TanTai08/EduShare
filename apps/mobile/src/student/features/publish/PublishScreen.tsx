@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View,
 import { Ionicons } from '@expo/vector-icons';
 import {
   bookListingCategory, exchangePointRange, listingCategory, listingLabels, listingTextFields, listingTextKeys,
-  pdfDailyRewardLimit, pdfRewardBands, pointsShareReward, printedListingCategories, publishedListingTypes,
+  pdfDailyRewardLimit, pdfRewardBands, pdfUploadMaxMb, pointsShareReward, printedListingCategories, publishedListingTypes,
   standardHandoffReward, type PublishedListingType,
 } from '../../../../../../packages/contracts';
 import { Button, PanelGradient } from '../../ui';
@@ -44,7 +44,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
       <Text style={publish.subtitle}>Chia sẻ tài liệu học tập với cộng đồng.</Text>
     </View>
     {showHelp && <View style={publish.card}>
-      <Text style={publish.hint}>{digital ? 'Chọn PDF toàn văn có dung lượng tối đa 3 MB. Chỉ chia sẻ tài liệu bạn có quyền đăng.' :
+      <Text style={publish.hint}>{digital ? `Chọn PDF toàn văn có dung lượng tối đa ${pdfUploadMaxMb} MB. Chỉ chia sẻ tài liệu bạn có quyền đăng.` :
         'Dùng ảnh bìa rõ chữ để AI gợi ý thông tin. Kiểm tra lại các trường trước khi gửi duyệt.'}</Text>
     </View>}
     <View style={publish.card}>
@@ -87,7 +87,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
         </View>
         <View style={[publish.row, publish.file]}>
           <Ionicons name="document-text-outline" color="#BAE6FD" size={16} />
-          <Text numberOfLines={1} style={publish.fileText}>{form.fileName || 'Chưa chọn PDF · Tối đa 3 MB'}</Text>
+          <Text numberOfLines={1} style={publish.fileText}>{form.fileName || `Chưa chọn PDF · Tối đa ${pdfUploadMaxMb} MB`}</Text>
         </View>
         <Text style={publish.pdfText}>Sau khi bài được duyệt, AI đọc PDF để tạo tóm tắt và quiz ôn tập.</Text>
       </Pressable>

@@ -1,3 +1,4 @@
+import { pdfUploadMaxBase64, pdfUploadMaxBytes, pdfUploadMaxMb } from '../../../../../../packages/contracts';
 import { Platform } from 'react-native';
 import { File } from 'expo-file-system';
 import type { DocumentPickerAsset } from 'expo-document-picker';
@@ -5,7 +6,7 @@ import type { DocumentPickerAsset } from 'expo-document-picker';
 export async function readPickedPdf(picked: DocumentPickerAsset) {
   const web = Platform.OS === 'web';
   try {
-    if ((picked.size ?? 0) > 3_000_000) throw new Error('Tệp PDF vượt quá 3 MB.');
+    if ((picked.size ?? 0) > pdfUploadMaxBytes) throw new Error(`Tệp PDF vượt quá ${pdfUploadMaxMb} MB.`);
     let pdf: string;
     if (web) {
       const file = picked.file;
@@ -22,7 +23,8 @@ export async function readPickedPdf(picked: DocumentPickerAsset) {
     } else {
       pdf = await new File(picked.uri).base64();
     }
-    if (pdf.length > 4_000_000) throw new Error('Tệp PDF vượt quá 3 MB.');
+    const padding = pdf.endsWith('==') ? 2 : pdf.endsWith('=') ? 1 : 0;
+    if (pdf.length > pdfUploadMaxBase64 || Math.floor(pdf.length * 3 / 4) - padding > pdfUploadMaxBytes) throw new Error(`Tệp PDF vượt quá ${pdfUploadMaxMb} MB.`);
     if (!pdf.startsWith('JVBERi0')) throw new Error('Tệp đính kèm không phải PDF hợp lệ.');
     return pdf;
   } finally {

@@ -1,3 +1,7 @@
+export const pdfUploadMaxMb = 10;
+export const pdfUploadMaxBytes = pdfUploadMaxMb * 1_000_000;
+export const pdfUploadMaxBase64 = Math.ceil(pdfUploadMaxBytes / 3) * 4;
+
 export const schools = [
   { id: 'vku', name: 'ĐH CNTT & TT Việt – Hàn', region: 'Đà Nẵng' },
   { id: 'dut', name: 'ĐH Bách khoa Đà Nẵng', region: 'Đà Nẵng' },

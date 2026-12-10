@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   isListingPdfUrl, listingCategory, listingPriceError, listingTextError,
-  pdfListingCategory, publishedListingTypes, type ListingTextField,
+  pdfListingCategory, pdfUploadMaxBase64, pdfUploadMaxBytes, pdfUploadMaxMb, publishedListingTypes, type ListingTextField,
 } from '../../../../../packages/contracts/index.js';
 import { image, text } from '../../validation.js';
 
@@ -20,7 +20,10 @@ export const listing = z.object({
   price: z.number({ invalid_type_error: 'Giá bán hoặc số điểm phải là số.' }).default(0),
   cover: image.optional(), condition: text(180).optional(), fileUrl: url.optional(),
   fileName: text(160).optional(),
-  pdf: z.string().max(4_200_000, 'Tệp PDF quá lớn.').regex(/^JVBERi0[A-Za-z0-9+/=]+$/, 'Tệp đính kèm không phải PDF hợp lệ.').optional(),
+  pdf: z.string().max(pdfUploadMaxBase64, `Tệp PDF vượt quá ${pdfUploadMaxMb} MB.`)
+    .refine(value => value.startsWith('JVBERi0') && value.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(value),
+      'Tệp đính kèm không phải PDF hợp lệ.')
+    .refine(value => Buffer.byteLength(value, 'base64') <= pdfUploadMaxBytes, `Tệp PDF vượt quá ${pdfUploadMaxMb} MB.`).optional(),
 }).superRefine(({ type, price, fileUrl, pdf, category }, ctx) => {
   if (type === 'digital') {
     if (price !== 0) ctx.addIssue({ code: 'custom', path: ['price'], message: 'Tài liệu tải miễn phí phải có giá bằng 0.' });

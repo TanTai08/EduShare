@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { pdfUploadMaxBytes, pdfUploadMaxMb } from '../../../../../packages/contracts/index.js';
 import { fail } from '../../middlewares/errors.js';
 
 function configuration() {
@@ -8,49 +9,75 @@ function configuration() {
   return cloud && /^[a-z0-9_-]+$/i.test(cloud) && key && secret ? { cloud, key, secret } : undefined;
 }
 
-export async function storeMedia(data: string | undefined, kind: 'image' | 'raw') {
+function sign(parameters: Record<string, string>, secret: string) {
+  const payload = Object.keys(parameters).sort().map(key => `${key}=${parameters[key]}`).join('&');
+  return createHash('sha256').update(payload + secret).digest('hex');
+}
+
+export async function storeMedia(data: string | Buffer | undefined, kind: 'image' | 'raw') {
   const config = configuration();
   if (!data || !config) return undefined;
-  const publicId = 'edushare/' + randomUUID() + (kind === 'raw' ? '.pdf' : '');
-  const timestamp = String(Math.floor(Date.now() / 1000));
-  const signature = createHash('sha256').update('public_id=' + publicId + '&timestamp=' + timestamp + config.secret).digest('hex');
+  const privatePdf = kind === 'raw';
+  const publicId = 'edushare/' + randomUUID() + (privatePdf ? '.pdf' : '');
+  const parameters: Record<string, string> = { public_id: publicId, timestamp: String(Math.floor(Date.now() / 1000)) };
+  if (privatePdf) parameters.type = 'private';
   const body = new FormData();
-  body.append('file', data);
-  body.append('public_id', publicId);
-  body.append('timestamp', timestamp);
+  if (typeof data === 'string') body.append('file', data);
+  else body.append('file', new Blob([new Uint8Array(data)], { type: 'application/pdf' }), 'document.pdf');
+  for (const [key, value] of Object.entries(parameters)) body.append(key, value);
   body.append('api_key', config.key);
-  body.append('signature', signature);
-  const response = await fetch('https://api.cloudinary.com/v1_1/' + config.cloud + '/' + kind + '/upload', {
-    method: 'POST', body, signal: AbortSignal.timeout(15000),
+  body.append('signature', sign(parameters, config.secret));
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${config.cloud}/${kind}/upload`, {
+    method: 'POST', body, signal: AbortSignal.timeout(60000),
   }).catch(() => fail(502, 'Không thể kết nối kho lưu trữ.'));
   if (!response.ok) return fail(502, 'Kho lưu trữ chưa nhận được tệp.');
   const result = await response.json() as { secure_url?: string };
-  if (!result.secure_url || !officialAsset(result.secure_url, config.cloud, kind)) return fail(502, 'Kho lưu trữ trả về địa chỉ tệp không hợp lệ.');
+  const path = officialAsset(result.secure_url, config.cloud, kind, privatePdf ? 'private' : 'upload');
+  if (!path || (privatePdf && privatePdfId(path) !== publicId)) return fail(502, 'Kho lưu trữ trả về địa chỉ tệp không hợp lệ.');
   return result.secure_url;
 }
 
-function officialAsset(value: string, cloud: string, kind: string) {
-  const url = URL.parse(value);
-  return url?.origin === 'https://res.cloudinary.com' && url.pathname.startsWith('/' + cloud + '/' + kind + '/upload/');
+function officialAsset(value: string | undefined, cloud: string, kind: string, type: string) {
+  const url = value ? URL.parse(value) : null;
+  const prefix = `/${cloud}/${kind}/${type}/`;
+  if (url?.origin === 'https://res.cloudinary.com' && url.pathname.startsWith(prefix)) {
+    return url.pathname.slice(prefix.length);
+  }
+}
+
+function privatePdfId(path: string) {
+  return /^(?:v\d+\/)?(edushare\/[a-f0-9-]{36}\.pdf)$/i.exec(path)?.[1];
 }
 
 export async function pdfBytes(doc: { pdf?: Buffer | null; storedPdfUrl?: string | null }) {
   if (doc.pdf) return Buffer.from(doc.pdf);
-  const url = doc.storedPdfUrl;
   const config = configuration();
-  if (!url || !config || !officialAsset(url, config.cloud, 'raw')) return fail(422, 'Tính năng này cần tệp PDF tải trực tiếp lên EduShare.');
-  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10000) })
-    .catch(() => fail(502, 'Không thể đọc PDF từ kho lưu trữ.'));
-  if (!response.ok || !response.body) return fail(502, 'Không thể đọc PDF từ kho lưu trữ.');
+  const storedUrl = doc.storedPdfUrl;
+  if (!storedUrl || !config) return fail(422, 'Tính năng này cần tệp PDF tải trực tiếp lên EduShare.');
+  const privatePath = officialAsset(storedUrl, config.cloud, 'raw', 'private');
+  const publicId = privatePath && privatePdfId(privatePath);
+  let url = storedUrl;
+  if (publicId) {
+    const now = Math.floor(Date.now() / 1000);
+    const parameters = { public_id: publicId, type: 'private', timestamp: String(now), expires_at: String(now + 120) };
+    const query = new URLSearchParams({ ...parameters, api_key: config.key, signature: sign(parameters, config.secret) });
+    url = `https://api.cloudinary.com/v1_1/${config.cloud}/raw/download?${query}`;
+  } else if (!officialAsset(storedUrl, config.cloud, 'raw', 'upload')) {
+    return fail(422, 'Tính năng này cần tệp PDF tải trực tiếp lên EduShare.');
+  }
+  const unavailable = 'Không thể đọc PDF từ kho lưu trữ.';
+  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(30000) })
+    .catch(() => fail(502, unavailable));
+  if (!response.ok || !response.body) return fail(502, unavailable);
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
   try {
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await reader.read().catch(() => fail(502, unavailable));
       if (done) break;
       size += value.byteLength;
-      if (size > 3_200_000) return fail(422, 'Tệp PDF vượt quá dung lượng cho phép.');
+      if (size > pdfUploadMaxBytes) return fail(422, `Tệp PDF vượt quá ${pdfUploadMaxMb} MB.`);
       chunks.push(value);
     }
     return Buffer.concat(chunks, size);

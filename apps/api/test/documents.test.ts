@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pdfApprovalPoints } from '../../../packages/contracts/index.js';
+import { createHash } from 'node:crypto';
+import { pdfApprovalPoints, pdfUploadMaxBytes } from '../../../packages/contracts/index.js';
 import { pdfPageFingerprint } from '../src/modules/documents/approval-reward.js';
+import { pdfBytes, storeMedia } from '../src/modules/media/storage.js';
 import { listing } from '../src/modules/documents/validation.js';
 
 const textbook = {
@@ -61,4 +63,56 @@ test('PDF rewards increase at 5 and 15 eligible pages', () => {
   const body = 'Nội dung hướng dẫn giải bài tập thực hành và cách kiểm tra kết quả';
   assert.equal(pdfPageFingerprint('Bìa Tài liệu 1'), undefined);
   assert.equal(pdfPageFingerprint(body + '\n12'), pdfPageFingerprint(body.toUpperCase() + '\n31'));
+});
+
+
+test('PDF publishing checks the decoded 10 MB limit, including the base64 padding boundary', () => {
+  const digital = { ...textbook, type: 'digital', price: 0 };
+  const pdf = Buffer.alloc(pdfUploadMaxBytes + 1);
+  pdf.write('%PDF-1.4\n');
+  assert.equal(listing.safeParse({ ...digital, pdf: pdf.subarray(0, -1).toString('base64') }).success, true);
+  const oversized = listing.safeParse({ ...digital, pdf: pdf.toString('base64') });
+  assert.equal(oversized.success, false);
+  if (!oversized.success) assert.equal(oversized.error.issues[0]?.message, 'Tệp PDF vượt quá 10 MB.');
+});
+
+test('Cloudinary stores raw PDFs privately and reads them with a short-lived signature', async (t) => {
+  const settings = { CLOUDINARY_CLOUD_NAME: 'test-cloud', CLOUDINARY_API_KEY: 'test-key', CLOUDINARY_API_SECRET: 'test-secret' };
+  const previous = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
+  Object.assign(process.env, settings);
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  const pdf = Buffer.alloc(8_000_000);
+  pdf.write('%PDF-1.4\n');
+  let publicId: string;
+  const verifySignature = (data: FormData | URLSearchParams, keys: string[]) => {
+    const payload = keys.map(key => `${key}=${data.get(key)}`).join('&');
+    assert.equal(data.get('signature'), createHash('sha256').update(payload + settings.CLOUDINARY_API_SECRET).digest('hex'));
+  };
+  const cloudinary = t.mock.method(globalThis, 'fetch', async (address: string, options?: RequestInit) => {
+    const url = new URL(address);
+    assert.equal(url.origin, 'https://api.cloudinary.com');
+    if (url.pathname.endsWith('/upload')) {
+      const form = options?.body as FormData;
+      assert.equal(form.get('type'), 'private');
+      verifySignature(form, ['public_id', 'timestamp', 'type']);
+      assert.deepEqual(Buffer.from(await (form.get('file') as File).arrayBuffer()), pdf);
+      publicId = String(form.get('public_id'));
+      return Response.json({ secure_url: `https://res.cloudinary.com/test-cloud/raw/private/v1/${publicId}` });
+    }
+    assert.equal(url.pathname, '/v1_1/test-cloud/raw/download');
+    assert.equal(url.searchParams.get('public_id'), publicId);
+    assert.equal(url.searchParams.get('type'), 'private');
+    assert.equal(Number(url.searchParams.get('expires_at')) - Number(url.searchParams.get('timestamp')), 120);
+    verifySignature(url.searchParams, ['expires_at', 'public_id', 'timestamp', 'type']);
+    return new Response(new Uint8Array(pdf));
+  });
+  const storedPdfUrl = await storeMedia(pdf, 'raw');
+  assert.deepEqual(await pdfBytes({ storedPdfUrl }), pdf);
+  assert.equal(cloudinary.mock.calls.length, 2);
 });

@@ -104,7 +104,7 @@ router.post('/documents', async (req, res) => {
   if (input.type !== 'digital' && (!input.cover || !input.condition)) return fail(400, 'Sách in cần ảnh bìa thực tế và mô tả tình trạng.');
   const bytes = pdf ? Buffer.from(pdf, 'base64') : undefined;
   const [storedPdfUrl, coverUrl, preview] = await Promise.all([
-    storeMedia(pdf && 'data:application/pdf;base64,' + pdf, 'raw'), storeMedia(input.type === 'digital' ? undefined : input.cover, 'image'),
+    storeMedia(bytes, 'raw'), storeMedia(input.type === 'digital' ? undefined : input.cover, 'image'),
     bytes ? buildPdfCover(bytes) : undefined,
   ]);
   const doc = await models.docs.create({ ...input, ...preview, fileUrl: undefined, cover: input.type === 'digital' ? undefined : coverUrl || input.cover, storedPdfUrl,
@@ -139,7 +139,7 @@ router.patch('/documents/:id', async (req, res) => {
   const { pdf, ...input } = listing.parse(body);
   const bytes = !keepPdf && pdf ? Buffer.from(pdf, 'base64') : undefined;
   const [uploadedPdf, uploadedCover, preview] = await Promise.all([
-    storeMedia(!keepPdf && pdf ? 'data:application/pdf;base64,' + pdf : undefined, 'raw'), storeMedia(input.cover, 'image'),
+    storeMedia(bytes, 'raw'), storeMedia(input.cover, 'image'),
     bytes ? buildPdfCover(bytes) : undefined,
   ]);
   const nextPdf = uploadedPdf || stored || undefined;
