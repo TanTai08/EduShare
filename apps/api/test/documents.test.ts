@@ -146,7 +146,7 @@ test('a Cloudinary Word rejection allows MongoDB fallback and logs only sanitize
     }
   });
   const warn = t.mock.method(console, 'warn', () => {});
-  t.mock.method(globalThis, 'fetch', async () =>
+  const cloudinary = t.mock.method(globalThis, 'fetch', async (_url: string, _options: RequestInit) =>
     Response.json({ error: { message: 'Unsupported format with sensitive diagnostic text' } }, { status: 400 }));
   const bytes = Buffer.from('document bytes');
   assert.equal(await storeMedia(bytes, 'raw', 'doc'), undefined);
@@ -154,5 +154,14 @@ test('a Cloudinary Word rejection allows MongoDB fallback and logs only sanitize
   await assert.rejects(storeMedia(bytes, 'raw', 'pdf'), { status: 502 });
   assert.deepEqual(warn.mock.calls[0]?.arguments, ['Cloudinary upload failed',
     { kind: 'raw', format: 'doc', category: 'format', status: 400, fallback: 'MongoDB' }]);
-  assert.doesNotMatch(JSON.stringify(warn.mock.calls.map(call => call.arguments)), /sensitive|test-secret/);
+  cloudinary.mock.mockImplementationOnce(async (_url: string, options: RequestInit) => {
+    const signature = (options.body as FormData).get('signature');
+    return Response.json({ error: { message: `Private upload blocked for test-key test-secret ${signature}. See https://example.test/token` } }, { status: 403 });
+  });
+  assert.equal(await storeMedia(bytes, 'raw', 'docx'), undefined);
+  assert.deepEqual(warn.mock.calls.at(-1)?.arguments, ['Cloudinary upload failed', {
+    kind: 'raw', format: 'docx', category: 'permissions', status: 403,
+    reason: 'Private upload blocked for [ẩn] [ẩn] [ẩn]. See [url]', fallback: 'MongoDB',
+  }]);
+  assert.doesNotMatch(JSON.stringify(warn.mock.calls.map(call => call.arguments)), /sensitive|test-secret|test-key/);
 });

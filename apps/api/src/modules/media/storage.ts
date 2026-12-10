@@ -24,14 +24,23 @@ function uploadErrorCategory(status: number, providerMessage: unknown) {
   return 'other';
 }
 
+function deniedUploadReason(message: unknown, credentials: readonly string[]) {
+  if (typeof message !== 'string') return;
+  let safeMessage = message;
+  for (const credential of credentials) {
+    safeMessage = safeMessage.replaceAll(credential, '[ẩn]');
+  }
+  return safeMessage.replace(/https?:\/\/\S+/gi, '[url]').replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 240) || undefined;
+}
+
 export async function storeMedia(data: string | Buffer | undefined, kind: 'image' | 'raw', format: DocumentFileFormat = 'pdf') {
   const config = configuration();
   if (!data || !config) return undefined;
   const privateAsset = kind === 'raw';
   const wordFallback = privateAsset && format !== 'pdf';
-  const uploadFailure = (message: string, category: string, status?: number) => {
+  const uploadFailure = (message: string, category: string, status?: number, reason?: string) => {
     console.warn('Cloudinary upload failed', { kind, ...(privateAsset && { format }), category, status,
-      ...(wordFallback && { fallback: 'MongoDB' }) });
+      ...(reason && { reason }), ...(wordFallback && { fallback: 'MongoDB' }) });
     if (!wordFallback) return fail(502, message);
   };
   const publicId = 'edushare/' + randomUUID() + (privateAsset ? '.' + format : '');
@@ -42,7 +51,8 @@ export async function storeMedia(data: string | Buffer | undefined, kind: 'image
   else body.append('file', new Blob([new Uint8Array(data)], { type: documentFileTypes[format] }), 'document.' + format);
   for (const [key, value] of Object.entries(parameters)) body.append(key, value);
   body.append('api_key', config.key);
-  body.append('signature', sign(parameters, config.secret));
+  const signature = sign(parameters, config.secret);
+  body.append('signature', signature);
   const response = await fetch(`https://api.cloudinary.com/v1_1/${config.cloud}/${kind}/upload`, {
     method: 'POST', body, signal: AbortSignal.timeout(60000),
   }).catch(() => undefined);
@@ -50,8 +60,12 @@ export async function storeMedia(data: string | Buffer | undefined, kind: 'image
   const result = await response.json().catch(() => undefined) as
     { secure_url?: string; error?: { message?: unknown } } | undefined;
   if (!response.ok) {
-    const category = uploadErrorCategory(response.status, result?.error?.message);
-    return uploadFailure('Kho lưu trữ chưa nhận được tệp.', category, response.status);
+    const providerMessage = result?.error?.message ?? response.headers.get('x-cld-error');
+    const category = uploadErrorCategory(response.status, providerMessage);
+    const reason = response.status === 403
+      ? deniedUploadReason(providerMessage, [config.key, config.secret, signature])
+      : undefined;
+    return uploadFailure('Kho lưu trữ chưa nhận được tệp.', category, response.status, reason);
   }
   if (typeof result?.secure_url !== 'string') {
     return uploadFailure('Kho lưu trữ trả về địa chỉ tệp không hợp lệ.', 'invalid-response', response.status);
