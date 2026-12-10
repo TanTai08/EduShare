@@ -26,6 +26,7 @@ async function rewardHandoff(deal: InstanceType<typeof models.deals>, now: Date,
     if (!await models.points.exists({ key: 'hold:' + deal.id }).session(session)) return fail(409, 'Giao dịch chưa tạm giữ điểm.');
     await delta(seller, 'payment:' + deal.id, deal.price!, 'Điểm đổi tài liệu', session);
   }
+  await delta(buyer, 'reward:buyer:' + deal.id, 2, 'Thưởng nhận tài liệu qua QR', session);
   const pair = [seller, buyer].sort().join(':');
   const paidToday = await models.points.countDocuments({
     user: seller, rewardKind: { $in: [exchangeBonus, handoffBonus] }, createdAt: { $gte: vietnamDayStart(now) },
