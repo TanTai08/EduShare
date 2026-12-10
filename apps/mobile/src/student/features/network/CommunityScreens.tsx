@@ -1,11 +1,10 @@
 import { HandoffQr } from './DealQr';
-import { barterListingTypes, bookListingCategory } from '../../../../../../packages/contracts';
 import { useState } from 'react';
 import { Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
-import { BookCover, Button, Field, Segments } from '../../ui';
+import { Button, Field, Segments } from '../../ui';
 import { styles } from '../../styles';
 import { useAction, useFeature } from './useFeature';
 
@@ -96,7 +95,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
       <Segments items={[{ id: 'local', label: 'Khu vực ' + region, icon: 'location-outline' },
         { id: 'national', label: 'Toàn quốc', icon: 'globe-outline', iconColor: '#E59A24' }]}
         value={scope} change={value => { setPublished(false); setScope(value); choose(''); }} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={screen.chips}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={feedStyle.chips}>
         <TopicChip label="Tất cả chủ đề" selected={!filter} select={() => { setFilter(''); choose(''); }} />
         {topicKeys.map(key => <TopicChip key={key} label={topics[key]} selected={filter === key}
           select={() => { setFilter(key); choose(''); }} />)}
@@ -216,7 +215,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
             </View>
             <Segments items={[{ id: 'local', label: 'Khu vực ' + region }, { id: 'national', label: 'Công khai Toàn quốc' }]}
               value={postScope} change={setPostScope} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={screen.chips}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={feedStyle.chips}>
               {topicKeys.map(key => <TopicChip key={key} label={topics[key]} selected={topic === key} select={() => setTopic(key)} />)}
             </ScrollView>
             <TextInput accessibilityLabel="Nội dung bài viết" value={draft} onChangeText={setDraft} multiline maxLength={1800}
@@ -264,72 +263,20 @@ function postTime(value?: string) {
   return date.toLocaleDateString('vi-VN');
 }
 
-type Match = { score: number; members: PublicUser[]; books: string[]; difference?: number };
 type Offer = { _id: string; status: string; members: string[]; accepted: string[]; verified: string[]; qrMode?: boolean; people: PublicUser[];
   books: { doc: string; owner: string; receiver: string; title: string; value: number }[] };
-export function BarterScreen({ api, region, chat, userId, initialWant }: { api: Api; region: string; chat: (person: PublicUser) => void; userId: string; initialWant?: string }) {
-  const owned = useFeature<Listing[]>(api, '/documents/mine');
+export function BarterScreen({ api, userId }: { api: Api; userId: string }) {
   const offers = useFeature<Offer[]>(api, '/barter/offers');
-  const matches = useFeature<{ have?: string; want?: string; wants?: string[]; matches: Match[] }>(api, '/barter');
   const action = useAction();
-  const [book, setBook] = useState<string>();
-  const [wants, setWants] = useState<string[]>();
-  const [term, setTerm] = useState(initialWant ?? '');
-  const [mode, setMode] = useState<'direct' | 'loop'>('direct');
-  const have = book ?? matches.data?.have;
-  const current = matches.data?.wants ?? (matches.data?.want ? [matches.data.want] : []);
-  const wishlist = wants ?? current;
-  const books = owned.data?.filter(item => item.category === bookListingCategory && barterListingTypes.some(type => type === item.type) && item.status === 'approved' && !item.fulfilled);
-  const committedBook = books?.find(item => item.id === matches.data?.have);
-  const results = matches.data?.matches.filter(match => (match.members.length === 1) === (mode === 'direct'));
-  function addWant() {
-    const name = term.trim();
-    if (!name || wishlist.length >= 8 || wishlist.some(item => item.toLocaleLowerCase('vi') === name.toLocaleLowerCase('vi'))) return;
-    setWants([...wishlist, name]); setTerm('');
-  }
   return <>
-    <View style={screen.head}><Text accessibilityRole="header" style={[styles.heading, styles.flex]}>Ghép đổi sách</Text>
-      <Text style={screen.pill}>Nội vùng {region}</Text></View>
-    <View style={screen.card}>
-      <Text style={screen.fieldHeading}>Sách bạn đang có</Text>
-      {owned.loading && <Text>Đang tải sách của bạn…</Text>}
-      {!books?.length && !owned.loading && <Text style={styles.small}>Đăng một sách in và chờ duyệt để bắt đầu ghép đổi.</Text>}
-      {books?.map(item => <Button key={item.id} caption={item.title} alt={have !== item.id} onPress={() => setBook(item.id)} />)}
-      <Text style={screen.fieldHeading}>Sách kỳ tới bạn cần</Text>
-      <View style={styles.wrap}>{wishlist.map(item => <Pressable key={item} accessibilityRole="button" accessibilityLabel={'Bỏ ' + item}
-        onPress={() => setWants(wishlist.filter(name => name !== item))} style={screen.wish}>
-        <Text style={screen.chipText}>{item} ×</Text></Pressable>)}</View>
-      <Field label="Sách bạn cần" value={term} change={setTerm} maxLength={130} />
-      <View style={styles.wrap}><Button caption="Thêm" alt disabled={!term.trim() || wishlist.length >= 8} onPress={addWant} />
-        <Button caption="Lưu và tìm đối tác" disabled={!have || action.busy || (!wishlist.length && !current.length && !term.trim())}
-          onPress={() => void action.run(async () => {
-            const next = term.trim() && wishlist.length < 8 ? [...wishlist, term.trim()] : wishlist;
-            await api('/barter', 'PUT', { have, wants: next });
-            setTerm(''); setWants(undefined); matches.refresh();
-          })} /></View>
-    </View>
-    <Segments items={[{ id: 'direct', label: 'Ghép 1-1 (trực tiếp)' }, { id: 'loop', label: 'Ghép vòng tròn 3 chiều' }]} value={mode} change={setMode} />
-    {results?.length === 0 && <Text style={styles.small}>Chưa có đối tác phù hợp trong khu vực này.</Text>}
-    {results?.map((match, index) => <View key={index} style={screen.card}>
-      <View style={screen.head}><Text style={screen.pill}>{match.score}% khớp từ khóa</Text><Text style={styles.small}>Cùng vùng {region}</Text></View>
-      {match.members.length === 1 ? <View style={screen.matchArt}>
-        {committedBook && <BookCover doc={committedBook} />}<Ionicons name="repeat-outline" size={25} color="#1B7F5A" />
-        <BookCover doc={{ type: 'sale', title: match.books[0] }} />
-      </View> : <Text style={styles.body}>Bạn → {match.members.map(person => person.name).join(' → ')} → Bạn</Text>}
-      <Text style={styles.body}>{match.books.join(' → ')}</Text>
-      {match.difference !== undefined && <Text style={styles.small}>{match.difference === 0 ? 'Đổi ngang' :
-        (match.difference > 0 ? 'Bạn bù ' : 'Đối tác bù ') + Math.abs(match.difference) + ' EduPoints dự kiến'}</Text>}
-      <Button caption="Gửi đề nghị đổi sách" disabled={action.busy} onPress={() => void action.run(async () => {
-        await api('/barter/offers', 'POST', { partners: match.members.map(person => person.id) }); offers.refresh();
-      })} />
-      {match.members.map(person => <Button key={person.id} caption={'Chat với ' + person.name} alt onPress={() => chat(person)} />)}
-    </View>)}
-    <View style={styles.panel}><Text style={styles.heading}>Đề nghị đã gửi và nhận</Text><Button caption="Cập nhật đề nghị" alt onPress={offers.refresh} /></View>
+    {offers.loading && <Text>Đang tải giao dịch cũ…</Text>}
+    {offers.data?.length === 0 && <Text>Chưa có đề nghị đổi sách cũ.</Text>}
+    {offers.error && <Button caption="Tải lại giao dịch" onPress={offers.refresh} />}
     {offers.data?.map(offer => {
       const status = { proposed: 'Chờ các bên đồng ý', agreed: 'Đã đồng ý · Chờ trao sách', completed: 'Đã hoàn tất', cancelled: 'Đã hủy' }[offer.status];
       const adjustment = offer.books.reduce((sum, book) => sum + (book.owner === userId ? book.value : book.receiver === userId ? -book.value : 0), 0);
       const update = (command: 'accept' | 'cancel') => void action.run(async () => {
-        await api('/barter/offers/' + offer._id, 'POST', { action: command }); offers.refresh(); matches.refresh(); owned.refresh();
+        await api('/barter/offers/' + offer._id, 'POST', { action: command }); offers.refresh();
       });
       return <View key={offer._id} style={styles.panel}>
         <Text style={styles.bold}>{status} · {offer.people.map(person => person.name).join(' → ')}</Text>
@@ -341,30 +288,18 @@ export function BarterScreen({ api, region, chat, userId, initialWant }: { api: 
         {offer.status === 'agreed' && (!offer.qrMode || !offer.verified.includes(userId)) &&
           <HandoffQr scan={async code => {
               await api('/barter/offers/' + offer._id, 'POST', { action: 'scan', code });
-              offers.refresh(); matches.refresh(); owned.refresh();
+              offers.refresh();
             }} />}
         {['agreed', 'proposed'].includes(offer.status) && <Button caption="Hủy đề nghị" disabled={action.busy} alt onPress={() => update('cancel')} />}
       </View>;
     })}
-    {!!(action.error || matches.error || owned.error || offers.error) && <Text style={styles.notice}>{action.error || matches.error || owned.error || offers.error}</Text>}
+    {!!(action.error || offers.error) && <Text style={styles.notice}>{action.error || offers.error}</Text>}
   </>;
 }
 
 
-const screen = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderRadius: 16, borderColor: '#DAE9E1', borderWidth: 1, padding: 12, gap: 10 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  chips: { flexDirection: 'row', gap: 6 },
-  wish: { paddingHorizontal: 9, minHeight: 34, justifyContent: 'center', backgroundColor: '#E7F3EC', borderRadius: 18, maxWidth: '100%' },
-  chipText: { color: '#0F3D2E', fontSize: 12, fontWeight: '700' },
-  pill: { color: '#1B7F5A', backgroundColor: '#E6F4EE', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4,
-    fontSize: 11, fontWeight: '800' },
-  fieldHeading: { fontSize: 12, textTransform: 'uppercase', fontWeight: '800', color: '#426757' },
-  matchArt: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', padding: 11, backgroundColor: '#F4F8F5',
-    borderWidth: 1, borderColor: '#DAE9E1', borderRadius: 14 },
-});
-
 const feedStyle = StyleSheet.create({
+  chips: { flexDirection: 'row', gap: 6 },
   posted: { borderRadius: 12, padding: 11, backgroundColor: '#E6F4EE', color: '#0F3D2E', fontSize: 13, fontWeight: '700' },
   header: { gap: 11, paddingBottom: 12, borderBottomWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff', marginHorizontal: -16, marginTop: -12, paddingHorizontal: 16, paddingTop: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },

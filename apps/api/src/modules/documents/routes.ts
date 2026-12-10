@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Types } from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import { z } from 'zod';
 import { models } from '../../models.js';
 import { auth, checkParticipation, requireStudent } from '../../middlewares/auth.js';
@@ -115,7 +115,16 @@ router.patch('/documents/:id', async (req, res) => {
   const user = await requireStudent(req);
   checkParticipation(user);
   const id = objectId.parse(req.params.id);
-  const previous = await models.docs.findOne({ _id: id, owner: user.id, status: 'revision' }).select('+pdf +storedPdfUrl') || fail(404, 'Chỉ sửa được bài được yêu cầu bổ sung.');
+  const editable = { _id: id, owner: user.id, $or: [
+    { status: 'revision' },
+    { status: { $in: ['approved', 'pending'] }, type: { $in: ['gift', 'barter'] } },
+  ] };
+  const previous = await models.docs.findOne(editable).select('+pdf +storedPdfUrl')
+    || fail(404, 'Chỉ sửa được bài cần bổ sung hoặc bài đang dùng hình thức cũ.');
+  const usesOldMode = previous.type === 'gift' || previous.type === 'barter';
+  if (usesOldMode && req.body?.type === 'digital') {
+    return fail(400, 'Hãy chọn Đổi điểm hoặc Bán giá rẻ cho bài tài liệu giấy.');
+  }
   const body = { ...req.body };
   const keepPdf = body.type === 'digital' && !body.fileUrl && !body.pdf;
   const keepCover = body.type === 'digital' ? previous.type === 'digital' : body.cover === previous.cover;
@@ -137,20 +146,28 @@ router.patch('/documents/:id', async (req, res) => {
   if (input.type !== 'digital' && (!nextCover || !input.condition)) return fail(400, 'Sách in cần ảnh bìa thực tế và mô tả tình trạng.');
   const nextFileName = keepPdf ? previous.fileName : input.fileName || 'tai-lieu.pdf';
   const fileUrl = stored ? undefined : input.fileUrl;
-  const doc = await models.docs.findOneAndUpdate({ _id: id, owner: user.id, status: 'revision' }, { $set: {
-    ...preview, title: input.title, subject: input.subject, category: input.category, description: input.description, type: input.type, price: input.price,
-    ...(input.condition && { condition: input.condition }), ...(nextCover && { cover: nextCover }), ...(fileUrl && { fileUrl }),
-    ...(nextPdf && { storedPdfUrl: nextPdf }), ...(pdf && !nextPdf && { pdf: Buffer.from(pdf, 'base64') }),
-    ...((pdf || nextPdf) && { fileName: nextFileName || 'tai-lieu.pdf' }),
-    status: 'pending', submittedAt: new Date(), feedback: '',
-  }, $unset: { ...(!input.condition && { condition: 1 }), ...(!nextCover && { cover: 1 }),
-    ...(!keepCover && { coverSource: 1, coverIllustration: 1 }), ...(!fileUrl && { fileUrl: 1 }),
-    ...(!keepPdf && !preview?.pdfThumbnail && { pdfThumbnail: 1 }),
-    ...(!keepPdf && preview?.hasPdfThumbnail === undefined && { hasPdfThumbnail: 1 }),
-    ...(!keepPdf && !preview?.pdfPageCount && { pdfPageCount: 1 }),
-    ...(!nextPdf && { storedPdfUrl: 1 }), ...((!pdf || nextPdf) && { pdf: 1 }), ...(!pdf && !nextPdf && { fileName: 1 }) },
-    $inc: { revisions: 1 },
-  }, { new: true }) || fail(409, 'Bài đăng đã đổi trạng thái.');
+  const doc = await mongoose.connection.transaction(async session => {
+    if (usesOldMode) {
+      if (await models.deals.exists({ doc: id, status: { $in: ['requested', 'scheduled', 'waiting', 'completed'] } }).session(session) ||
+        await models.swapOffers.exists({ 'books.doc': id, status: { $in: ['proposed', 'agreed'] } }).session(session)) {
+        return fail(409, 'Bài này đang có giao dịch hoặc đã giao nhận. Bạn có thể theo dõi trong Lịch sử giao dịch.');
+      }
+    }
+    return await models.docs.findOneAndUpdate({ ...editable, updatedAt: previous.updatedAt }, { $set: {
+        ...preview, title: input.title, subject: input.subject, category: input.category, description: input.description, type: input.type, price: input.price,
+        ...(input.condition && { condition: input.condition }), ...(nextCover && { cover: nextCover }), ...(fileUrl && { fileUrl }),
+        ...(nextPdf && { storedPdfUrl: nextPdf }), ...(pdf && !nextPdf && { pdf: Buffer.from(pdf, 'base64') }),
+        ...((pdf || nextPdf) && { fileName: nextFileName || 'tai-lieu.pdf' }),
+        status: 'pending', submittedAt: new Date(), feedback: '',
+      }, $unset: { ...(!input.condition && { condition: 1 }), ...(!nextCover && { cover: 1 }),
+        ...(!keepCover && { coverSource: 1, coverIllustration: 1 }), ...(!fileUrl && { fileUrl: 1 }),
+        ...(!keepPdf && !preview?.pdfThumbnail && { pdfThumbnail: 1 }),
+        ...(!keepPdf && preview?.hasPdfThumbnail === undefined && { hasPdfThumbnail: 1 }),
+        ...(!keepPdf && !preview?.pdfPageCount && { pdfPageCount: 1 }),
+        ...(!nextPdf && { storedPdfUrl: 1 }), ...((!pdf || nextPdf) && { pdf: 1 }), ...(!pdf && !nextPdf && { fileName: 1 }) },
+        $inc: { revisions: 1 },
+    }, { new: true, session }) || fail(409, 'Bài đăng đã đổi trạng thái.');
+  });
   res.json(await serializeDoc(doc));
 });
 router.post('/documents/:id/save', async (req, res) => {

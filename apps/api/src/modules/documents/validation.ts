@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
-  bookListingCategory, isListingPdfUrl, listingCategory, listingPriceError, listingTextError,
-  listingTypes, photoListingCategory, type ListingTextField,
+  isListingPdfUrl, listingCategory, listingPriceError, listingTextError,
+  pdfListingCategory, publishedListingTypes, type ListingTextField,
 } from '../../../../../packages/contracts/index.js';
 import { image, text } from '../../validation.js';
 
@@ -16,7 +16,7 @@ const url = z.string().trim().refine(isListingPdfUrl, 'Vui lòng nhập liên k�
 export const listing = z.object({
   title: requiredText('title'), subject: requiredText('subject'),
   category: z.string().max(70).optional(), description: requiredText('description'),
-  type: z.enum(listingTypes),
+  type: z.enum(publishedListingTypes, { errorMap: () => ({ message: 'Chọn PDF miễn phí, Đổi điểm hoặc Bán giá rẻ.' }) }),
   price: z.number({ invalid_type_error: 'Giá bán hoặc số điểm phải là số.' }).default(0),
   cover: image.optional(), condition: text(180).optional(), fileUrl: url.optional(),
   fileName: text(160).optional(),
@@ -27,16 +27,10 @@ export const listing = z.object({
     if (!fileUrl && !pdf) ctx.addIssue({ code: 'custom', path: ['fileUrl'], message: 'Vui lòng chọn tệp PDF hoặc nhập liên kết HTTPS.' });
     return;
   }
-  if (type === 'barter' && category && listingCategory('sale', category) !== bookListingCategory) {
-    ctx.addIssue({ code: 'custom', path: ['category'], message: 'Đổi sách 1-1 dùng cho danh mục Sách & giáo trình.' });
+  if (category?.trim().toLowerCase() === pdfListingCategory.toLowerCase()) {
+    ctx.addIssue({ code: 'custom', path: ['category'], message: 'Chọn Sách & giáo trình hoặc Tài liệu photo cho bài bản in.' });
   }
-  if (type === 'gift' && category && listingCategory('sale', category) !== photoListingCategory) {
-    ctx.addIssue({ code: 'custom', path: ['category'], message: 'Tặng 0đ dùng cho danh mục Tài liệu photo.' });
-  }
-  if ((type === 'barter' || type === 'gift') && price !== 0) {
-    ctx.addIssue({ code: 'custom', path: ['price'], message: 'Hình thức này có giá bằng 0.' });
-  }
-  const priceError = type === 'sale' || type === 'points' ? listingPriceError(type, price, category) : undefined;
+  const priceError = listingPriceError(type, price, category);
   if (priceError) ctx.addIssue({ code: 'custom', path: ['price'], message: priceError });
   if (fileUrl || pdf) ctx.addIssue({ code: 'custom', path: ['fileUrl'], message: 'Tệp PDF chỉ dùng cho tài liệu tải miễn phí.' });
 }).transform(doc => ({ ...doc, category: listingCategory(doc.type, doc.category) }));

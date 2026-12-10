@@ -1,3 +1,4 @@
+import { publishedListingTypes } from '../../../../../packages/contracts/index.js';
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
@@ -83,7 +84,7 @@ router.post('/community/:id/comments', async (req, res) => {
   const post = await visiblePost(user, objectId.parse(req.params.id));
   const input = z.object({ body: text(1200), parent: objectId.optional(), doc: objectId.optional() }).parse(req.body);
   if (input.parent && !await models.communityComments.exists({ _id: input.parent, post: post.id })) return fail(404, 'Không tìm thấy bình luận gốc.');
-  if (input.doc && !await models.docs.exists({ _id: input.doc, status: 'approved' })) return fail(404, 'Không tìm thấy tài liệu đã duyệt.');
+  if (input.doc && !await models.docs.exists({ _id: input.doc, status: 'approved', type: { $in: publishedListingTypes } })) return fail(404, 'Không tìm thấy tài liệu đã duyệt.');
   const saved = await models.communityComments.create({ ...input, post: post.id, author: user.id });
   res.status(201).json({ id: saved.id });
 });

@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { Listing } from '../../../../../../packages/contracts';
+import { listingLabels, type Listing } from '../../../../../../packages/contracts';
 import type { Appointment } from '../../../../../../packages/contracts/appointment';
 import type { Api } from '../../../services/api';
 import { BookCover, PanelGradient } from '../../ui';
@@ -28,7 +28,7 @@ export function AppointmentForm({ doc, api, place, pickup, appointment, onPlace,
       <View style={s.bookTop}>
         <BookCover doc={doc} />
         <View style={styles.flex}>
-          <Text style={s.tag}>{sample ? 'MẪU · #' + sample[2] : cash ? 'BẢN IN BÁN' : gifted ? 'TẶNG 0Đ' : 'ĐỔI ĐIỂM'}</Text>
+          <Text style={s.tag}>{listingLabels[doc.type]}</Text>
           <Text style={s.title}>{sample?.[1] ?? doc.title}</Text>
           <Text style={s.author}>{[doc.owner?.name, doc.owner?.school].filter(Boolean).join(' · ')}</Text>
         </View>

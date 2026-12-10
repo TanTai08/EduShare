@@ -1,35 +1,30 @@
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { bookListingCategory, listingCategories, listingCategory, listingTextFields, listingTextKeys, exchangePointRange, pdfDailyRewardLimit, pdfListingCategory, pdfRewardBands, pointsShareReward, standardHandoffReward, printedListingModes, type ListingType } from '../../../../../../packages/contracts';
+import { listingCategory, listingLabels, listingTextFields, listingTextKeys, exchangePointRange, pdfDailyRewardLimit, pdfRewardBands, pointsShareReward, standardHandoffReward, printedListingCategories, publishedListingTypes, type PublishedListingType } from '../../../../../../packages/contracts';
 import { Button, Field, PanelGradient, Segments } from '../../ui';
 import { styles } from '../../styles';
 import { money, type blank } from '../../models';
 import type { PublishErrors } from './validation';
 
 export function PublishScreen({ page, region, school, form, aiFields, errors, type, formField, chooseType, onCover, onCamera, onReadCover, onPickPdf,
-  scanBusy, scanning, scanError, scanFeedback,
+  scanBusy, scanning, scanError, scanFeedback, changingLegacyMode,
   onSubmit, onEdit, onMine }: {
-  page: 'publish' | 'preview' | 'posted'; region: string; school?: string; form: typeof blank; aiFields: string[]; errors: PublishErrors; type: ListingType;
-  formField: (key: keyof typeof blank) => (value: string) => void; chooseType: (type: ListingType) => void;
+  page: 'publish' | 'preview' | 'posted'; region: string; school?: string; form: typeof blank; aiFields: string[]; errors: PublishErrors; type: PublishedListingType;
+  formField: (key: keyof typeof blank) => (value: string) => void; chooseType: (type: PublishedListingType) => void;
   onCover: () => void; onCamera?: () => void; onReadCover: () => void; onPickPdf: () => void;
-  scanBusy: boolean; scanning: boolean; scanError: boolean; scanFeedback: string;
+  scanBusy: boolean; scanning: boolean; scanError: boolean; scanFeedback: string; changingLegacyMode: boolean;
   onSubmit: () => void; onEdit: () => void; onMine: () => void;
 }) {
   const digital = type === 'digital';
   const category = listingCategory(type, form.category);
   const pointsRange = exchangePointRange(category);
-  const modeLabels = { digital: 'Miễn phí', sale: 'Bán', barter: 'Đổi sách 1-1', points: 'Đổi điểm', gift: 'Tặng 0đ' };
+  const modes = changingLegacyMode ? publishedListingTypes.filter(item => item !== 'digital') : publishedListingTypes;
   if (page === 'publish') return <>
-    <Segments value={category} items={listingCategories.map(item => ({ id: item, label: item }))}
-      change={item => {
-        if (scanBusy || category === item) return;
-        if (item === pdfListingCategory) { chooseType('digital'); return; }
-        formField('category')(item);
-        if (!printedListingModes[item].some(mode => mode === type)) chooseType(item === bookListingCategory ? 'sale' : 'gift');
-      }} />
-    {!digital && category !== pdfListingCategory && <View style={publish.categoryPanel}>
-      <Text style={styles.small}>Hình thức chia sẻ</Text>
-      <Segments value={type} change={chooseType} items={printedListingModes[category].map(item => ({ id: item, label: modeLabels[item] }))} />
+    <Text style={styles.small}>Hình thức chia sẻ</Text>
+    <Segments value={type} items={modes.map(item => ({ id: item, label: listingLabels[item] }))} change={chooseType} />
+    {!digital && <View style={publish.categoryPanel}>
+      <Text style={styles.small}>Loại tài liệu giấy</Text>
+      <Segments value={category} change={item => { if (!scanBusy) formField('category')(item); }} items={printedListingCategories.map(item => ({ id: item, label: item }))} />
     </View>}
     {digital && <>
       <Pressable accessibilityRole="button" accessibilityLabel="Chọn tệp PDF" onPress={onPickPdf} style={publish.pdfBox}>
@@ -82,6 +77,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
       {(type === 'sale' || type === 'points') && <Field appearance="site" label={type === 'sale' ? 'Giá bán (VNĐ)' : 'Số điểm quy đổi'}
         placeholder={type === 'points' ? pointsRange.min + '–' + pointsRange.max + ' điểm' : undefined}
         keyboardType="numeric" value={form.cost} change={formField('cost')} error={errors.cost} />}
+      {type === 'points' && <Text style={styles.small}>Sinh viên dùng EduPoints tích lũy từ học tập và đóng góp để nhận tài liệu.</Text>}
       {type === 'points' && <Text style={styles.small}>Sau khi quét QR, bạn nhận số điểm quy đổi và có thể nhận thêm {pointsShareReward} điểm cho 3 lượt thưởng đầu tiên, sau đó {standardHandoffReward} điểm mỗi lượt.</Text>}
     </>}
     <View style={publish.visibility}>
@@ -91,7 +87,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
       <Ionicons name={digital ? 'globe-outline' : 'location-outline'} color={digital ? '#0D7490' : '#1B7F5A'} size={20} />
     </View>
   </>;
-  if (page === 'preview') return <>{!digital && !!form.cover && <Image source={{ uri: form.cover }} style={styles.picture} />}<Text style={styles.heading}>{form.title}</Text><Text>{form.subject} · {category}</Text><Text>{form.description}</Text><Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : modeLabels[type]}</Text><Button caption="Gửi bài để duyệt" onPress={onSubmit} /><Button caption="Chỉnh sửa" alt onPress={onEdit} /></>;
+  if (page === 'preview') return <>{!digital && !!form.cover && <Image source={{ uri: form.cover }} style={styles.picture} />}<Text style={styles.heading}>{form.title}</Text><Text>{form.subject} · {category}</Text><Text>{form.description}</Text><Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : listingLabels[type]}</Text><Button caption="Gửi bài để duyệt" onPress={onSubmit} /><Button caption="Chỉnh sửa" alt onPress={onEdit} /></>;
   return <View style={styles.hero}><Ionicons name="checkmark-circle" size={50} color="#287248" /><Text style={styles.heading}>Tài liệu đang chờ duyệt</Text><Button caption="Bài đăng của tôi" onPress={onMine} /></View>;
 }
 

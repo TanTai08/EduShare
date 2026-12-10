@@ -1,5 +1,5 @@
 import type { InferSchemaType, Types } from 'mongoose';
-import { bookCategoryAliases, bookListingCategory, listingCategory, listingTypes, pdfListingCategory, photoListingCategory, type ListingType } from '../../../../../packages/contracts/index.js';
+import { bookCategoryAliases, bookListingCategory, listingCategory, listingTypes, pdfListingCategory, photoListingCategory, publishedListingTypes, type ListingType } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
 import { publicUser } from '../users/profile.js';
 
@@ -22,7 +22,7 @@ export const listingCategoryExpression = {
 
 export async function findAvailableDocuments(match: Record<string, unknown>, limit: number, fields?: Record<string, 1>) {
   return models.docs.aggregate<StoredDocument>([
-    { $match: match },
+    { $match: { $and: [match, { type: { $in: publishedListingTypes } }] } },
     { $sort: { createdAt: -1 } },
     { $project: { pdf: 0, storedPdfUrl: 0, pdfThumbnail: 0 } },
     { $set: { listingId: { $toString: '$_id' } } },

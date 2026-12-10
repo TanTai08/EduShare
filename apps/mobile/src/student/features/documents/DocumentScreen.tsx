@@ -1,6 +1,6 @@
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { type Listing, type PublicUser, listingLabels } from '../../../../../../packages/contracts';
+import { type Listing, type PublicUser, isPublishedListingType, listingLabels } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
 import { Avatar, BookCover, Button } from '../../ui';
 import { styles } from '../../styles';
@@ -13,7 +13,7 @@ type Icon = React.ComponentProps<typeof Ionicons>['name'];
 export function DocumentHeader({ doc, saved, onBack, onSave, busy }: {
   doc: Listing; saved: boolean; onBack: () => void; onSave: () => void; busy: boolean;
 }) {
-  const titles = { digital: 'Tài liệu PDF & AI Học tập', sale: 'Chi tiết bản in bán', points: 'Chi tiết bản in đổi điểm',
+  const titles = { digital: 'Tài liệu PDF & AI Học tập', sale: 'Chi tiết tài liệu bán', points: 'Chi tiết bản in đổi điểm',
     barter: 'Chi tiết sách đổi 1-1', gift: 'Chi tiết tài liệu tặng' };
   const title = titles[doc.type];
   return <View style={[styles.siteHeading, detail.navigation]}>
@@ -46,10 +46,11 @@ export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: 
           <Text style={detail.coverLabel}>{hasCover && !doc.coverIllustration ? 'Ảnh bìa do người đăng cung cấp' : 'Ảnh minh họa'}</Text>}
       </View>
       <View style={styles.row}>
-        <Text style={[detail.tag, points && detail.pointsTag]}>{doc.type === 'sale' ? 'Bản in bán' : doc.type === 'points' ? 'Đổi điểm' : listingLabels[doc.type]}</Text>
+        <Text style={[detail.tag, points && detail.pointsTag]}>{listingLabels[doc.type]}</Text>
         <Text style={[detail.meta, styles.flex]}>{[doc.subject, owner?.region].filter(Boolean).join(' · ')}</Text>
       </View>
       <Text accessibilityRole="header" style={detail.title}>{doc.title}</Text>
+      {!doc.fulfilled && !isPublishedListingType(doc.type) && <Text style={styles.small}>Bài dùng hình thức cũ và đã ngừng nhận giao dịch mới.</Text>}
       <View style={[styles.row, detail.priceRow]}>
         <Text style={[detail.price, points && detail.pointsPrice]}>{price(doc)}</Text>
         {reputation?.rating !== undefined && <Text style={detail.meta}>

@@ -28,7 +28,11 @@ export type AcademicMajor = {
 };
 export type EducationSelection = { schoolId: string; majorId?: string; specializationId?: string; customSchool?: string; customMajor?: string; region?: string };
 
-export const listingTypes = ['digital', 'sale', 'points', 'gift', 'barter'] as const;
+export const publishedListingTypes = ['digital', 'points', 'sale'] as const;
+export type PublishedListingType = typeof publishedListingTypes[number];
+export const listingTypes = [...publishedListingTypes, 'gift', 'barter'] as const;
+export const isPublishedListingType = (value: unknown): value is PublishedListingType =>
+  publishedListingTypes.some(type => type === value);
 export type ListingType = typeof listingTypes[number];
 export const barterListingTypes = ['sale', 'points', 'barter'] as const;
 export type DealStatus = 'requested' | 'scheduled' | 'waiting' | 'completed' | 'cancelled';
@@ -42,7 +46,7 @@ export type Listing = {
   status: 'pending' | 'approved' | 'revision' | 'rejected' | 'removed'; feedback?: string;
 };
 export const listingLabels: Record<ListingType, string> = {
-  digital: 'Tải miễn phí', sale: 'Bán bản in', points: 'Nhận bằng điểm', gift: 'Tặng 0đ', barter: 'Đổi sách 1-1',
+  digital: 'PDF miễn phí', sale: 'Bán giá rẻ (VNĐ)', points: 'Đổi điểm (EduPoints)', gift: 'Tặng 0đ', barter: 'Đổi sách 1-1',
 };
 export const pdfListingCategory = 'File PDF';
 export const bookListingCategory = 'Sách & giáo trình';
@@ -67,10 +71,6 @@ export function pdfApprovalPoints(pages: number) {
   }
   return points;
 }
-export const printedListingModes = {
-  [bookListingCategory]: ['sale', 'barter', 'points'],
-  [photoListingCategory]: ['gift', 'points', 'sale'],
-} satisfies Record<PrintedListingCategory, ListingType[]>;
 export function listingCategory(type: ListingType, value?: string | null) {
   if (type === 'digital') return pdfListingCategory;
   const name = value?.trim().toLowerCase();

@@ -1,6 +1,6 @@
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { Listing, PublicUser } from '../../../../../../packages/contracts';
+import { listingLabels, type Listing, type PublicUser } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
 import { price } from '../../models';
 import { useFeature } from '../network/useFeature';
@@ -33,7 +33,6 @@ const forest = '#0F3D2E';
 const emerald = '#1B7F5A';
 const muted = '#526C61';
 const amber = '#E59A24';
-const types = { digital: 'PDF miễn phí', sale: 'Bản in bán', points: 'Đổi điểm', gift: 'Tặng 0đ', barter: 'Đổi sách 1-1' };
 const monthFormat = new Intl.DateTimeFormat('en-GB', { month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 const reviewDateFormat = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 
@@ -135,7 +134,7 @@ export function PublicProfileScreen({ person, api, onOpen }: {
           onPress={() => onOpen(book)} style={({ pressed }) => [s.rowCard, s.listing, pressed && s.pressed]}>
           <View style={s.fill}>
             <Text style={s.rowTitle} numberOfLines={2}>{book.title}</Text>
-            <Text style={s.meta}>{[types[book.type], book.type === 'digital' ? 'Toàn quốc' : profile.region].filter(Boolean).join(' · ')}</Text>
+            <Text style={s.meta}>{[listingLabels[book.type], book.type === 'digital' ? 'Toàn quốc' : profile.region].filter(Boolean).join(' · ')}</Text>
           </View>
           <Text style={[s.price, book.type === 'points' && s.points]}>{price(book)}</Text>
           <Ionicons name="chevron-forward" size={14} color={emerald} />

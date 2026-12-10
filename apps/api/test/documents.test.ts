@@ -36,21 +36,16 @@ test('PDF category is automatic and old print categories map to the two print ch
   assert.equal(listing.parse({ ...textbook, type: 'digital', price: 0, fileUrl: 'https://example.com/notes.pdf' }).category, 'File PDF');
 });
 
-test('photo listings let students set the selling price or give the material away', () => {
+test('only the three active modes can be published', () => {
   const photo = { ...textbook, category: 'Tài liệu photo' };
   for (const price of [8_000, 17_300]) {
     assert.equal(listing.parse({ ...photo, price }).price, price);
   }
-  assert.equal(listing.parse({ ...photo, type: 'gift', price: 0 }).category, 'Tài liệu photo');
-  assert.equal(listing.safeParse({ ...photo, type: 'gift', price: 8_000 }).success, false);
-  assert.equal(listing.safeParse({ ...photo, type: 'barter', price: 0 }).success, false);
-});
-
-test('textbook listings support a 1-to-1 swap and accept independently set exchange points', () => {
-  const book = { ...textbook, category: 'Sách & giáo trình' };
-  assert.equal(listing.parse({ ...book, type: 'barter', price: 0 }).type, 'barter');
-  assert.equal(listing.parse({ ...book, type: 'points', price: 15 }).price, 15);
-  assert.equal(listing.safeParse({ ...book, type: 'gift', price: 0 }).success, false);
+  assert.equal(listing.safeParse({ ...photo, type: 'gift', price: 0 }).success, false);
+  assert.equal(listing.safeParse({ ...textbook, category: 'Giáo trình', type: 'barter', price: 0 }).success, false);
+  assert.equal(listing.safeParse({ ...photo, type: 'points', price: 10 }).success, true);
+  assert.equal(listing.safeParse({ ...textbook, category: 'File PDF' }).success, false);
+  assert.equal(listing.safeParse({ ...photo, type: 'digital', fileUrl: 'https://example.com/notes.pdf', price: 10 }).success, false);
 });
 
 test('point prices respect the range for each physical category', () => {

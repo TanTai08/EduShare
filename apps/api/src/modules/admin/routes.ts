@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import mongoose from 'mongoose';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { z } from 'zod';
-import { listingCategories, listingTypes } from '../../../../../packages/contracts/index.js';
+import { isPublishedListingType, listingCategories, listingTypes } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
 import { requireAdmin } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
@@ -60,6 +60,7 @@ export function createAdminRouter() {
   async function inspectPendingPdf(id: string, verifiedContentPages?: number) {
     const doc = await models.docs.findOne({ _id: id, status: 'pending' }).select('+pdf +storedPdfUrl')
       || fail(409, 'Bài đăng đã được xử lý.');
+    if (!isPublishedListingType(doc.type)) return fail(409, 'Bài dùng hình thức cũ. Hãy yêu cầu người đăng chọn Đổi điểm hoặc Bán giá rẻ.');
     const review = doc.type === 'digital' ? await reviewPdf(doc, verifiedContentPages) : undefined;
     if (review) await preparePdfReview();
     return { review, updatedAt: doc.updatedAt };
