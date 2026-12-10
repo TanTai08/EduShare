@@ -6,7 +6,7 @@ import type { blank } from '../../models';
 type PublishField = ListingTextField | 'cost' | 'fileUrl' | 'condition' | 'cover';
 export type PublishErrors = Partial<Record<PublishField, string>>;
 
-export function validatePublish(form: typeof blank, type: ListingType, keepsExistingPdf: boolean): PublishErrors {
+export function validatePublish(form: typeof blank, type: ListingType, keepsExistingFile: boolean): PublishErrors {
   const errors: PublishErrors = {};
   for (const key of listingTextKeys) {
     const error = listingTextError(key, form[key]);
@@ -16,8 +16,8 @@ export function validatePublish(form: typeof blank, type: ListingType, keepsExis
     const fileUrl = form.fileUrl.trim();
     if (fileUrl && !isListingPdfUrl(fileUrl)) {
       errors.fileUrl = 'Vui lòng nhập liên kết PDF bắt đầu bằng HTTPS hợp lệ.';
-    } else if (!form.pdf && !keepsExistingPdf) {
-      errors.fileUrl = 'Vui lòng chọn tệp PDF toàn văn.';
+    } else if (!form.fileData && !keepsExistingFile) {
+      errors.fileUrl = 'Vui lòng chọn tệp PDF, DOC hoặc DOCX.';
     }
   } else {
     if (!form.cover) errors.cover = 'Hãy thêm ảnh bìa thực tế.';

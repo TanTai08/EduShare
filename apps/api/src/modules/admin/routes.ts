@@ -12,7 +12,7 @@ import { hashToken } from '../auth/session.js';
 import { credentials } from '../auth/validation.js';
 import { awardPdfApproval, preparePdfReview, reviewPdf } from '../documents/approval-reward.js';
 import { listingCategoryExpression, serializeDoc } from '../documents/service.js';
-import { pdfBytes } from '../media/storage.js';
+import { sendDocumentFile } from '../documents/download.js';
 import { disconnectRealtime } from '../realtime/socket.js';
 import { prepareStudy } from '../study/content.js';
 import { publicUser } from '../users/profile.js';
@@ -72,7 +72,7 @@ export function createAdminRouter() {
       status: decision, feedback, ...(decision === 'approved' && { approvedAt: new Date() }),
     }, { session, new: true }) || fail(409, 'Bài đăng đã được xử lý.');
     const points = await awardPdfApproval(doc, inspection?.review, session);
-    const rewardNote = decision === 'approved' && doc.type === 'digital' ? 'Thưởng PDF ' + points + ' EduPoints.' : '';
+    const rewardNote = decision === 'approved' && inspection?.review ? 'Thưởng PDF ' + points + ' EduPoints.' : '';
     await audit(actor, doc.id, 'post', decision, [feedback, rewardNote].filter(Boolean).join(' '), session);
     return points;
   }
@@ -87,7 +87,7 @@ export function createAdminRouter() {
     const feedback = input.feedback || (input.decision === 'revision' ? 'Vui lòng kiểm tra thông tin tài liệu.' : '');
     const inspection = input.decision === 'approved' ? await inspectPendingPdf(id, input.verifiedContentPages) : undefined;
     const points = await mongoose.connection.transaction(session => decidePost(admin.id, id, input.decision, feedback, session, inspection));
-    if (input.decision === 'approved') void prepareStudy(id).catch(() => undefined);
+    if (inspection?.review) void prepareStudy(id).catch(() => undefined);
     res.json({ ok: true, points });
   }
 
@@ -104,7 +104,9 @@ export function createAdminRouter() {
     await mongoose.connection.transaction(async session => {
       for (const [index, id] of ids.entries()) await decidePost(admin.id, id, 'approved', '', session, inspections[index]);
     });
-    for (const id of ids) void prepareStudy(id).catch(() => undefined);
+    for (const [index, id] of ids.entries()) {
+      if (inspections[index]?.review) void prepareStudy(id).catch(() => undefined);
+    }
     res.json({ ok: true });
   });
   router.post('/admin/posts/:id/decision', (req, res) => decide(req, res));
@@ -143,7 +145,7 @@ export function createAdminRouter() {
       if (!doc.fileUrl.startsWith('https://')) return fail(400, 'Liên kết tài liệu không hợp lệ.');
       res.json({ url: doc.fileUrl }); return;
     }
-    if (!doc.fileName || !await models.docs.exists({ _id: doc.id, $or: [{ pdf: { $exists: true } }, { storedPdfUrl: { $exists: true } }] })) return fail(404, 'Bài đăng không đính kèm PDF.');
+    if (!doc.fileName || !await models.docs.exists({ _id: doc.id, $or: [{ pdf: { $exists: true } }, { storedPdfUrl: { $exists: true } }] })) return fail(404, 'Bài đăng không đính kèm tệp.');
     const token = randomBytes(32).toString('hex');
     await models.previews.create({ hash: hashToken(token), doc: doc.id, user: admin.id,
       session: hashToken(req.get('authorization')!.slice(7)), expires: new Date(Date.now() + 60_000) });
@@ -157,9 +159,9 @@ export function createAdminRouter() {
       models.users.exists({ _id: preview.user, role: 'admin', status: { $ne: 'locked' } }),
       models.docs.findById(preview.doc).select('+pdf +storedPdfUrl'),
     ]);
-    if (!valid || !admin || (!doc?.pdf && !doc?.storedPdfUrl)) return fail(404, 'Không tìm thấy tệp PDF.');
-    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
-    res.send(await pdfBytes(doc));
+    if (!valid || !admin || !doc || (!doc.pdf && !doc.storedPdfUrl)) return fail(404, 'Không tìm thấy tệp tài liệu.');
+    res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+    await sendDocumentFile(res, doc, false);
   });
 
   function userRow(user: User) {

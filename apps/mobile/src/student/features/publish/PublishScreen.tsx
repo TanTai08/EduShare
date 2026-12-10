@@ -16,11 +16,11 @@ const modeIcons: Record<PublishedListingType, Icon> = {
   digital: 'document-text-outline', points: 'swap-horizontal-outline', sale: 'pricetag-outline',
 };
 
-export function PublishScreen({ page, region, school, form, aiFields, errors, type, formField, chooseType, onCover, onCamera, onReadCover, onPickPdf,
+export function PublishScreen({ page, region, school, form, aiFields, errors, type, formField, chooseType, onCover, onCamera, onReadCover, onPickFile,
   scanBusy, scanning, scanError, scanFeedback, changingLegacyMode, onBack, onSubmit, onEdit, onMine }: {
   page: 'publish' | 'preview' | 'posted'; region: string; school?: string; form: typeof blank; aiFields: string[]; errors: PublishErrors; type: PublishedListingType;
   formField: (key: keyof typeof blank) => (value: string) => void; chooseType: (type: PublishedListingType) => void;
-  onCover: () => void; onCamera?: () => void; onReadCover: () => void; onPickPdf: () => void;
+  onCover: () => void; onCamera?: () => void; onReadCover: () => void; onPickFile: () => void;
   scanBusy: boolean; scanning: boolean; scanError: boolean; scanFeedback: string; changingLegacyMode: boolean;
   onBack: () => void; onSubmit: () => void; onEdit: () => void; onMine: () => void;
 }) {
@@ -44,7 +44,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
       <Text style={publish.subtitle}>Chia sẻ tài liệu học tập với cộng đồng.</Text>
     </View>
     {showHelp && <View style={publish.card}>
-      <Text style={publish.hint}>{digital ? `Chọn PDF toàn văn có dung lượng tối đa ${pdfUploadMaxMb} MB. Chỉ chia sẻ tài liệu bạn có quyền đăng.` :
+      <Text style={publish.hint}>{digital ? `Chọn tài liệu PDF, DOC hoặc DOCX có dung lượng tối đa ${pdfUploadMaxMb} MB. Chỉ chia sẻ tài liệu bạn có quyền đăng.` :
         'Dùng ảnh bìa rõ chữ để AI gợi ý thông tin. Kiểm tra lại các trường trước khi gửi duyệt.'}</Text>
     </View>}
     <View style={publish.card}>
@@ -78,18 +78,18 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
       </>}
     </View>
     {digital ? <>
-      <Pressable accessibilityRole="button" accessibilityLabel="Chọn tệp PDF" onPress={onPickPdf} style={publish.pdfBox}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Chọn tệp tài liệu" onPress={onPickFile} style={publish.pdfBox}>
         <PanelGradient from="#083344" to="#0D7490" />
         <View style={publish.row}>
           <Ionicons name="cloud-upload-outline" color="#FDE68A" size={20} />
-          <Text style={publish.pdfTitle}>Tải tệp PDF toàn văn</Text>
+          <Text style={publish.pdfTitle}>Tải tệp tài liệu</Text>
           <Text style={publish.pill}>{form.fileName ? 'Đổi tệp' : 'Chọn tệp'}</Text>
         </View>
         <View style={[publish.row, publish.file]}>
           <Ionicons name="document-text-outline" color="#BAE6FD" size={16} />
-          <Text numberOfLines={1} style={publish.fileText}>{form.fileName || `Chưa chọn PDF · Tối đa ${pdfUploadMaxMb} MB`}</Text>
+          <Text numberOfLines={1} style={publish.fileText}>{form.fileName || `PDF, DOC, DOCX · Tối đa ${pdfUploadMaxMb} MB`}</Text>
         </View>
-        <Text style={publish.pdfText}>Sau khi bài được duyệt, AI đọc PDF để tạo tóm tắt và quiz ôn tập.</Text>
+        <Text style={publish.pdfText}>PDF đã duyệt hỗ trợ tóm tắt và quiz. Tệp Word được tải xuống ở định dạng gốc.</Text>
       </Pressable>
       {!!errors.fileUrl && <Text accessibilityRole="alert" style={styles.notice}>{errors.fileUrl}</Text>}
       <Text style={publish.hint}>Thưởng khi PDF được duyệt · {pdfRewardBands.map(band => band.label + ' +' + band.points).join(' · ')} EduPoints. Tối đa {pdfDailyRewardLimit} tệp được thưởng mỗi ngày.</Text>
@@ -139,10 +139,10 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
     </View>
     <View style={publish.range}>
       <Ionicons name={digital ? 'globe-outline' : 'location-outline'} color="#105E48" size={17} />
-      <Text style={publish.hint}>{digital ? 'PDF miễn phí toàn quốc' : 'Giao nhận nội vùng · ' + [region, school].filter(Boolean).join(' · ')}</Text>
+      <Text style={publish.hint}>{digital ? 'File miễn phí toàn quốc' : 'Giao nhận nội vùng · ' + [region, school].filter(Boolean).join(' · ')}</Text>
     </View>
   </>;
-  if (page === 'preview') return <>{!digital && !!form.cover && <Image source={{ uri: form.cover }} style={styles.picture} />}<Text style={styles.heading}>{form.title}</Text><Text>{form.subject} · {category}</Text><Text>{form.description}</Text><Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : listingLabels[type]}</Text><Button caption="Gửi bài để duyệt" onPress={onSubmit} /><Button caption="Chỉnh sửa" alt onPress={onEdit} /></>;
+  if (page === 'preview') return <>{!digital && !!form.cover && <Image source={{ uri: form.cover }} style={styles.picture} />}<Text style={styles.heading}>{form.title}</Text><Text>{form.subject} · {digital ? 'Tài liệu số' : category}</Text>{digital && !!form.fileName && <Text>{form.fileName}</Text>}<Text>{form.description}</Text><Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : listingLabels[type]}</Text><Button caption="Gửi bài để duyệt" onPress={onSubmit} /><Button caption="Chỉnh sửa" alt onPress={onEdit} /></>;
   return <View style={styles.hero}><Ionicons name="checkmark-circle" size={50} color="#287248" /><Text style={styles.heading}>Tài liệu đang chờ duyệt</Text><Button caption="Bài đăng của tôi" onPress={onMine} /></View>;
 }
 

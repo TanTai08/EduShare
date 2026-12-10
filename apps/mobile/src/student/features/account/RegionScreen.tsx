@@ -17,7 +17,7 @@ export function RegionScreen({ profileRegion, selected, query, setQuery, choose 
           <Text style={s.name}>{profileRegion || 'Chưa chọn khu vực'}</Text>
         </View>
       </View>
-      <Text style={s.description}>Mua bán và nhận bằng điểm áp dụng trong cùng khu vực. PDF miễn phí có thể tải ở mọi nơi.</Text>
+      <Text style={s.description}>Mua bán và nhận bằng điểm áp dụng trong cùng khu vực. File miễn phí có thể tải ở mọi nơi.</Text>
     </View>
     <View style={s.search}>
       <Ionicons name="search-outline" color="#527568" size={18} />

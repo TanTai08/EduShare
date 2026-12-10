@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  isListingPdfUrl, listingCategory, listingPriceError, listingTextError,
+  documentFileFormat, isListingPdfUrl, listingCategory, listingPriceError, listingTextError,
   hasPdfHeader, pdfHeaderSearchBytes, pdfListingCategory, pdfUploadMaxBase64, pdfUploadMaxBytes, pdfUploadMaxMb, publishedListingTypes, type ListingTextField,
 } from '../../../../../packages/contracts/index.js';
 import { image, text } from '../../validation.js';
@@ -13,22 +13,41 @@ function requiredText(key: ListingTextField) {
   });
 }
 const url = z.string().trim().refine(isListingPdfUrl, 'Vui lòng nhập liên kết PDF bắt đầu bằng HTTPS hợp lệ.');
-export const listing = z.object({
+const base64File = z.string().max(pdfUploadMaxBase64, `Tệp vượt quá ${pdfUploadMaxMb} MB.`)
+  .refine(value => value.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(value), 'Tệp đính kèm không hợp lệ.')
+  .refine(value => Buffer.byteLength(value, 'base64') <= pdfUploadMaxBytes, `Tệp vượt quá ${pdfUploadMaxMb} MB.`);
+
+const wordSignature = Buffer.from('d0cf11e0a1b11ae1', 'hex');
+const wordStreamName = Buffer.from('WordDocument\0', 'utf16le');
+function matchesFile(data: string, format: ReturnType<typeof documentFileFormat>) {
+  if (format === 'pdf') {
+    return hasPdfHeader(Buffer.from(data.slice(0, Math.ceil(pdfHeaderSearchBytes / 3) * 4), 'base64'));
+  }
+  const bytes = Buffer.from(data, 'base64');
+  if (format === 'doc') return bytes.subarray(0, 8).equals(wordSignature) && bytes.includes(wordStreamName);
+  if (format === 'docx') {
+    return bytes.subarray(0, 4).equals(Buffer.from('504b0304', 'hex'))
+      && bytes.includes('[Content_Types].xml') && bytes.includes('word/document.xml');
+  }
+  return false;
+}
+
+export const listingInput = (retainingFile = false) => z.object({
   title: requiredText('title'), subject: requiredText('subject'),
   category: z.string().max(70).optional(), description: requiredText('description'),
-  type: z.enum(publishedListingTypes, { errorMap: () => ({ message: 'Chọn PDF miễn phí, Đổi điểm hoặc Bán giá rẻ.' }) }),
+  type: z.enum(publishedListingTypes, { errorMap: () => ({ message: 'Chọn File miễn phí, Đổi điểm hoặc Bán giá rẻ.' }) }),
   price: z.number({ invalid_type_error: 'Giá bán hoặc số điểm phải là số.' }).default(0),
   cover: image.optional(), condition: text(180).optional(), fileUrl: url.optional(),
   fileName: text(160).optional(),
-  pdf: z.string().max(pdfUploadMaxBase64, `Tệp PDF vượt quá ${pdfUploadMaxMb} MB.`)
-    .refine(value => value.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(value)
-      && hasPdfHeader(Buffer.from(value.slice(0, Math.ceil(pdfHeaderSearchBytes / 3) * 4), 'base64')),
-      'Tệp đính kèm không phải PDF hợp lệ.')
-    .refine(value => Buffer.byteLength(value, 'base64') <= pdfUploadMaxBytes, `Tệp PDF vượt quá ${pdfUploadMaxMb} MB.`).optional(),
-}).superRefine(({ type, price, fileUrl, pdf, category }, ctx) => {
+  pdf: base64File.optional(),
+  file: base64File.optional(),
+}).superRefine(({ type, price, fileUrl, pdf, file, fileName, category }, ctx) => {
   if (type === 'digital') {
     if (price !== 0) ctx.addIssue({ code: 'custom', path: ['price'], message: 'Tài liệu tải miễn phí phải có giá bằng 0.' });
-    if (!fileUrl && !pdf) ctx.addIssue({ code: 'custom', path: ['fileUrl'], message: 'Vui lòng chọn tệp PDF hoặc nhập liên kết HTTPS.' });
+    if (!retainingFile && !fileUrl && !pdf && !file) ctx.addIssue({ code: 'custom', path: ['fileUrl'], message: 'Vui lòng chọn tệp PDF, DOC hoặc DOCX.' });
+    if (file && pdf) ctx.addIssue({ code: 'custom', path: ['file'], message: 'Chỉ tải một tệp cho mỗi bài đăng.' });
+    if (pdf && !matchesFile(pdf, 'pdf')) ctx.addIssue({ code: 'custom', path: ['pdf'], message: 'Tệp đính kèm không phải PDF hợp lệ.' });
+    if (file && !matchesFile(file, documentFileFormat(fileName))) ctx.addIssue({ code: 'custom', path: ['file'], message: 'Nội dung tệp không khớp định dạng PDF, DOC hoặc DOCX.' });
     return;
   }
   if (category?.trim().toLowerCase() === pdfListingCategory.toLowerCase()) {
@@ -36,5 +55,7 @@ export const listing = z.object({
   }
   const priceError = listingPriceError(type, price, category);
   if (priceError) ctx.addIssue({ code: 'custom', path: ['price'], message: priceError });
-  if (fileUrl || pdf) ctx.addIssue({ code: 'custom', path: ['fileUrl'], message: 'Tệp PDF chỉ dùng cho tài liệu tải miễn phí.' });
+  if (fileUrl || pdf || file) ctx.addIssue({ code: 'custom', path: ['fileUrl'], message: 'Tệp đính kèm chỉ dùng cho tài liệu tải miễn phí.' });
 }).transform(doc => ({ ...doc, category: listingCategory(doc.type, doc.category) }));
+
+export const listing = listingInput();

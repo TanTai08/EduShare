@@ -6,7 +6,7 @@ import type { Listing } from '../../../../../../packages/contracts';
 import { endpoint } from '../../../services/api';
 import { searchable } from '../../models';
 
-export type PdfCoverData = Pick<Listing, 'title'> & Partial<Pick<Listing, 'id' | 'subject' | 'hasPdfThumbnail'>>;
+export type PdfCoverData = Pick<Listing, 'title'> & Partial<Pick<Listing, 'id' | 'subject' | 'hasPdfThumbnail' | 'fileFormat'>>;
 
 type Theme = { icon: ComponentProps<typeof Ionicons>['name']; ink: string; paper: string };
 function subjectTheme(subject: string): Theme {
@@ -25,7 +25,7 @@ export function PdfCover({ doc, frame, compact }: { doc: PdfCoverData; frame: St
   return <View style={[frame, s.paper, { backgroundColor: theme.paper }, compact && s.compact]}>
     {url && url !== failedUrl ? <Image accessibilityLabel="Ảnh trang đầu PDF" source={{ uri: url }} resizeMode="contain"
       onError={() => setFailedUrl(url)} style={s.thumbnail} /> : <>
-      <Text style={[s.badge, { color: theme.ink }]}>PDF</Text>
+      <Text style={[s.badge, { color: theme.ink }]}>{doc.fileFormat?.toUpperCase() || 'PDF'}</Text>
       <Ionicons name={theme.icon} size={compact ? 17 : 23} color={theme.ink} />
       {!compact && <Text numberOfLines={2} style={[s.subject, { color: theme.ink }]}>{doc.subject || doc.title}</Text>}
     </>}

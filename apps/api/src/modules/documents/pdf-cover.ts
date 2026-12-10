@@ -35,7 +35,7 @@ export async function buildPdfCover(bytes: Buffer) {
 
 export async function updatePdfCovers() {
   const candidates = models.docs.find({
-    type: 'digital', status: { $in: ['approved', 'pending', 'revision'] }, hasPdfThumbnail: { $exists: false },
+    type: 'digital', status: { $in: ['approved', 'pending', 'revision'] }, hasPdfThumbnail: { $exists: false }, fileFormat: { $nin: ['doc', 'docx'] },
     $or: [{ pdf: { $exists: true, $ne: null } }, { storedPdfUrl: { $type: 'string' } }],
   }).select('updatedAt +pdf +storedPdfUrl').cursor({ batchSize: 1 });
   let updated = 0;
@@ -45,7 +45,7 @@ export async function updatePdfCovers() {
     const cover = bytes && await buildPdfCover(bytes);
     if (!cover) { skipped++; continue; }
     const result = await models.docs.updateOne({
-      _id: doc._id, updatedAt: doc.updatedAt, hasPdfThumbnail: { $exists: false },
+      _id: doc._id, updatedAt: doc.updatedAt, hasPdfThumbnail: { $exists: false }, fileFormat: { $nin: ['doc', 'docx'] },
     }, { $set: cover }, { timestamps: false });
     updated += result.modifiedCount;
   }

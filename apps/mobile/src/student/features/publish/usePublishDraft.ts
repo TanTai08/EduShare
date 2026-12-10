@@ -27,8 +27,8 @@ export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promi
     }));
   }
 
-  function setPdf(pdf: string, fileName: string) {
-    setState(current => ({ ...current, form: { ...current.form, pdf, fileName, fileUrl: '' } }));
+  function setFile(fileData: string, fileName: string) {
+    setState(current => ({ ...current, form: { ...current.form, fileData, fileName, fileUrl: '' } }));
   }
 
   function clearSuggestions() {
@@ -94,7 +94,7 @@ export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promi
   }
 
   return {
-    ...state, reset, setPdf, formField, clearSuggestions,
+    ...state, reset, setFile, formField, clearSuggestions,
     scanBusy: state.phase === 'picking' || state.phase === 'scanning',
     chooseCover: (type: ListingType, camera = false) => void scan(type, () => pickImage(camera)),
     rescan: (type: ListingType) => void scan(type),

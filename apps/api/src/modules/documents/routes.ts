@@ -4,16 +4,27 @@ import { z } from 'zod';
 import { models } from '../../models.js';
 import { auth, checkParticipation, requireStudent } from '../../middlewares/auth.js';
 import { HttpError, fail } from '../../middlewares/errors.js';
-import { academicRegions, listingCategories, listingTypes } from '../../../../../packages/contracts/index.js';
+import { academicRegions, documentFileFormat, listingCategories, listingTypes } from '../../../../../packages/contracts/index.js';
 import { objectId } from '../../validation.js';
 import { schoolIdsInRegion } from '../academic/catalog.js';
 import type { User } from '../users/profile.js';
 import { findAvailableDocuments, listingCategoryExpression, serializeDoc, serializeDocuments } from './service.js';
-import { storeMedia, pdfBytes } from '../media/storage.js';
-import { listing } from './validation.js';
+import { storeMedia } from '../media/storage.js';
+import { listing, listingInput } from './validation.js';
+import { sendDocumentFile } from './download.js';
 import { buildPdfCover } from './pdf-cover.js';
 
 const router = Router();
+
+function digitalUpload(pdf?: string, file?: string, fileName?: string) {
+  const data = pdf || file;
+  if (!data) return;
+  const format = pdf ? 'pdf' : documentFileFormat(fileName);
+  if (!format) return fail(400, 'Chọn tệp PDF, DOC hoặc DOCX.');
+  const displayedName = fileName?.split(/[\\/]/).pop()?.replace(/[\x00-\x1f\x7f]/g, '');
+  const name = displayedName && documentFileFormat(displayedName) === format ? displayedName : 'tai-lieu.' + format;
+  return { bytes: Buffer.from(data, 'base64'), format, name };
+}
 
 router.get('/documents', async (req, res) => {
   const query = z.object({ q: z.string().max(100).optional(), region: z.string().refine(region => academicRegions.some(item => item.name === region)).optional(), scope: z.enum(['national', 'local', 'network']).optional(), category: z.enum(listingCategories).optional(), type: z.enum([...listingTypes, 'photo-corner']).optional() }).parse(req.query);
@@ -62,14 +73,12 @@ router.get('/documents/library', async (req, res) => {
   const entries = await models.docs.find({ _id: { $in: ids }, status: 'approved' }).sort({ createdAt: -1 });
   res.json({ rows: await serializeDocuments(entries), saved, acquired: completed, recent });
 });
-router.get('/documents/:id/pdf', async (req, res) => {
+router.get(['/documents/:id/pdf', '/documents/:id/file'], async (req, res) => {
   const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('+pdf +storedPdfUrl');
-  if (!doc?.pdf && !doc?.storedPdfUrl) return fail(404, 'Không tìm thấy tệp PDF.');
-  if (req.query.download === '1') res.attachment(doc.fileName || 'edushare.pdf');
-  else res.set('Content-Disposition', 'inline');
-  res.set({ 'Content-Type': 'application/pdf', 'X-Content-Type-Options': 'nosniff' });
-  const bytes = await pdfBytes(doc);
-  res.send(bytes);
+  if (!doc || (!doc.pdf && !doc.storedPdfUrl) || (req.path.endsWith('/pdf') && doc.fileFormat && doc.fileFormat !== 'pdf')) {
+    return fail(404, 'Không tìm thấy tệp tài liệu.');
+  }
+  await sendDocumentFile(res, doc, req.query.download === '1');
 });
 router.get('/documents/:id/pdf-cover', async (req, res) => {
   const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital', hasPdfThumbnail: true })
@@ -80,7 +89,7 @@ router.get('/documents/:id/pdf-cover', async (req, res) => {
 });
 router.post('/documents/:id/open', async (req, res) => {
   const { download } = z.object({ download: z.boolean().optional() }).parse(req.body ?? {});
-  const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('fileUrl fileName');
+  const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('fileUrl fileName fileFormat');
   if (!doc || (!doc.fileUrl && !doc.fileName)) return fail(404, 'Không tìm thấy tệp tài liệu.');
   let reader: User | undefined;
   if (req.get('authorization')) {
@@ -88,7 +97,8 @@ router.post('/documents/:id/open', async (req, res) => {
     catch (error) { if (!(error instanceof HttpError && [401, 403].includes(error.status))) throw error; }
   }
   await models.opens.create({ doc: doc.id, user: reader?.role === 'student' ? reader.id : undefined });
-  const path = '/documents/' + doc.id + '/pdf' + (download ? '?download=1' : '');
+  const isWord = doc.fileFormat === 'doc' || doc.fileFormat === 'docx';
+  const path = '/documents/' + doc.id + (isWord ? '/file' : '/pdf') + (download || isWord ? '?download=1' : '');
   res.json({ url: doc.fileUrl, path: doc.fileUrl ? undefined : path });
 });
 router.get('/documents/:id', async (req, res) => {
@@ -99,16 +109,16 @@ router.get('/documents/:id', async (req, res) => {
 router.post('/documents', async (req, res) => {
   const user = await requireStudent(req);
   checkParticipation(user);
-  const { pdf, ...input } = listing.parse(req.body);
-  if (input.type === 'digital' && !pdf) return fail(400, 'Hãy tải tệp PDF toàn văn để đăng tài liệu mới.');
+  const { pdf, file, ...input } = listing.parse(req.body);
+  if (input.type === 'digital' && !pdf && !file) return fail(400, 'Hãy tải tệp PDF, DOC hoặc DOCX để đăng tài liệu mới.');
   if (input.type !== 'digital' && (!input.cover || !input.condition)) return fail(400, 'Sách in cần ảnh bìa thực tế và mô tả tình trạng.');
-  const bytes = pdf ? Buffer.from(pdf, 'base64') : undefined;
+  const upload = digitalUpload(pdf, file, input.fileName);
   const [storedPdfUrl, coverUrl, preview] = await Promise.all([
-    storeMedia(bytes, 'raw'), storeMedia(input.type === 'digital' ? undefined : input.cover, 'image'),
-    bytes ? buildPdfCover(bytes) : undefined,
+    storeMedia(upload?.bytes, 'raw', upload?.format), storeMedia(input.type === 'digital' ? undefined : input.cover, 'image'),
+    upload?.format === 'pdf' ? buildPdfCover(upload.bytes) : undefined,
   ]);
   const doc = await models.docs.create({ ...input, ...preview, fileUrl: undefined, cover: input.type === 'digital' ? undefined : coverUrl || input.cover, storedPdfUrl,
-    fileName: pdf ? input.fileName || 'tai-lieu.pdf' : undefined, pdf: !storedPdfUrl ? bytes : undefined,
+    fileFormat: upload?.format, fileName: upload?.name, pdf: !storedPdfUrl ? upload?.bytes : undefined,
     owner: user.id, status: 'pending', submittedAt: new Date() });
   res.status(201).json(await serializeDoc(doc));
 });
@@ -127,26 +137,27 @@ router.patch('/documents/:id', async (req, res) => {
     return fail(400, 'Hãy chọn Đổi điểm hoặc Bán giá rẻ cho bài tài liệu giấy.');
   }
   const body = { ...req.body };
-  const keepPdf = body.type === 'digital' && !body.fileUrl && !body.pdf;
+  const keepFile = body.type === 'digital' && !body.pdf && !body.file && !body.fileUrl
+    && !!(previous.fileUrl || previous.pdf || previous.storedPdfUrl);
   const keepCover = body.type === 'digital' ? previous.type === 'digital' : body.cover === previous.cover;
   if (body.type === 'digital' || keepCover) delete body.cover;
-  const stored = keepPdf && previous.storedPdfUrl;
-  if (stored) body.fileUrl = stored;
-  if (keepPdf && !stored && previous.pdf) {
-    body.pdf = Buffer.from(previous.pdf).toString('base64');
-    body.fileName = previous.fileName;
-  }
-  const { pdf, ...input } = listing.parse(body);
-  const bytes = !keepPdf && pdf ? Buffer.from(pdf, 'base64') : undefined;
-  const [uploadedPdf, uploadedCover, preview] = await Promise.all([
-    storeMedia(bytes, 'raw'), storeMedia(input.cover, 'image'),
-    bytes ? buildPdfCover(bytes) : undefined,
+  const { pdf, file, ...input } = listingInput(keepFile).parse(body);
+  const upload = digitalUpload(pdf, file, input.fileName);
+  const [uploadedFile, uploadedCover, preview] = await Promise.all([
+    storeMedia(upload?.bytes, 'raw', upload?.format), storeMedia(input.cover, 'image'),
+    upload?.format === 'pdf' ? buildPdfCover(upload.bytes) : undefined,
   ]);
-  const nextPdf = uploadedPdf || stored || undefined;
   const nextCover = uploadedCover || input.cover || (keepCover ? previous.cover : undefined);
   if (input.type !== 'digital' && (!nextCover || !input.condition)) return fail(400, 'Sách in cần ảnh bìa thực tế và mô tả tình trạng.');
-  const nextFileName = keepPdf ? previous.fileName : input.fileName || 'tai-lieu.pdf';
-  const fileUrl = stored ? undefined : input.fileUrl;
+  const nextFile = {
+    fileUrl: upload ? undefined : input.fileUrl,
+    storedPdfUrl: uploadedFile,
+    pdf: uploadedFile ? undefined : upload?.bytes,
+    fileName: upload?.name,
+    fileFormat: upload?.format,
+  };
+  const fileUpdates = keepFile ? {} : Object.fromEntries(Object.entries(nextFile).filter(([, value]) => value != null));
+  const fileRemovals = keepFile ? {} : Object.fromEntries(Object.entries(nextFile).filter(([, value]) => value == null).map(([key]) => [key, 1]));
   const doc = await mongoose.connection.transaction(async session => {
     if (usesOldMode) {
       if (await models.deals.exists({ doc: id, status: { $in: ['requested', 'scheduled', 'waiting', 'completed'] } }).session(session) ||
@@ -154,20 +165,20 @@ router.patch('/documents/:id', async (req, res) => {
         return fail(409, 'Bài này đang có giao dịch hoặc đã giao nhận. Bạn có thể theo dõi trong Lịch sử giao dịch.');
       }
     }
-    return await models.docs.findOneAndUpdate({ ...editable, updatedAt: previous.updatedAt }, { $set: {
+    const revised = await models.docs.findOneAndUpdate({ ...editable, updatedAt: previous.updatedAt }, { $set: {
         ...preview, title: input.title, subject: input.subject, category: input.category, description: input.description, type: input.type, price: input.price,
-        ...(input.condition && { condition: input.condition }), ...(nextCover && { cover: nextCover }), ...(fileUrl && { fileUrl }),
-        ...(nextPdf && { storedPdfUrl: nextPdf }), ...(pdf && !nextPdf && { pdf: Buffer.from(pdf, 'base64') }),
-        ...((pdf || nextPdf) && { fileName: nextFileName || 'tai-lieu.pdf' }),
+        ...(input.condition && { condition: input.condition }), ...(nextCover && { cover: nextCover }), ...fileUpdates,
         status: 'pending', submittedAt: new Date(), feedback: '',
       }, $unset: { ...(!input.condition && { condition: 1 }), ...(!nextCover && { cover: 1 }),
-        ...(!keepCover && { coverSource: 1, coverIllustration: 1 }), ...(!fileUrl && { fileUrl: 1 }),
-        ...(!keepPdf && !preview?.pdfThumbnail && { pdfThumbnail: 1 }),
-        ...(!keepPdf && preview?.hasPdfThumbnail === undefined && { hasPdfThumbnail: 1 }),
-        ...(!keepPdf && !preview?.pdfPageCount && { pdfPageCount: 1 }),
-        ...(!nextPdf && { storedPdfUrl: 1 }), ...((!pdf || nextPdf) && { pdf: 1 }), ...(!pdf && !nextPdf && { fileName: 1 }) },
+        ...(!keepCover && { coverSource: 1, coverIllustration: 1 }), ...fileRemovals,
+        ...(!keepFile && !preview?.pdfThumbnail && { pdfThumbnail: 1 }),
+        ...(!keepFile && preview?.hasPdfThumbnail === undefined && { hasPdfThumbnail: 1 }),
+        ...(!keepFile && !preview?.pdfPageCount && { pdfPageCount: 1 }),
+      },
         $inc: { revisions: 1 },
     }, { new: true, session }) || fail(409, 'Bài đăng đã đổi trạng thái.');
+    if (!keepFile && previous.type === 'digital') await models.study.deleteOne({ doc: id }).session(session);
+    return revised;
   });
   res.json(await serializeDoc(doc));
 });

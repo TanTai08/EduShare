@@ -145,13 +145,19 @@ export default function AdminConsole({ api, endpoint, token, me, logout, logoutB
   }
   function previewPdf(item: Post, inline = false) {
     if (inFlight.current) return;
-    const popup = Platform.OS === 'web' && !inline ? window.open('about:blank', '_blank') : null;
+    const wordFile = item.fileFormat === 'doc' || item.fileFormat === 'docx';
+    const popup = Platform.OS === 'web' && !inline && !wordFile ? window.open('about:blank', '_blank') : null;
     if (popup) popup.opener = null;
     void perform(async () => {
       try {
         const target = await api<{ url?: string; path?: string }>('/admin/posts/' + item.id + '/preview', 'POST');
         const url = target.url || endpoint + target.path;
-        if (inline) setPdfPreview({ id: item.id, url });
+        if (Platform.OS === 'web' && wordFile) {
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = item.fileName || '';
+          link.click();
+        } else if (inline) setPdfPreview({ id: item.id, url });
         else if (popup) popup.location.replace(url);
         else await Linking.openURL(url);
       } catch (error) { popup?.close(); throw error; }

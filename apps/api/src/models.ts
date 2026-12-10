@@ -12,7 +12,7 @@ export const models = {
   docs: mongoose.model('Document', new Schema({
     title: String, subject: String, category: String, description: String, type: String,
     price: Number, cover: String, coverSource: String, coverIllustration: Boolean, condition: String,
-    fileUrl: String, fileName: String, storedPdfUrl: { type: String, select: false },
+    fileUrl: String, fileName: String, fileFormat: { type: String, enum: ['pdf', 'doc', 'docx'] as const }, storedPdfUrl: { type: String, select: false },
     pdf: { type: Buffer, select: false }, owner: String, status: String, feedback: String,
     pdfPageCount: Number, hasPdfThumbnail: Boolean, pdfThumbnail: { type: Buffer, select: false },
     approvedAt: Date, submittedAt: Date, revisions: Number, dealVersion: Number,

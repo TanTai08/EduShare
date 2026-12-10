@@ -18,7 +18,7 @@ export function pdfPageFingerprint(text: string) {
 }
 
 export async function reviewPdf(doc: Document, verifiedContentPages?: number) {
-  if (!doc.pdf && !doc.storedPdfUrl) return;
+  if ((doc.fileFormat && doc.fileFormat !== 'pdf') || (!doc.pdf && !doc.storedPdfUrl)) return;
   const bytes = await pdfBytes(doc);
   const parser = new PDFParse({ data: new Uint8Array(bytes), isEvalSupported: false, maxImageSize: 16_000_000 });
   try {

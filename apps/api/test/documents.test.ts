@@ -66,6 +66,15 @@ test('PDF rewards increase at 5 and 15 eligible pages', () => {
 });
 
 
+test('the shared file upload checks the attachment against its extension', () => {
+  const digital = { ...textbook, type: 'digital', price: 0 };
+  const pdf = Buffer.from('%PDF-1.4\n').toString('base64');
+  assert.equal(listing.safeParse({ ...digital, fileName: 'tai-lieu.PDF', file: pdf }).success, true);
+  assert.equal(listing.safeParse({ ...digital, fileName: 'tai-lieu.doc', file: pdf }).success, false);
+  assert.equal(listing.safeParse({ ...digital, fileName: 'tai-lieu.docx', file: pdf }).success, false);
+  assert.equal(listing.safeParse({ ...digital, fileName: 'tai-lieu.pdf', file: pdf, pdf }).success, false);
+});
+
 test('PDF publishing accepts a version header after leading bytes and rejects renamed non-PDF files', () => {
   const digital = { ...textbook, type: 'digital', price: 0 };
   const payload = (bytes: Buffer) => ({ ...digital, pdf: bytes.toString('base64') });
@@ -82,7 +91,7 @@ test('PDF publishing checks the decoded 10 MB limit, including the base64 paddin
   assert.equal(listing.safeParse({ ...digital, pdf: pdf.subarray(0, -1).toString('base64') }).success, true);
   const oversized = listing.safeParse({ ...digital, pdf: pdf.toString('base64') });
   assert.equal(oversized.success, false);
-  if (!oversized.success) assert.equal(oversized.error.issues[0]?.message, 'Tệp PDF vượt quá 10 MB.');
+  if (!oversized.success) assert.equal(oversized.error.issues[0]?.message, 'Tệp vượt quá 10 MB.');
 });
 
 test('Cloudinary stores raw PDFs privately and reads them with a short-lived signature', async (t) => {

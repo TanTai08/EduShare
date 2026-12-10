@@ -57,24 +57,25 @@ export function PostDetail({ item, columns, desktop, fromReport, backPost, pdfPr
   busy: boolean; previewPdf: (inline?: boolean) => void; checked: string[]; toggleCheck: (label: string) => void;
   note: string; setNote: (note: string) => void; decidePost: (decision: string, verifiedContentPages?: number) => void;
 }) {
+  const wordFile = item.fileFormat === 'doc' || item.fileFormat === 'docx';
   const [verifiedPages, setVerifiedPages] = useState('');
   const manual = verifiedPages.trim();
   const validPages = !manual || /^\d{1,3}$/.test(manual) && Number(manual) <= 150;
   const copyright = 'Đã xác minh quyền chia sẻ';
   const checks = ['Nội dung hoặc tệp đính kèm rõ ràng', 'Tiêu đề và danh mục phù hợp', copyright,
-    ...(item.type === 'digital' ? ['Đã kiểm tra nội dung trùng, trang lặp và tài liệu bị chia nhỏ'] : [])];
+    ...(item.type === 'digital' && !wordFile ? ['Đã kiểm tra nội dung trùng, trang lặp và tài liệu bị chia nhỏ'] : [])];
   return <>
     <View style={{ alignSelf: 'flex-start' }}><Action label={fromReport ? 'Về báo cáo' : 'Về hàng chờ duyệt'} icon="arrow-back" kind="text" onPress={backPost} /></View>
     {heading(desktop ? 'Chi tiết duyệt bài' : item.title, shortId(item.id, 'TL') + ' · ' + dateTime(item.submittedAt || item.createdAt), <Pill value={item.status} />)}
     <View style={[layout.split, columns && layout.splitRow]}>
-      <View style={columns && { flex: 1.3 }}><Panel title={item.type === 'digital' ? 'Xem trước tài liệu' : 'Ảnh bìa tài liệu'} subtitle={item.fileName || (item.fileUrl ? 'Liên kết PDF' : undefined)}>
+      <View style={columns && { flex: 1.3 }}><Panel title={item.type === 'digital' ? (wordFile ? 'Tệp Word' : 'Xem trước tài liệu') : 'Ảnh bìa tài liệu'} subtitle={item.fileName || (item.fileUrl ? 'Liên kết PDF' : undefined)}>
         {Platform.OS === 'web' && pdfPreview?.id === item.id
           ? createElement('iframe', { src: pdfPreview.url, title: 'Xem trước PDF ' + item.title, referrerPolicy: 'no-referrer',
             style: { width: '100%', height: 365, border: 0, borderRadius: 9 } })
           : <Cover post={item} large />}
         {!!(item.fileName || item.fileUrl) && <View style={s.wrap}>
-          {Platform.OS === 'web' && !item.fileUrl && <Action label="Xem PDF tại đây" icon="document-text-outline" disabled={busy} onPress={() => previewPdf(true)} />}
-          <Action label="Mở PDF ↗" icon="open-outline" disabled={busy} onPress={() => previewPdf()} />
+          {Platform.OS === 'web' && !item.fileUrl && !wordFile && <Action label="Xem PDF tại đây" icon="document-text-outline" disabled={busy} onPress={() => previewPdf(true)} />}
+          <Action label={wordFile ? "Tải tệp Word" : "Mở PDF ↗"} icon="open-outline" disabled={busy} onPress={() => previewPdf()} />
         </View>}
       </Panel></View>
       <View style={columns && s.flex}><Panel title="Thông tin bài đăng">
@@ -88,7 +89,7 @@ export function PostDetail({ item, columns, desktop, fromReport, backPost, pdfPr
     </View>
     {item.status === 'pending' ? <Panel title="Quyết định kiểm duyệt" subtitle="Quyết định được lưu vào nhật ký và hiển thị trong thông báo của người đăng.">
       <View style={s.stack}>{checks.map(label => <View key={label}>{check(label, checked.includes(label), () => toggleCheck(label))}</View>)}</View>
-      {item.type === 'digital' && !item.fileUrl && <>
+      {item.type === 'digital' && !item.fileUrl && !wordFile && <>
         <Field label="Số trang học liệu đã kiểm tra (tùy chọn)" value={verifiedPages} onChange={setVerifiedPages} />
         <Text style={s.muted}>Để trống để đếm tự động. Với bản scan hoặc tệp có trang bìa, nhập số trang học liệu đã kiểm tra, bỏ trang trắng và trang lặp. Nhập 0 nếu tệp không đủ điều kiện thưởng.</Text>
       </>}

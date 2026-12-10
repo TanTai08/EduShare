@@ -13,7 +13,7 @@ type Icon = React.ComponentProps<typeof Ionicons>['name'];
 export function DocumentHeader({ doc, saved, onBack, onSave, busy }: {
   doc: Listing; saved: boolean; onBack: () => void; onSave: () => void; busy: boolean;
 }) {
-  const titles = { digital: 'Tài liệu PDF & AI Học tập', sale: 'Chi tiết tài liệu bán', points: 'Chi tiết bản in đổi điểm',
+  const titles = { digital: doc.fileFormat === 'doc' || doc.fileFormat === 'docx' ? 'Tài liệu Word' : 'Tài liệu PDF & AI Học tập', sale: 'Chi tiết tài liệu bán', points: 'Chi tiết bản in đổi điểm',
     barter: 'Chi tiết sách đổi 1-1', gift: 'Chi tiết tài liệu tặng' };
   const title = titles[doc.type];
   return <View style={[styles.siteHeading, detail.navigation]}>
@@ -95,7 +95,7 @@ export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: 
 export function OpenedPdf({ doc, onBack, onHome }: { doc: Listing; onBack: () => void; onHome: () => void }) {
   return <>
     <View style={styles.hero}><Ionicons name="document-text-outline" size={44} color="#0D7490" />
-      <Text style={styles.heading}>{doc.title}</Text><Text style={styles.small}>PDF đã được mở hoặc chuyển tới trình tải tệp của thiết bị.</Text></View>
+      <Text style={styles.heading}>{doc.title}</Text><Text style={styles.small}>Tệp đã được mở hoặc chuyển tới trình tải tệp của thiết bị.</Text></View>
     <Button caption="Về chi tiết tài liệu" onPress={onBack} />
     <Button caption="Tiếp tục khám phá" onPress={onHome} alt />
   </>;

@@ -21,4 +21,4 @@ export const price = (doc: Listing) => {
 };
 export const searchable = (value: string) => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
 export const emptyLibrary: LibraryData = { rows: [], saved: [], acquired: [], recent: [] };
-export const blank = { title: '', subject: '', category: '', description: '', condition: '', cost: '', fileUrl: '', cover: '', pdf: '', fileName: '' };
+export const blank = { title: '', subject: '', category: '', description: '', condition: '', cost: '', fileUrl: '', cover: '', fileData: '', fileName: '' };

@@ -8,14 +8,14 @@ type CatalogFilter = PublishedListingType | '';
 type CategoryFilter = typeof listingCategories[number] | '';
 type ModeChip = { id: PublishedListingType; label: string; icon: keyof typeof Ionicons.glyphMap; color: string };
 const filters: ModeChip[] = [
-  { id: 'digital', label: 'Miễn phí (PDF)', icon: 'document-text', color: '#19758E' },
+  { id: 'digital', label: 'File miễn phí', icon: 'document-text', color: '#19758E' },
   { id: 'points', label: 'Đổi điểm', icon: 'layers', color: '#A96C11' },
   { id: 'sale', label: 'Mua giá rẻ (VNĐ)', icon: 'pricetag', color: '#8C571D' },
 ];
 const categories = [
   { id: '', label: 'Tất cả', title: 'Tất cả', surface: '#D5F1EF', edge: '#41978B',
     image: require('../../../../assets/categories/all.png') },
-  { id: pdfListingCategory, label: 'Tài liệu PDF', title: 'Tài liệu PDF', surface: '#D7EAFC', edge: '#4584BD',
+  { id: pdfListingCategory, label: 'Tài liệu số', title: 'Tài liệu số', surface: '#D7EAFC', edge: '#4584BD',
     image: require('../../../../assets/categories/pdf.png') },
   { id: bookListingCategory, label: bookListingCategory, title: 'Sách &\nGiáo trình', surface: '#FFDEAB', edge: '#B5772F',
     image: require('../../../../assets/categories/books.png') },
@@ -76,7 +76,7 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, category
     <View style={[s.hero, desktop && s.heroWide]}>
       <View style={s.heroCopy}>
         <Text accessibilityRole="header" style={[s.heroTitle, desktop && s.heroTitleWide]}>AI tóm tắt & Ôn Quiz nhanh</Text>
-        <Text style={s.heroDetail}>Tải PDF, đổi điểm và mua tài liệu nội vùng</Text>
+        <Text style={s.heroDetail}>Tải file, đổi điểm và mua tài liệu nội vùng</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Đặt in PDF" style={s.heroAction} onPress={onPrint}>
           <Ionicons name="print-outline" size={15} color="#10241B" />
           <Text style={s.heroActionText}>Đặt in PDF</Text>

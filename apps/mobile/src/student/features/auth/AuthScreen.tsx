@@ -8,7 +8,7 @@ import { styles } from '../../styles';
 
 type Glyph = ComponentProps<typeof Ionicons>['name'];
 const features: { icon: Glyph; title: string }[] = [
-  { icon: 'document-text-outline', title: 'Tài liệu PDF miễn phí & AI ôn thi' },
+  { icon: 'document-text-outline', title: 'Tài liệu miễn phí & AI ôn thi' },
   { icon: 'repeat-outline', title: 'Ghép đổi sách 1-1 nội vùng' },
   { icon: 'chatbubbles-outline', title: 'Cộng đồng hỏi đáp & chat giao dịch' },
 ];

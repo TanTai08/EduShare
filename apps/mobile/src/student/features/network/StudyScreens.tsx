@@ -47,7 +47,7 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
         <BookCover doc={doc} />
       </Pressable> : <BookCover doc={doc} />}
       <View style={styles.flex}>
-        <Text style={studyStyles.pdfLabel}>PDF toàn quốc{pageCount ? ' · ' + pageCount + ' trang' : ''}</Text>
+        <Text style={studyStyles.pdfLabel}>{doc.fileFormat?.toUpperCase() || 'PDF'} toàn quốc{pageCount ? ' · ' + pageCount + ' trang' : ''}</Text>
         <Text accessibilityRole="header" style={studyStyles.title}>{doc.title}</Text>
         {doc.owner && <Pressable accessibilityRole="button" accessibilityLabel={'Xem hồ sơ ' + doc.owner.name}
           style={studyStyles.author} onPress={() => onProfile(doc.owner)}>

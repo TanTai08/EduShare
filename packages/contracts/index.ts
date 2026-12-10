@@ -15,6 +15,16 @@ export function hasPdfHeader(bytes: Uint8Array) {
   return false;
 }
 
+export const documentFileTypes = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+} as const;
+export type DocumentFileFormat = keyof typeof documentFileTypes;
+export function documentFileFormat(name?: string): DocumentFileFormat | undefined {
+  return /\.(pdf|docx?)$/i.exec(name ?? '')?.[1]?.toLowerCase() as DocumentFileFormat | undefined;
+}
+
 export const schools = [
   { id: 'vku', name: 'ĐH CNTT & TT Việt – Hàn', region: 'Đà Nẵng' },
   { id: 'dut', name: 'ĐH Bách khoa Đà Nẵng', region: 'Đà Nẵng' },
@@ -60,12 +70,12 @@ export type SessionUser = PublicUser & { points: number; saved: string[]; role: 
 export type Listing = {
   id: string; title: string; subject: string; category: string; description: string;
   type: ListingType; price: number; cover?: string; coverSource?: string; coverIllustration?: boolean;
-  fileUrl?: string; fileName?: string; owner: PublicUser;
+  fileUrl?: string; fileName?: string; fileFormat?: DocumentFileFormat; owner: PublicUser;
   fulfilled?: boolean; condition?: string; studyAvailable?: boolean; pdfPageCount?: number; hasPdfThumbnail?: boolean;
   status: 'pending' | 'approved' | 'revision' | 'rejected' | 'removed'; feedback?: string;
 };
 export const listingLabels: Record<ListingType, string> = {
-  digital: 'PDF miễn phí', sale: 'Bán giá rẻ (VNĐ)', points: 'Đổi điểm (EduPoints)', gift: 'Tặng 0đ', barter: 'Đổi sách 1-1',
+  digital: 'File miễn phí', sale: 'Bán giá rẻ (VNĐ)', points: 'Đổi điểm (EduPoints)', gift: 'Tặng 0đ', barter: 'Đổi sách 1-1',
 };
 export const pdfListingCategory = 'File PDF';
 export const bookListingCategory = 'Sách & giáo trình';

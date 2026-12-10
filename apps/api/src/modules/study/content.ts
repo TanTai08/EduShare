@@ -31,7 +31,7 @@ async function extract(data: Buffer) {
 }
 
 export async function approvedPdf(id: string) {
-  return await models.docs.findOne({ _id: id, type: 'digital', status: 'approved' }).select('+pdf +storedPdfUrl')
+  return await models.docs.findOne({ _id: id, type: 'digital', status: 'approved', fileFormat: { $nin: ['doc', 'docx'] } }).select('+pdf +storedPdfUrl')
     || fail(404, 'Không tìm thấy PDF đã duyệt.');
 }
 
