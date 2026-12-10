@@ -76,7 +76,15 @@ Trong API, các module gồm tài khoản, hồ sơ, tài liệu, giao dịch, t
 
    Mở `http://localhost:4000/health` để kiểm tra `database: "connected"`. Khi thiếu URI, API vẫn trả `not_configured` tại `/health`, còn các thao tác cần MongoDB trả 503.
 
-5. Với Android Emulator, ứng dụng dùng mặc định `http://10.0.2.2:4000`. Với điện thoại thật, sao chép `apps/mobile/.env.example` thành `apps/mobile/.env` và đổi `EXPO_PUBLIC_API_URL` thành `http://IP_LAN_CUA_MAY:4000`; điện thoại và máy tính phải cùng mạng. Khởi động lại Expo sau khi đổi biến môi trường. Chạy `npm run web` để mở phiên bản trình duyệt. Với Pixel 7 Android Emulator, dùng [Expo Go dành cho SDK 58](https://expo.dev/go?sdkVersion=58&platform=android&device=false), chạy `npm run mobile` rồi bấm `a`.
+5. Mở Expo Go trên điện thoại cùng Wi-Fi với máy tính và quét QR từ `npm run mobile`. Nếu Metro mở qua IP nội bộ, app thử API ở cùng IP trên cổng 4000. Trên điện thoại, mở `http://IP_LAN_CUA_MAY_TINH:4000/health` để kiểm tra. Nếu API chạy cổng khác hoặc Metro không nhận IP, đặt `EXPO_PUBLIC_API_URL=http://IP_LAN_CUA_MAY_TINH:4000` trong `apps/mobile/.env` rồi khởi động lại Expo. Trên iPhone, cấp quyền **Mạng cục bộ** cho Expo Go và kiểm tra tường lửa của máy tính nếu Safari chưa mở được URL đó. Nếu PowerShell từng đặt `EXPO_PUBLIC_API_URL` hoặc `EXPO_NO_DOTENV`, xóa các biến đó trong terminal Metro hoặc mở terminal mới để Expo đọc đúng file.
+6. Với Pixel 7 Android Emulator, dùng [Expo Go dành cho SDK 58](https://expo.dev/go?sdkVersion=58&platform=android&device=false), chạy `npm run mobile` rồi bấm `a`. Khi Metro chạy qua localhost, Android Emulator có thể dùng `http://10.0.2.2:4000`. Nếu đã chạy `adb reverse tcp:4000 tcp:4000`, có thể đặt URL thành `http://127.0.0.1:4000` và chạy Metro với `--localhost`. Chạy `npm run web` để mở phiên bản trình duyệt.
+
+### Điện thoại dùng 4G hoặc ở mạng khác
+
+1. Triển khai API Express từ thư mục gốc repository lên máy chủ Node.js có URL HTTPS. Node.js 24 LTS dùng được với cấu hình hiện tại. Lệnh cài là `npm ci --include=dev` và lệnh khởi động là `npm run api`. API nghe trên cổng `PORT` do nhà cung cấp cấp.
+2. Cấu hình `MONGODB_URI` bằng secret ở máy chủ và cho phép máy chủ truy cập Atlas. Mở `https://TEN_MIEN_API/health` từ điện thoại khi dùng 4G. Cần thấy `{"api":"ok","database":"connected"}`. Nếu dùng proxy theo tiền tố, chuyển tiếp cả HTTP và WebSocket cho Socket.io.
+3. Đặt `EXPO_PUBLIC_API_URL=https://TEN_MIEN_API` trong `apps/mobile/.env` hoặc môi trường build. Biến này chỉ chứa địa chỉ API. Khởi động lại Expo với `npx expo start --tunnel --clear` từ `apps/mobile` nếu cần vào Expo Go từ mạng khác. Tunnel này chuyển tải bundle Expo. Các yêu cầu đăng ký, đăng nhập và tải trường vẫn đi đến URL HTTPS đã cấu hình.
+4. Để dùng app mà máy phát triển có thể tắt, phân phối một bản cài có sẵn bundle, ví dụ bản Android hoặc bản iOS qua TestFlight. Build với cùng URL HTTPS. Expo Go vẫn cần Metro đang chạy để tải bundle trong lúc thử phát triển.
 
 ### Cập nhật database đang dùng
 

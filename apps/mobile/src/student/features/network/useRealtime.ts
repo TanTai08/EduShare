@@ -6,7 +6,7 @@ export function useRealtime(token: string, handle: (event: 'chat:changed' | 'dea
   const latest = useRef(handle);
   latest.current = handle;
   useEffect(() => {
-    if (!token) return;
+    if (!token || !endpoint) return;
     const url = new URL(endpoint, typeof location === 'undefined' ? undefined : location.origin);
     const socket = io(url.origin, { path: url.pathname.replace(/\/$/, '') + '/socket.io', auth: { token } });
     socket.on('chat:changed', () => latest.current('chat:changed'));

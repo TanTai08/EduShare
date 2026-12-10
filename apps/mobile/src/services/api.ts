@@ -1,7 +1,14 @@
-import { Platform } from 'react-native';
+import Constants from 'expo-constants';
+import { NativeModules, Platform } from 'react-native';
+import { resolveApiEndpoint } from './apiEndpoint';
 
-export const endpoint = process.env.EXPO_PUBLIC_API_URL ||
-  (Platform.OS === 'android' ? 'http://10.0.2.2:4000' : 'http://localhost:4000');
+export const endpoint = resolveApiEndpoint({
+  configured: process.env.EXPO_PUBLIC_API_URL,
+  platform: Platform.OS,
+  development: __DEV__,
+  metroAddresses: __DEV__ && Platform.OS !== 'web'
+    ? [Constants.expoConfig?.hostUri, Constants.expoGoConfig?.debuggerHost, NativeModules.SourceCode?.scriptURL] : [],
+});
 
 export type Api = <T>(path: string, method?: string, data?: unknown, token?: string) => Promise<T>;
 
@@ -15,15 +22,19 @@ export class ApiError extends Error {
 const connectionTimeoutMs = 12_000;
 
 function connectionError(reason: string) {
+  if (!endpoint) return new Error('Chưa cấu hình API. Đặt EXPO_PUBLIC_API_URL thành URL HTTPS của EduShare khi dùng 4G hoặc Expo Tunnel.');
   try {
-    const { origin } = new URL(endpoint);
-    return new Error(reason + ' Địa chỉ API: ' + origin + '.');
+    const { origin, pathname } = new URL(endpoint, typeof location === 'undefined' ? undefined : location.origin);
+    const lanHint = __DEV__ && Platform.OS !== 'web' && origin.startsWith('http:')
+      ? ' Kiểm tra máy tính đang chạy API, cùng Wi-Fi và điện thoại mở được ' + origin + pathname.replace(/\/+$/, '') + '/health.' : '';
+    return new Error(reason + ' Địa chỉ API: ' + origin + '.' + lanHint);
   } catch {
     return new Error(reason + ' Kiểm tra EXPO_PUBLIC_API_URL trong apps/mobile/.env.');
   }
 }
 
 export const requestApi: Api = async <T>(path: string, method = 'GET', data?: unknown, token?: string): Promise<T> => {
+  if (!endpoint) throw connectionError('Chưa cấu hình API.');
   const authenticate = path === '/auth/login' || path === '/auth/register';
   const catalog = path.startsWith('/schools?') || path.startsWith('/schools/');
   const controller = authenticate || catalog ? new AbortController() : undefined;

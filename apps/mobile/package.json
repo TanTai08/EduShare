@@ -5,7 +5,8 @@
   "scripts": {
     "start": "expo start",
     "web": "expo start --web",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",
