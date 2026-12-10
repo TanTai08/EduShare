@@ -4,11 +4,11 @@ import type { Listing, ListingType } from '../../../../../../packages/contracts'
 import { BookCover, Button } from '../../ui';
 import { price } from '../../models';
 
-type CatalogFilter = ListingType | 'photo-corner' | '';
+type CatalogFilter = ListingType | '';
 const filters: { id: CatalogFilter; label: string }[] = [
   { id: '', label: 'Tất cả' }, { id: 'digital', label: 'PDF miễn phí' },
   { id: 'sale', label: 'Bản in bán' }, { id: 'points', label: 'Đổi điểm' },
-  { id: 'barter', label: 'Đổi sách 1-1' }, { id: 'photo-corner', label: 'Góc 0đ & Đổi điểm' },
+  { id: 'barter', label: 'Đổi sách 1-1' }, { id: 'gift', label: 'Góc 0đ' },
 ];
 const colors = {
   digital: { ink: '#0D7490', surface: '#E0F2FE', label: 'PDF miễn phí' },
@@ -78,7 +78,7 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, onScope,
       <Text style={[s.chipText, item.id === filter && s.onPrimary]}>{item.label}</Text>
     </Pressable>)}</View>
     <View style={s.section}>
-      <Text accessibilityRole="header" style={s.sectionTitle}>{filter === 'photo-corner' ? 'Góc 0đ & Đổi điểm · ' + region :
+      <Text accessibilityRole="header" style={s.sectionTitle}>{filter === 'gift' ? 'Góc 0đ · ' + region :
         scope === 'national' ? 'Học liệu toàn quốc' : 'Nội vùng ' + region}</Text>
       {catalogState === 'ready' && <Text style={s.sectionCount}>{matches.length} tài liệu</Text>}
     </View>
@@ -108,7 +108,8 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, onScope,
             <Text style={[s.cost, { color: appearance.ink }]}>{price(item)}</Text>
           </View>
         </Pressable>;
-      })}</View> : <View style={s.empty}><Text style={s.cardTitle}>{q || filter ? 'Không tìm thấy tài liệu phù hợp' : 'Chưa có tài liệu trong mục này'}</Text>
+      })}</View> : <View style={s.empty}><Text style={s.cardTitle}>{filter === 'gift' && !q.trim() ? 'Chưa có tài liệu tặng miễn phí trong khu vực' :
+        q || filter ? 'Không tìm thấy tài liệu phù hợp' : 'Chưa có tài liệu trong mục này'}</Text>
         {!!(q || filter) && <Button caption="Xóa bộ lọc" alt onPress={() => { setQ(''); onFilter(''); }} />}</View>}
   </>;
 }

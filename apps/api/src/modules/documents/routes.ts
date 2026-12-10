@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { models } from '../../models.js';
 import { auth, checkParticipation, requireStudent } from '../../middlewares/auth.js';
 import { HttpError, fail } from '../../middlewares/errors.js';
-import { academicRegions, listingCategories, listingTypes, photoListingCategory } from '../../../../../packages/contracts/index.js';
+import { academicRegions, listingCategories, listingTypes } from '../../../../../packages/contracts/index.js';
 import { objectId } from '../../validation.js';
 import { schoolIdsInRegion } from '../academic/catalog.js';
 import type { User } from '../users/profile.js';
@@ -25,10 +25,7 @@ router.get('/documents', async (req, res) => {
     match.$or = [{ title: regex }, { subject: regex }, { category: regex },
       ...(categories.length ? [{ $expr: { $in: [listingCategoryExpression, categories] } }] : [])];
   }
-  if (query.type === 'photo-corner') {
-    match.type = { $in: ['gift', 'points'] };
-    match.$expr = { $eq: [listingCategoryExpression, photoListingCategory] };
-  } else if (query.type) match.type = query.type;
+  if (query.type) match.type = query.type === 'photo-corner' ? 'gift' : query.type;
   if (query.scope === 'national') {
     if (query.type && query.type !== 'digital') { res.json([]); return; }
     match.type = 'digital';

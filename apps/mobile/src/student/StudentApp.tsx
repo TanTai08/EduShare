@@ -67,7 +67,7 @@ export default function EduShare() {
   const [region, setRegion] = useState('Đà Nẵng');
   const [scope, setScope] = useState<'national' | 'local'>('national');
   const [regionQuery, setRegionQuery] = useState('');
-  const [filter, setFilter] = useState<ListingType | 'photo-corner' | ''>('');
+  const [filter, setFilter] = useState<ListingType | ''>('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -403,7 +403,7 @@ export default function EduShare() {
     </Pressable>;
   }
   const keyword = searchable(q.trim());
-  const matches = items.filter(item => !item.fulfilled && !fulfilledIds.has(item.id) &&
+  const matches = items.filter(item => (!filter || item.type === filter) && !item.fulfilled && !fulfilledIds.has(item.id) &&
     [item.title, item.subject, item.category, item.owner?.school, item.owner?.name]
       .some(value => searchable(value || '').includes(keyword)));
   if (me?.role === 'admin') return <AdminConsole api={api} endpoint={endpoint} token={token} me={me} logout={logout} logoutBusy={busy} logoutError={notice} />;
@@ -499,7 +499,7 @@ export default function EduShare() {
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
       {page === 'home' && <DiscoveryHome width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope}
-        onScope={value => { setScope(value); setFilter(''); }} onFilter={value => { if (value === 'photo-corner') setScope('local'); setFilter(value); }} catalogState={catalogState} matches={matches}
+        onScope={value => { setScope(value); setFilter(''); }} onFilter={value => { if (value === 'gift') setScope('local'); setFilter(value); }} catalogState={catalogState} matches={matches}
         region={region} school={me?.region === region ? me?.school : undefined} viewerRegion={me?.region || region}
         onNotifications={() => showDeals('notifications')} onChat={openInbox} onRegion={() => open('region')}
         onRetry={() => setCatalogRefresh(n => n + 1)} onOpen={showListing} onPrint={printCatalog} />}
