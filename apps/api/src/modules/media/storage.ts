@@ -14,10 +14,26 @@ function sign(parameters: Record<string, string>, secret: string) {
   return createHash('sha256').update(payload + secret).digest('hex');
 }
 
+function uploadErrorCategory(status: number, providerMessage: unknown) {
+  const message = typeof providerMessage === 'string' ? providerMessage : '';
+  if (/api[_ ]?key|invalid signature|not authorized|not allowed to access|unknown cloud/i.test(message) || status === 401) return 'credentials';
+  if (/file (size|too large)|maximum (file )?size/i.test(message) || status === 413) return 'size';
+  if (/format|file type|resource type|delivery type|invalid image|unsupported/i.test(message)) return 'format';
+  if (status === 403) return 'permissions';
+  if (status === 429) return 'rate-limit';
+  return 'other';
+}
+
 export async function storeMedia(data: string | Buffer | undefined, kind: 'image' | 'raw', format: DocumentFileFormat = 'pdf') {
   const config = configuration();
   if (!data || !config) return undefined;
   const privateAsset = kind === 'raw';
+  const wordFallback = privateAsset && format !== 'pdf';
+  const uploadFailure = (message: string, category: string, status?: number) => {
+    console.warn('Cloudinary upload failed', { kind, ...(privateAsset && { format }), category, status,
+      ...(wordFallback && { fallback: 'MongoDB' }) });
+    if (!wordFallback) return fail(502, message);
+  };
   const publicId = 'edushare/' + randomUUID() + (privateAsset ? '.' + format : '');
   const parameters: Record<string, string> = { public_id: publicId, timestamp: String(Math.floor(Date.now() / 1000)) };
   if (privateAsset) parameters.type = 'private';
@@ -29,11 +45,21 @@ export async function storeMedia(data: string | Buffer | undefined, kind: 'image
   body.append('signature', sign(parameters, config.secret));
   const response = await fetch(`https://api.cloudinary.com/v1_1/${config.cloud}/${kind}/upload`, {
     method: 'POST', body, signal: AbortSignal.timeout(60000),
-  }).catch(() => fail(502, 'Không thể kết nối kho lưu trữ.'));
-  if (!response.ok) return fail(502, 'Kho lưu trữ chưa nhận được tệp.');
-  const result = await response.json() as { secure_url?: string };
+  }).catch(() => undefined);
+  if (!response) return uploadFailure('Không thể kết nối kho lưu trữ.', 'connection');
+  const result = await response.json().catch(() => undefined) as
+    { secure_url?: string; error?: { message?: unknown } } | undefined;
+  if (!response.ok) {
+    const category = uploadErrorCategory(response.status, result?.error?.message);
+    return uploadFailure('Kho lưu trữ chưa nhận được tệp.', category, response.status);
+  }
+  if (typeof result?.secure_url !== 'string') {
+    return uploadFailure('Kho lưu trữ trả về địa chỉ tệp không hợp lệ.', 'invalid-response', response.status);
+  }
   const path = officialAsset(result.secure_url, config.cloud, kind, privateAsset ? 'private' : 'upload');
-  if (!path || (privateAsset && privateAssetId(path) !== publicId)) return fail(502, 'Kho lưu trữ trả về địa chỉ tệp không hợp lệ.');
+  if (!path || (privateAsset && privateAssetId(path) !== publicId)) {
+    return uploadFailure('Kho lưu trữ trả về địa chỉ tệp không hợp lệ.', 'invalid-response', response.status);
+  }
   return result.secure_url;
 }
 

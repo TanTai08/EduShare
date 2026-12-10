@@ -134,3 +134,25 @@ test('Cloudinary stores raw PDFs privately and reads them with a short-lived sig
   assert.deepEqual(await pdfBytes({ storedPdfUrl }), pdf);
   assert.equal(cloudinary.mock.calls.length, 2);
 });
+
+test('a Cloudinary Word rejection allows MongoDB fallback and logs only sanitized diagnostics', async (t) => {
+  const settings = { CLOUDINARY_CLOUD_NAME: 'test-cloud', CLOUDINARY_API_KEY: 'test-key', CLOUDINARY_API_SECRET: 'test-secret' };
+  const previous = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
+  Object.assign(process.env, settings);
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  const warn = t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ error: { message: 'Unsupported format with sensitive diagnostic text' } }, { status: 400 }));
+  const bytes = Buffer.from('document bytes');
+  assert.equal(await storeMedia(bytes, 'raw', 'doc'), undefined);
+  assert.equal(await storeMedia(bytes, 'raw', 'docx'), undefined);
+  await assert.rejects(storeMedia(bytes, 'raw', 'pdf'), { status: 502 });
+  assert.deepEqual(warn.mock.calls[0]?.arguments, ['Cloudinary upload failed',
+    { kind: 'raw', format: 'doc', category: 'format', status: 400, fallback: 'MongoDB' }]);
+  assert.doesNotMatch(JSON.stringify(warn.mock.calls.map(call => call.arguments)), /sensitive|test-secret/);
+});
