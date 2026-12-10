@@ -100,10 +100,10 @@ Các luồng giữ, hoàn và thưởng điểm dùng MongoDB transaction. Nếu
 
 ## Study Copilot, giao nhận và vận hành
 
-- **Tự điền từ ảnh.** Trong màn Đăng tài liệu, chọn ảnh bìa hoặc trang đầu. AI sẽ tự gợi ý tên, môn học, danh mục và mô tả. Người đăng có thể sửa từng ô hoặc quét lại. Đặt `GEMINI_API_KEY` hoặc `OPENAI_API_KEY` ở backend. Bài PDF vẫn cần tệp PDF gốc.
+- **Tự điền từ ảnh.** Trong màn Đăng tài liệu, chọn ảnh bìa hoặc trang đầu. Tesseract đọc chữ tiếng Việt ngay trên API EduShare. Mô hình Naive Bayes phân loại môn từ chữ đã đọc, còn tiêu đề, danh mục và mô tả dựa trên chữ nhìn thấy. Trường thiếu căn cứ để trống. Người đăng có thể sửa từng ô hoặc quét lại. Bài PDF vẫn cần tệp PDF gốc.
 - **PDF toàn quốc và sách in nội vùng.** Danh mục có bộ lọc theo 63 vùng của đặc tả và cho nhập trường/ngành khi chưa có trong danh mục. Tỉnh/thành là dữ liệu nghiệp vụ của dự án theo danh sách trước sắp xếp hành chính, không đồng nghĩa với danh mục 34 đơn vị đang áp dụng. Giao dịch bản in kiểm tra vùng hồ sơ ở API.
 - **Study Copilot.** PDF tải trực tiếp lên EduShare được lập chỉ mục theo trang sau khi duyệt hoặc khi mở lần đầu. Cấu hình `GEMINI_API_KEY` để sinh TL;DR, quiz 3 câu và câu trả lời theo trang. Tóm tắt và quiz được lưu lại trong MongoDB. Khi thiếu khóa, app hiển thị trích đoạn và tìm trang theo từ khóa. Mỗi người nhận +5 EduPoints một lần trên mỗi PDF khi nộp quiz. Hiện hỗ trợ PDF có lớp chữ, tối đa 3 MB và 150 trang cho Copilot. PDF cũ dùng liên kết ngoài vẫn có thể mở qua liên kết, không đưa vào chỉ mục.
-- **Ảnh bìa và lưu trữ.** Cấu hình `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET` để lưu các tệp mới ngoài MongoDB. Với môi trường demo không có cấu hình, tệp nhỏ tiếp tục dùng cơ chế lưu của phiên bản trước. Quét ảnh bìa dùng Gemini khi có khóa hoặc OpenAI nếu chỉ cấu hình OpenAI. Giá tham chiếu lấy từ bản in cùng tên đã duyệt ở cùng vùng.
+- **Ảnh bìa và lưu trữ.** Cấu hình `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET` để lưu các tệp mới ngoài MongoDB. Với môi trường demo không có cấu hình, tệp nhỏ tiếp tục dùng cơ chế lưu của phiên bản trước. Quét ảnh không cần khóa AI. Giá tham chiếu lấy từ bản in cùng tên đã duyệt ở cùng vùng.
 - **Chat và giao nhận.** Socket.io gửi sự kiện cho hai người tham gia. Ứng dụng có tải lại định kỳ cho chat. Giao dịch mới yêu cầu người giao tạo mã QR có thời hạn sau khi chốt lịch. Người nhận quét hoặc nhập mã, sau đó hai bên có thể đánh giá. Khi dùng reverse proxy, chuyển tiếp HTTP và WebSocket đến đường dẫn Socket.io dưới cùng tiền tố của API.
 - **Trạm in và điểm hẹn.** Vào **Quản trị → Cài đặt hệ thống** để cấu hình điểm hẹn và trạm in. Với đơn in, quản trị có thể tải PDF, đánh dấu sẵn sàng rồi nhập mã nhận. Các trạm và tủ tạo bởi `npm run seed:demo` có nhãn mô phỏng. Chưa có kết nối với phần cứng tủ, đường truyền tới máy in hay cổng thanh toán.
 - **Đổi sách và cộng đồng.** Ghép theo tiêu đề, danh sách cần và khu vực, hỗ trợ cặp trực tiếp và vòng ba người. EduPoints chênh lệch chỉ chuyển sau khi tất cả thành viên chấp nhận và xác nhận đã nhận sách. Bảng tin hỗ trợ bài ẩn danh, phản ứng, bình luận lồng nhau, học liệu đính kèm và +5 điểm cho câu trả lời được ghim.
@@ -118,6 +118,14 @@ npm test
 ```
 
 `npm run check` kiểm tra kiểu TypeScript cho các workspace. `npm test` khởi động Express trên cổng tạm để kiểm tra danh mục trường, trạng thái API và phản hồi khi thiếu MongoDB.
+
+### Huấn luyện lại mô hình phân loại ảnh bìa
+
+```sh
+npm run ai:train-cover
+```
+
+Chỉnh dữ liệu gán nhãn trong `apps/api/assets/cover-model/titles.json`, rồi chạy lệnh để tạo lại `model.json` và in kết quả trên tập `validation`. API đọc model đã lưu khi khởi động. Bộ mẫu có 70 tiêu đề huấn luyện thuộc 7 nhóm và 21 tiêu đề kiểm tra do dự án soạn. Kết quả này đo bước phân loại tiêu đề, còn độ chính xác với ảnh chụp thực tế cần được đo riêng. Tesseract dùng dữ liệu tiếng Việt đã có, được cài qua npm. YOLO và phân loại tình trạng sách là các bước cần thêm dữ liệu ảnh gán nhãn.
 
 ## Danh mục trường và ngành học
 

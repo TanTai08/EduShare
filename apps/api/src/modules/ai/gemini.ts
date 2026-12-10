@@ -24,18 +24,15 @@ async function rejectGemini(response: Response): Promise<never> {
   return fail(502, 'Dịch vụ Gemini đang gặp lỗi. Hãy thử lại sau.');
 }
 
-export async function gemini(prompt: string, data: object, image?: string) {
+export async function gemini(prompt: string, data: object) {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return undefined;
   const configured = process.env.GEMINI_MODEL?.trim().replace(/^models\//, '');
   const model = encodeURIComponent(configured && configured !== 'gemini-2.5-flash' ? configured : defaultModel);
-  const parts: object[] = [{ text: JSON.stringify(data) }];
-  const encoded = image?.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/i);
-  if (encoded) parts.push({ inlineData: { mimeType: encoded[1], data: encoded[2] } });
   const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: prompt }] },
-      contents: [{ parts }], generationConfig: { responseMimeType: 'application/json' } }),
+      contents: [{ parts: [{ text: JSON.stringify(data) }] }], generationConfig: { responseMimeType: 'application/json' } }),
     signal: AbortSignal.timeout(25000),
   }).catch((error: unknown) => fail(502, error instanceof Error && error.name === 'TimeoutError'
     ? 'Gemini phản hồi quá thời gian chờ. Hãy thử quét lại.'

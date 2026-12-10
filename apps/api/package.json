@@ -10,14 +10,18 @@
     "seed:demo": "tsx --env-file-if-exists=.env src/seed.ts",
     "seed:community": "tsx --env-file-if-exists=.env src/seed-community.ts",
     "test": "tsx --test test/app.test.ts test/catalog.test.ts test/deals.test.ts test/documents.test.ts",
-    "catalog:sync": "tsx --env-file-if-exists=.env src/modules/academic/sync.ts"
+    "catalog:sync": "tsx --env-file-if-exists=.env src/modules/academic/sync.ts",
+    "ai:train-cover": "tsx scripts/train-ocr-cover.ts"
   },
   "dependencies": {
+    "@tesseract.js-data/vie": "^1.0.0",
     "cors": "^2.8.5",
     "express": "^5.1.0",
+    "image-size": "^2.3.0",
     "mongoose": "^8.18.0",
     "pdf-parse": "^2.4.5",
     "socket.io": "^4.8.4",
+    "tesseract.js": "^7.0.0",
     "zod": "^3.25.0"
   },
   "devDependencies": {
