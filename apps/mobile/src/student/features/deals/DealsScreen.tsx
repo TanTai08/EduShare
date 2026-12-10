@@ -65,13 +65,10 @@ export function DealProgress({ deal, viewerId, busy, onProfile, onCancel, onHist
   const cancelled = deal.status === 'cancelled';
   const current = deal.reviewed ? 4 : complete ? 3 : deal.status === 'requested' ? 1 : 2;
   const seller = viewerId === deal.seller;
-  const waiting = deal.status === 'waiting' && deal.confirmations.includes(viewerId);
   const stages = [
     { title: 'Thương lượng' },
     { title: 'Chốt lịch hẹn', detail: seller ? 'Chấp nhận lịch khi bạn sẵn sàng giao sách.' : 'Chờ người giao chấp nhận lịch.' },
-    { title: deal.qrRequired ? 'Quét QR trao tay' : 'Xác nhận trao tay',
-      detail: waiting ? 'Bạn đã xác nhận. Đang chờ bên còn lại.' :
-        deal.qrRequired ? seller ? 'Tạo mã khi bạn gặp người nhận.' : 'Quét mã của người giao khi gặp mặt.' : 'Xác nhận sau khi đã giao nhận tài liệu.' },
+    { title: 'Quét QR trao tay', detail: seller ? 'Tạo mã khi bạn gặp người nhận.' : 'Quét mã của người giao khi gặp mặt.' },
     { title: 'Đánh giá', detail: 'Chia sẻ trải nghiệm sau khi giao nhận.' },
   ];
 
@@ -97,7 +94,7 @@ export function DealProgress({ deal, viewerId, busy, onProfile, onCancel, onHist
       </View>)}
     </View>}
     {deal.reviewed && <Fact icon="checkmark-circle-outline" value="Bạn đã đánh giá giao dịch này." />}
-    {['requested', 'scheduled'].includes(deal.status) && <Pressable accessibilityRole="button" disabled={busy} onPress={onCancel} style={s.quiet}>
+    {['requested', 'scheduled', 'waiting'].includes(deal.status) && <Pressable accessibilityRole="button" disabled={busy} onPress={onCancel} style={s.quiet}>
       <Text style={s.cancel}>{deal.type === 'points' ? 'Hủy lịch và hoàn điểm' : 'Hủy lịch'}</Text>
     </Pressable>}
     {(complete || cancelled) && <Pressable accessibilityRole="button" onPress={onHistory} style={s.quiet}>
@@ -108,17 +105,15 @@ export function DealProgress({ deal, viewerId, busy, onProfile, onCancel, onHist
 
 export function DealProgressActions({ deal, viewerId, busy, onChat, onQr, onReview, onAct }: {
   deal: Deal; viewerId: string; busy: boolean; onChat: (user: PublicUser) => void; onQr: () => void; onReview: () => void;
-  onAct: (action: 'accept' | 'confirm') => void;
+  onAct: (action: 'accept') => void;
 }) {
   const seller = viewerId === deal.seller;
   const ongoing = ['requested', 'scheduled', 'waiting'].includes(deal.status);
   return (ongoing || (deal.status === 'completed' && !deal.reviewed)) ? <DocumentActions>
     {ongoing && deal.counterparty && <DocumentAction label="Nhắn tin" icon="chatbubble-outline" outline onPress={() => onChat(deal.counterparty!)} />}
     {deal.status === 'requested' && seller && <DocumentAction label="Chấp nhận lịch" icon="calendar-outline" wide disabled={busy} onPress={() => onAct('accept')} />}
-    {deal.status === 'scheduled' && deal.qrRequired && <DocumentAction label={seller ? 'Mã QR giao nhận' : 'Quét mã QR'} icon="qr-code-outline"
+    {['scheduled', 'waiting'].includes(deal.status) && <DocumentAction label={seller ? 'Mã QR giao nhận' : 'Quét mã QR'} icon="qr-code-outline"
       wide disabled={busy} onPress={onQr} />}
-    {!deal.qrRequired && ['scheduled', 'waiting'].includes(deal.status) && !deal.confirmations.includes(viewerId) &&
-      <DocumentAction label={seller ? 'Đã giao tài liệu' : 'Đã nhận tài liệu'} icon="checkmark-circle-outline" wide disabled={busy} onPress={() => onAct('confirm')} />}
     {deal.status === 'completed' && !deal.reviewed &&
       <DocumentAction label="Đánh giá giao dịch" icon="star-outline" wide disabled={busy} onPress={onReview} />}
   </DocumentActions> : null;

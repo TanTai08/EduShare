@@ -22,9 +22,12 @@ export const models = {
     time: String, status: String, confirmations: [String], pickup: String, qrRequired: Boolean, qrVerifiedAt: Date,
     qrHash: { type: String, select: false }, qrExpires: { type: Date, select: false },
   }, { timestamps: true })),
+  pdfReviewLocks: mongoose.model('PdfReviewLock', new Schema({ _id: String, version: Number })),
+  pdfFingerprints: mongoose.model('PdfFingerprint', new Schema({ _id: String, doc: String })),
   points: mongoose.model('PointEntry', new Schema({
     key: { type: String, unique: true }, user: String, amount: Number, reason: String,
-  }, { timestamps: true })),
+    rewardKind: String, pair: String,
+  }, { timestamps: true }).index({ user: 1, rewardKind: 1, createdAt: 1 }).index({ pair: 1, createdAt: 1 })),
   messages: mongoose.model('Message', new Schema({
     from: String, to: String, text: String, doc: String,
   }, { timestamps: true })),
@@ -47,7 +50,8 @@ export const models = {
     user: { type: String, unique: true }, have: String, want: String, wants: [String],
   }, { timestamps: true })),
   swapOffers: mongoose.model('SwapOffer', new Schema({
-    region: String, members: [String], accepted: [String], verified: [String], status: String,
+    region: String, members: [String], accepted: [String], verified: [String], status: String, qrMode: Boolean,
+    handoffCodes: { type: [{ _id: false, owner: String, hash: String, expires: Date }], select: false },
     activeKey: { type: String, unique: true, sparse: true, select: false },
     books: [{ _id: false, doc: String, owner: String, receiver: String, title: String, value: Number }],
   }, { timestamps: true }).index({ members: 1, status: 1, createdAt: -1 })),

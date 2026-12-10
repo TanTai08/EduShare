@@ -1,6 +1,6 @@
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { bookListingCategory, listingCategories, listingCategory, listingTextFields, listingTextKeys, pdfDownloadReward, pdfListingCategory, pointsShareReward, printedListingModes, type ListingType } from '../../../../../../packages/contracts';
+import { bookListingCategory, listingCategories, listingCategory, listingTextFields, listingTextKeys, exchangePointRange, pdfDailyRewardLimit, pdfListingCategory, pdfRewardBands, pointsShareReward, standardHandoffReward, printedListingModes, type ListingType } from '../../../../../../packages/contracts';
 import { Button, Field, PanelGradient, Segments } from '../../ui';
 import { styles } from '../../styles';
 import { money, type blank } from '../../models';
@@ -17,6 +17,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
 }) {
   const digital = type === 'digital';
   const category = listingCategory(type, form.category);
+  const pointsRange = exchangePointRange(category);
   const modeLabels = { digital: 'Miễn phí', sale: 'Bán', barter: 'Đổi sách 1-1', points: 'Đổi điểm', gift: 'Tặng 0đ' };
   if (page === 'publish') return <>
     <Segments value={category} items={listingCategories.map(item => ({ id: item, label: item }))}
@@ -46,7 +47,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
         </View>
       </Pressable>
       {!!errors.fileUrl && <Text accessibilityRole="alert" style={styles.notice}>{errors.fileUrl}</Text>}
-      <Text style={styles.small}>Miễn phí · Người đăng nhận +{pdfDownloadReward} EduPoint khi một sinh viên khác tải tệp lần đầu.</Text>
+      <Text style={styles.small}>Thưởng khi PDF được duyệt · {pdfRewardBands.map(band => band.label + ' +' + band.points).join(' · ')} EduPoints. Tối đa {pdfDailyRewardLimit} tệp được thưởng mỗi ngày.</Text>
     </>}
     {!digital && <View style={publish.coverBox}>
       <PanelGradient from="#0F3D2E" to="#1B7F5A" />
@@ -79,8 +80,9 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
       <Field appearance="site" label="Tình trạng độ mới sách vật lý" placeholder="Ví dụ: Mới 95%, không viết vẽ"
         value={form.condition} change={formField('condition')} error={errors.condition} maxLength={180} />
       {(type === 'sale' || type === 'points') && <Field appearance="site" label={type === 'sale' ? 'Giá bán (VNĐ)' : 'Số điểm quy đổi'}
+        placeholder={type === 'points' ? pointsRange.min + '–' + pointsRange.max + ' điểm' : undefined}
         keyboardType="numeric" value={form.cost} change={formField('cost')} error={errors.cost} />}
-      {type === 'points' && <Text style={styles.small}>Bạn nhận số điểm quy đổi và thêm {pointsShareReward} EduPoints thưởng sau khi giao nhận hoàn tất.</Text>}
+      {type === 'points' && <Text style={styles.small}>Sau khi quét QR, bạn nhận số điểm quy đổi và có thể nhận thêm {pointsShareReward} điểm cho 3 lượt thưởng đầu tiên, sau đó {standardHandoffReward} điểm mỗi lượt.</Text>}
     </>}
     <View style={publish.visibility}>
       <View style={styles.flex}><Text style={styles.small}>Phạm vi hiển thị</Text>

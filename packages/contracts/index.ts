@@ -51,8 +51,22 @@ export const bookCategoryAliases = [bookListingCategory, 'Giáo trình', 'Sách 
 export const printedListingCategories = [bookListingCategory, photoListingCategory] as const;
 export type PrintedListingCategory = typeof printedListingCategories[number];
 export const listingCategories = [pdfListingCategory, ...printedListingCategories] as const;
-export const pdfDownloadReward = 1;
+export const pdfDailyRewardLimit = 2;
+export const handoffDailyRewardLimit = 2;
 export const pointsShareReward = 10;
+export const standardHandoffReward = 5;
+export const pdfRewardBands = [
+  { min: 1, label: '1–4 trang', points: 2 },
+  { min: 5, label: '5–14 trang', points: 3 },
+  { min: 15, label: 'Từ 15 trang', points: 5 },
+] as const;
+export function pdfApprovalPoints(pages: number) {
+  let points = 0;
+  for (const band of pdfRewardBands) {
+    if (pages >= band.min) points = band.points;
+  }
+  return points;
+}
 export const printedListingModes = {
   [bookListingCategory]: ['sale', 'barter', 'points'],
   [photoListingCategory]: ['gift', 'points', 'sale'],
@@ -79,10 +93,17 @@ export function listingTextError(key: ListingTextField, value: string) {
   if (value.trim().length > max) return label + ' tối đa ' + max + ' ký tự.';
 }
 
-export const listingPriceLimits = { sale: 100_000_000, points: 1_000 };
+export const maximumSalePrice = 100_000_000;
+export function exchangePointRange(category?: string | null) {
+  return listingCategory('points', category) === bookListingCategory ? { min: 15, max: 35 } : { min: 5, max: 15 };
+}
+export function listingPriceError(type: 'sale' | 'points', price: number, category?: string | null) {
+  if (type === 'sale') return Number.isInteger(price) && price >= 1 && price <= maximumSalePrice ? undefined : listingPriceErrors.sale;
+  const { min, max } = exchangePointRange(category);
+  if (!Number.isInteger(price) || price < min || price > max) return 'Điểm quy đổi phải là số nguyên từ ' + min + ' đến ' + max + '.';
+}
 export const listingPriceErrors = {
   sale: 'Giá bán phải là số nguyên từ 1 đến 100.000.000 đồng.',
-  points: 'Điểm cần dùng phải là số nguyên từ 1 đến 1.000.',
 };
 
 export function isListingPdfUrl(value: string) {

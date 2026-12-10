@@ -66,7 +66,7 @@ export function PrintOperations({ api, endpoint, token }: { api: Api; endpoint: 
           setForm(blank); stations.refresh();
         })} />
     </Panel>
-    <Panel title="Điểm hẹn và tủ ký gửi">
+    <Panel title="Điểm hẹn trực tiếp">
       {places.data?.map(item => <View key={item._id} style={s.wrap}>
         <Text style={s.body}>{item.name} · {item.region}{item.demo ? ' · Mô phỏng' : ''}</Text>
         <Action label={item.active ? 'Tạm đóng' : 'Mở lại'} disabled={action.busy} onPress={() => void action.run(async () => {
@@ -76,8 +76,6 @@ export function PrintOperations({ api, endpoint, token }: { api: Api; endpoint: 
       {(['name', 'address', 'region'] as const).map(key => <Field key={key} label={key === 'name' ? 'Tên điểm hẹn' : labels[key]}
         value={place[key]} onChange={value => setPlace(previous => ({ ...previous, [key]: value }))} />)}
       <View style={s.wrap}>
-        <Action label={place.kind === 'campus' ? '✓ Điểm trường' : 'Điểm trường'} onPress={() => setPlace(previous => ({ ...previous, kind: 'campus' }))} />
-        <Action label={place.kind === 'locker' ? '✓ Tủ ký gửi' : 'Tủ ký gửi'} onPress={() => setPlace(previous => ({ ...previous, kind: 'locker' }))} />
         <Action label="Thêm điểm hẹn" disabled={action.busy || !place.name.trim() || !place.region.trim() || !place.address.trim()}
           onPress={() => void action.run(async () => {
             await api('/admin/handoff/places', 'POST', place); setPlace({ name: '', address: '', region: '', kind: 'campus' }); places.refresh();

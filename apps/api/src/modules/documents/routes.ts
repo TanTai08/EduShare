@@ -12,7 +12,6 @@ import { findAvailableDocuments, listingCategoryExpression, serializeDoc, serial
 import { storeMedia, pdfBytes } from '../media/storage.js';
 import { listing } from './validation.js';
 import { buildPdfCover } from './pdf-cover.js';
-import { applyDownloadReward, downloadRewardToken } from './download-reward.js';
 
 const router = Router();
 
@@ -72,7 +71,6 @@ router.get('/documents/:id/pdf', async (req, res) => {
   else res.set('Content-Disposition', 'inline');
   res.set({ 'Content-Type': 'application/pdf', 'X-Content-Type-Options': 'nosniff' });
   const bytes = await pdfBytes(doc);
-  if (req.query.download === '1') await applyDownloadReward(req.query.reward, doc.id, doc.owner);
   res.send(bytes);
 });
 router.get('/documents/:id/pdf-cover', async (req, res) => {
@@ -84,7 +82,7 @@ router.get('/documents/:id/pdf-cover', async (req, res) => {
 });
 router.post('/documents/:id/open', async (req, res) => {
   const { download } = z.object({ download: z.boolean().optional() }).parse(req.body ?? {});
-  const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('fileUrl fileName owner');
+  const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('fileUrl fileName');
   if (!doc || (!doc.fileUrl && !doc.fileName)) return fail(404, 'Không tìm thấy tệp tài liệu.');
   let reader: User | undefined;
   if (req.get('authorization')) {
@@ -92,8 +90,7 @@ router.post('/documents/:id/open', async (req, res) => {
     catch (error) { if (!(error instanceof HttpError && [401, 403].includes(error.status))) throw error; }
   }
   await models.opens.create({ doc: doc.id, user: reader?.role === 'student' ? reader.id : undefined });
-  const reward = download && reader?.role === 'student' && reader.id !== doc.owner ? downloadRewardToken(doc.id, reader.id) : undefined;
-  const path = '/documents/' + doc.id + '/pdf' + (download ? '?download=1' + (reward ? '&reward=' + reward : '') : '');
+  const path = '/documents/' + doc.id + '/pdf' + (download ? '?download=1' : '');
   res.json({ url: doc.fileUrl, path: doc.fileUrl ? undefined : path });
 });
 router.get('/documents/:id', async (req, res) => {

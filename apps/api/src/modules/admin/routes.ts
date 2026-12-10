@@ -10,11 +10,11 @@ import { objectId, schoolId } from '../../validation.js';
 import { findSchool } from '../academic/catalog.js';
 import { hashToken } from '../auth/session.js';
 import { credentials } from '../auth/validation.js';
+import { awardPdfApproval, preparePdfReview, reviewPdf } from '../documents/approval-reward.js';
 import { listingCategoryExpression, serializeDoc } from '../documents/service.js';
 import { pdfBytes } from '../media/storage.js';
 import { disconnectRealtime } from '../realtime/socket.js';
 import { prepareStudy } from '../study/content.js';
-import { delta } from '../points/service.js';
 import { publicUser } from '../users/profile.js';
 
 type User = InstanceType<typeof models.users>;
@@ -57,27 +57,37 @@ async function audit(actor: string, target: string, kind: string, action: string
 
 export function createAdminRouter() {
   const router = Router();
-  async function decidePost(actor: string, id: string, decision: string, feedback: string, session: mongoose.ClientSession) {
-    const doc = await models.docs.findOneAndUpdate({ _id: id, status: 'pending' }, {
+  async function inspectPendingPdf(id: string, verifiedContentPages?: number) {
+    const doc = await models.docs.findOne({ _id: id, status: 'pending' }).select('+pdf +storedPdfUrl')
+      || fail(409, 'Bài đăng đã được xử lý.');
+    const review = doc.type === 'digital' ? await reviewPdf(doc, verifiedContentPages) : undefined;
+    if (review) await preparePdfReview();
+    return { review, updatedAt: doc.updatedAt };
+  }
+
+  async function decidePost(actor: string, id: string, decision: string, feedback: string, session: mongoose.ClientSession,
+    inspection?: Awaited<ReturnType<typeof inspectPendingPdf>>) {
+    const doc = await models.docs.findOneAndUpdate({ _id: id, status: 'pending', ...(inspection && { updatedAt: inspection.updatedAt }) }, {
       status: decision, feedback, ...(decision === 'approved' && { approvedAt: new Date() }),
     }, { session, new: true }) || fail(409, 'Bài đăng đã được xử lý.');
-    if (decision === 'approved') {
-      await delta(doc.owner!, 'document:' + doc.id, doc.type === 'digital' ? 10 : 3,
-        doc.type === 'digital' ? 'Tài liệu số được duyệt' : 'Bản in được duyệt', session);
-    }
-    await audit(actor, doc.id, 'post', decision, feedback, session);
+    const points = await awardPdfApproval(doc, inspection?.review, session);
+    const rewardNote = decision === 'approved' && doc.type === 'digital' ? 'Thưởng PDF ' + points + ' EduPoints.' : '';
+    await audit(actor, doc.id, 'post', decision, [feedback, rewardNote].filter(Boolean).join(' '), session);
+    return points;
   }
   async function decide(req: Request, res: Response, legacy = false) {
     const admin = await requireAdmin(req);
     const id = objectId.parse(req.params.id);
-    const input = legacy ? z.object({ approved: z.boolean(), feedback: note }).transform(v => ({
-      decision: v.approved ? 'approved' : 'revision', feedback: v.feedback,
-    })).parse(req.body) : z.object({ decision: z.enum(['approved', 'revision', 'rejected']), feedback: note }).parse(req.body);
+    const verifiedContentPages = z.number().int().min(0).max(150).optional();
+    const input = legacy ? z.object({ approved: z.boolean(), feedback: note, verifiedContentPages }).transform(v => ({
+      decision: v.approved ? 'approved' : 'revision', feedback: v.feedback, verifiedContentPages: v.verifiedContentPages,
+    })).parse(req.body) : z.object({ decision: z.enum(['approved', 'revision', 'rejected']), feedback: note, verifiedContentPages }).parse(req.body);
     if (!legacy && input.decision !== 'approved' && !input.feedback) return fail(400, 'Hãy nhập lý do.');
     const feedback = input.feedback || (input.decision === 'revision' ? 'Vui lòng kiểm tra thông tin tài liệu.' : '');
-    await mongoose.connection.transaction(session => decidePost(admin.id, id, input.decision, feedback, session));
+    const inspection = input.decision === 'approved' ? await inspectPendingPdf(id, input.verifiedContentPages) : undefined;
+    const points = await mongoose.connection.transaction(session => decidePost(admin.id, id, input.decision, feedback, session, inspection));
     if (input.decision === 'approved') void prepareStudy(id).catch(() => undefined);
-    res.json({ ok: true });
+    res.json({ ok: true, points });
   }
 
   router.get('/moderation', async (req, res) => {
@@ -88,8 +98,10 @@ export function createAdminRouter() {
   router.post('/admin/posts/bulk-approve', async (req, res) => {
     const admin = await requireAdmin(req);
     const ids = [...new Set(z.object({ ids: z.array(objectId).min(1).max(25) }).parse(req.body).ids)];
+    const inspections: Awaited<ReturnType<typeof inspectPendingPdf>>[] = [];
+    for (const id of ids) inspections.push(await inspectPendingPdf(id));
     await mongoose.connection.transaction(async session => {
-      for (const id of ids) await decidePost(admin.id, id, 'approved', '', session);
+      for (const [index, id] of ids.entries()) await decidePost(admin.id, id, 'approved', '', session, inspections[index]);
     });
     for (const id of ids) void prepareStudy(id).catch(() => undefined);
     res.json({ ok: true });

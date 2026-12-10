@@ -1,3 +1,4 @@
+import { HandoffQr } from './DealQr';
 import { barterListingTypes, bookListingCategory } from '../../../../../../packages/contracts';
 import { useState } from 'react';
 import { Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -264,7 +265,7 @@ function postTime(value?: string) {
 }
 
 type Match = { score: number; members: PublicUser[]; books: string[]; difference?: number };
-type Offer = { _id: string; status: string; members: string[]; accepted: string[]; verified: string[]; people: PublicUser[];
+type Offer = { _id: string; status: string; members: string[]; accepted: string[]; verified: string[]; qrMode?: boolean; people: PublicUser[];
   books: { doc: string; owner: string; receiver: string; title: string; value: number }[] };
 export function BarterScreen({ api, region, chat, userId, initialWant }: { api: Api; region: string; chat: (person: PublicUser) => void; userId: string; initialWant?: string }) {
   const owned = useFeature<Listing[]>(api, '/documents/mine');
@@ -327,7 +328,7 @@ export function BarterScreen({ api, region, chat, userId, initialWant }: { api: 
     {offers.data?.map(offer => {
       const status = { proposed: 'Chờ các bên đồng ý', agreed: 'Đã đồng ý · Chờ trao sách', completed: 'Đã hoàn tất', cancelled: 'Đã hủy' }[offer.status];
       const adjustment = offer.books.reduce((sum, book) => sum + (book.owner === userId ? book.value : book.receiver === userId ? -book.value : 0), 0);
-      const update = (command: 'accept' | 'cancel' | 'confirm') => void action.run(async () => {
+      const update = (command: 'accept' | 'cancel') => void action.run(async () => {
         await api('/barter/offers/' + offer._id, 'POST', { action: command }); offers.refresh(); matches.refresh(); owned.refresh();
       });
       return <View key={offer._id} style={styles.panel}>
@@ -335,7 +336,13 @@ export function BarterScreen({ api, region, chat, userId, initialWant }: { api: 
         <Text style={styles.body}>{offer.books.map(book => book.title).join(' → ')}</Text>
         <Text style={styles.small}>{adjustment === 0 ? 'Đổi ngang' : (adjustment > 0 ? 'Bạn nhận ' : 'Bạn bù ') + Math.abs(adjustment) + ' EduPoints'}</Text>
         {offer.status === 'proposed' && !offer.accepted.includes(userId) && <Button caption="Đồng ý đổi sách" disabled={action.busy} onPress={() => update('accept')} />}
-        {offer.status === 'agreed' && !offer.verified.includes(userId) && <Button caption="Đã trao và nhận sách" disabled={action.busy} onPress={() => update('confirm')} />}
+        {offer.status === 'agreed' && (!offer.qrMode || !offer.verified.includes(offer.books.find(book => book.owner === userId)?.receiver ?? '')) &&
+          <HandoffQr create={() => api('/barter/offers/' + offer._id + '/qr', 'POST')} />}
+        {offer.status === 'agreed' && (!offer.qrMode || !offer.verified.includes(userId)) &&
+          <HandoffQr scan={async code => {
+              await api('/barter/offers/' + offer._id, 'POST', { action: 'scan', code });
+              offers.refresh(); matches.refresh(); owned.refresh();
+            }} />}
         {['agreed', 'proposed'].includes(offer.status) && <Button caption="Hủy đề nghị" disabled={action.busy} alt onPress={() => update('cancel')} />}
       </View>;
     })}

@@ -9,6 +9,7 @@ import { fail } from '../../middlewares/errors.js';
 import { objectId, text } from '../../validation.js';
 import { schoolIdsInRegion } from '../academic/catalog.js';
 import { publicUser, userRegion } from '../users/profile.js';
+import { checkHandoffCode, hashHandoffCode, newHandoffCode } from '../deals/service.js';
 import { delta } from '../points/service.js';
 import { normalize } from '../study/content.js';
 import { listingCategoryExpression } from '../documents/service.js';
@@ -126,14 +127,34 @@ router.post('/barter/offers', async (req, res) => {
   });
   res.status(201).json({ id: offer.id });
 });
+router.post('/barter/offers/:id/qr', async (req, res) => {
+  const user = await requireStudent(req);
+  checkParticipation(user);
+  const id = objectId.parse(req.params.id);
+  const { code, expires } = newHandoffCode();
+  await mongoose.connection.transaction(async session => {
+    const offer = await models.swapOffers.findOne({ _id: id, status: 'agreed', members: user.id })
+      .select('+handoffCodes').session(session) || fail(409, 'Cần chốt đổi sách trước khi tạo mã QR.');
+    const outgoing = offer.books.find(book => book.owner === user.id);
+    if (!outgoing) return fail(409, 'Không tìm thấy sách cần giao.');
+    if (offer.qrMode && offer.verified.includes(outgoing.receiver!)) return fail(409, 'Sách này đã được xác nhận bằng QR.');
+    offer.handoffCodes.pull({ owner: user.id });
+    offer.handoffCodes.push({ owner: user.id, hash: hashHandoffCode(code), expires });
+    await offer.save({ session });
+  });
+  res.json({ code, expires });
+});
+
 router.post('/barter/offers/:id', async (req, res) => {
   const user = await requireStudent(req);
   checkParticipation(user);
   const id = objectId.parse(req.params.id);
-  const { action } = z.object({ action: z.enum(['accept', 'cancel', 'confirm']) }).parse(req.body);
+  const { action, code } = z.object({ action: z.enum(['accept', 'cancel', 'confirm', 'scan']), code: checkHandoffCode.optional() }).parse(req.body);
+  if (action === 'confirm') return fail(409, 'Hãy quét mã QR để xác nhận giao nhận.');
+  if (action === 'scan' && !code) return fail(400, 'Cần mã QR để xác nhận giao nhận.');
   const offer = await mongoose.connection.transaction(async session => {
-    const item = await models.swapOffers.findOne({ _id: id, members: user.id }).select('+activeKey').session(session) || fail(404, 'Không tìm thấy đề nghị đổi sách.');
-    if (item.status === 'completed' && action === 'confirm') return item;
+    const item = await models.swapOffers.findOne({ _id: id, members: user.id }).select('+activeKey +handoffCodes').session(session) || fail(404, 'Không tìm thấy đề nghị đổi sách.');
+    if (action === 'scan' && item.status === 'completed' && item.qrMode) return item;
     if (!['proposed', 'agreed'].includes(item.status ?? '')) return fail(409, 'Đề nghị này đã đóng.');
     if (action === 'cancel') {
       item.status = 'cancelled';
@@ -144,7 +165,19 @@ router.post('/barter/offers/:id', async (req, res) => {
       if (item.accepted.length === item.members.length) item.status = 'agreed';
     } else {
       if (item.status !== 'agreed') return fail(409, 'Cần mọi thành viên đồng ý trước khi trao sách.');
-      if (!item.verified.includes(user.id)) item.verified.push(user.id);
+      if (!item.qrMode) {
+        item.qrMode = true;
+        item.verified = [];
+      }
+      if (item.verified.includes(user.id)) return item;
+      const incoming = item.books.find(book => book.receiver === user.id);
+      const credential = item.handoffCodes.find(entry => entry.owner === incoming?.owner);
+      const now = new Date();
+      if (!credential?.expires || credential.expires <= now || credential.hash !== hashHandoffCode(code!)) {
+        return fail(409, 'Mã QR không hợp lệ hoặc đã hết hạn.');
+      }
+      item.handoffCodes.pull({ owner: credential.owner });
+      item.verified.push(user.id);
       if (item.verified.length === item.members.length) {
         const members = await models.users.find({ _id: { $in: item.members }, status: { $nin: ['restricted', 'locked'] } }).session(session);
         if (members.length !== item.members.length || members.some(person => userRegion(person) !== item.region)) {
@@ -160,7 +193,7 @@ router.post('/barter/offers/:id', async (req, res) => {
           balances.set(book.owner!, (balances.get(book.owner!) ?? 0) + book.value!);
           balances.set(book.receiver!, (balances.get(book.receiver!) ?? 0) - book.value!);
           await models.deals.create([{ doc: book.doc, buyer: book.receiver, seller: book.owner, type: 'barter', price: 0,
-            location: 'Đổi sách nội vùng', status: 'completed', confirmations: [book.owner, book.receiver] }], { session });
+            location: 'Đổi sách nội vùng', status: 'completed', qrRequired: true, qrVerifiedAt: now, confirmations: [book.owner, book.receiver] }], { session });
         }
         for (const [member, amount] of balances) if (amount) await delta(member, 'barter:' + item.id + ':' + member, amount, 'Bù điểm đổi sách', session);
         item.status = 'completed';

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  bookListingCategory, isListingPdfUrl, listingCategory, listingPriceErrors, listingPriceLimits, listingTextError,
+  bookListingCategory, isListingPdfUrl, listingCategory, listingPriceError, listingTextError,
   listingTypes, photoListingCategory, type ListingTextField,
 } from '../../../../../packages/contracts/index.js';
 import { image, text } from '../../validation.js';
@@ -36,9 +36,7 @@ export const listing = z.object({
   if ((type === 'barter' || type === 'gift') && price !== 0) {
     ctx.addIssue({ code: 'custom', path: ['price'], message: 'Hình thức này có giá bằng 0.' });
   }
-  if ((type === 'sale' || type === 'points') &&
-    (!Number.isInteger(price) || price < 1 || price > listingPriceLimits[type])) {
-    ctx.addIssue({ code: 'custom', path: ['price'], message: listingPriceErrors[type] });
-  }
+  const priceError = type === 'sale' || type === 'points' ? listingPriceError(type, price, category) : undefined;
+  if (priceError) ctx.addIssue({ code: 'custom', path: ['price'], message: priceError });
   if (fileUrl || pdf) ctx.addIssue({ code: 'custom', path: ['fileUrl'], message: 'Tệp PDF chỉ dùng cho tài liệu tải miễn phí.' });
 }).transform(doc => ({ ...doc, category: listingCategory(doc.type, doc.category) }));

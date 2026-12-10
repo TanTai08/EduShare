@@ -35,7 +35,7 @@ export function AppointmentForm({ doc, api, place, pickup, appointment, onPlace,
       </View>
       <View style={s.priceRow}>
         <Ionicons name={cash ? 'cash-outline' : gifted ? 'gift-outline' : 'star-outline'} size={18} color="#D8EBE1" />
-        <Text style={[s.author, styles.flex]}>{cash ? 'Trả tiền khi nhận' : gifted ? 'Nhận tài liệu miễn phí' : 'Giữ điểm khi đặt hẹn'}</Text>
+        <Text style={[s.author, styles.flex]}>{cash ? 'Trả tiền khi nhận' : gifted ? 'Nhận tài liệu miễn phí' : 'Giữ điểm khi chốt lịch'}</Text>
         <Text style={s.price}>{price(doc)}</Text>
       </View>
     </View>
@@ -50,7 +50,7 @@ export function AppointmentForm({ doc, api, place, pickup, appointment, onPlace,
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         contentContainerStyle={s.chips}>
         {suggestions.map(item => <PlaceChip key={item} label={item} active={!pickup && place === item} onPress={() => onPlace(item)} />)}
-        {places.data?.map(item => <PlaceChip key={item._id} label={(item.kind === 'locker' ? 'Tủ · ' : '') + item.name}
+        {places.data?.map(item => <PlaceChip key={item._id} label={item.name}
           active={pickup === item._id} onPress={() => onPlace(item.name, item._id)} />)}
       </ScrollView>
       {selected && <Text style={styles.small}>{selected.address}{selected.demo ? ' · Mô phỏng' : ''}</Text>}

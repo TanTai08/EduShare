@@ -1,4 +1,4 @@
-import { createElement,type ReactNode } from 'react';
+import { createElement, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { listingLabels } from '../../../../packages/contracts';
 import { PostRow } from './PostRow';
@@ -55,10 +55,14 @@ export function ModerationScreen({ desktop, overview, stats, busy, postStatus, q
 export function PostDetail({ item, columns, desktop, fromReport, backPost, pdfPreview, busy, previewPdf, checked, toggleCheck, note, setNote, decidePost }: {
   item: Post; columns: boolean; desktop: boolean; fromReport: boolean; backPost: () => void; pdfPreview?: { id: string; url: string };
   busy: boolean; previewPdf: (inline?: boolean) => void; checked: string[]; toggleCheck: (label: string) => void;
-  note: string; setNote: (note: string) => void; decidePost: (decision: string) => void;
+  note: string; setNote: (note: string) => void; decidePost: (decision: string, verifiedContentPages?: number) => void;
 }) {
+  const [verifiedPages, setVerifiedPages] = useState('');
+  const manual = verifiedPages.trim();
+  const validPages = !manual || /^\d{1,3}$/.test(manual) && Number(manual) <= 150;
   const copyright = 'Đã xác minh quyền chia sẻ';
-  const checks = ['Nội dung hoặc tệp đính kèm rõ ràng', 'Tiêu đề và danh mục phù hợp', copyright];
+  const checks = ['Nội dung hoặc tệp đính kèm rõ ràng', 'Tiêu đề và danh mục phù hợp', copyright,
+    ...(item.type === 'digital' ? ['Đã kiểm tra nội dung trùng, trang lặp và tài liệu bị chia nhỏ'] : [])];
   return <>
     <View style={{ alignSelf: 'flex-start' }}><Action label={fromReport ? 'Về báo cáo' : 'Về hàng chờ duyệt'} icon="arrow-back" kind="text" onPress={backPost} /></View>
     {heading(desktop ? 'Chi tiết duyệt bài' : item.title, shortId(item.id, 'TL') + ' · ' + dateTime(item.submittedAt || item.createdAt), <Pill value={item.status} />)}
@@ -84,11 +88,15 @@ export function PostDetail({ item, columns, desktop, fromReport, backPost, pdfPr
     </View>
     {item.status === 'pending' ? <Panel title="Quyết định kiểm duyệt" subtitle="Quyết định được lưu vào nhật ký và hiển thị trong thông báo của người đăng.">
       <View style={s.stack}>{checks.map(label => <View key={label}>{check(label, checked.includes(label), () => toggleCheck(label))}</View>)}</View>
+      {item.type === 'digital' && !item.fileUrl && <>
+        <Field label="Số trang học liệu đã kiểm tra (tùy chọn)" value={verifiedPages} onChange={setVerifiedPages} />
+        <Text style={s.muted}>Để trống để đếm tự động. Với bản scan hoặc tệp có trang bìa, nhập số trang học liệu đã kiểm tra, bỏ trang trắng và trang lặp. Nhập 0 nếu tệp không đủ điều kiện thưởng.</Text>
+      </>}
       <Field label="Ghi chú hoặc lý do" multiline value={note} onChange={setNote} />
       <View style={s.wrap}>
         <Action label="Từ chối" kind="danger" disabled={busy || !note.trim()} onPress={() => decidePost('rejected')} />
         <Action label="Yêu cầu sửa" disabled={busy || !note.trim()} onPress={() => decidePost('revision')} />
-        <Action label="Phê duyệt" icon="checkmark" kind="strong" disabled={busy || checked.length !== checks.length} onPress={() => decidePost('approved')} />
+        <Action label="Phê duyệt" icon="checkmark" kind="strong" disabled={busy || !validPages || checked.length !== checks.length} onPress={() => decidePost('approved', manual ? Number(manual) : undefined)} />
       </View>
     </Panel> : <Panel title="Nhật ký kiểm duyệt">
       {item.history?.length ? item.history.map(entry => <View key={entry._id} style={layout.priority}>

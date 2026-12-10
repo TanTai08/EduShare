@@ -137,9 +137,9 @@ export default function AdminConsole({ api, endpoint, token, me, logout, logoutB
   const stats = useData<Stats>(api, ['overview', 'stats', 'reports', 'posts'].includes(tab) ? '/admin/stats?days=' + (tab === 'stats' ? days : 7) : '', version);
   const profile = useData<Member & { reviews: { _id: string; rating: number; text: string }[] }>(api, profileId ? '/users/' + profileId : '', version);
 
-  function decidePost(item: Post, decision: string) {
+  function decidePost(item: Post, decision: string, verifiedContentPages?: number) {
     void perform(async () => {
-      await api('/admin/posts/' + item.id + '/decision', 'POST', { decision, feedback: note });
+      await api('/admin/posts/' + item.id + '/decision', 'POST', { decision, feedback: note, verifiedContentPages });
       setNote(''); setChecked([]); update();
     }, labels[decision] + ' bài đăng.');
   }
@@ -264,9 +264,9 @@ export default function AdminConsole({ api, endpoint, token, me, logout, logoutB
           {!!summary.error && tab !== 'settings' && <Panel><Text style={s.body}>{summary.error}</Text><Action label="Tải lại tổng quan" onPress={update} /></Panel>}
           {tab === 'overview' && <OverviewScreen desktop={desktop} columns={columns} name={me.name} overview={overview} stats={stats} recent={recent} go={go}
             highPriority={() => { go('reports'); setPriority('high'); }} openPost={id => { go('posts'); openPost(id); }} update={update} />}
-          {tab === 'posts' && (postId ? renderResult(post, item => <PostDetail item={item} columns={columns} desktop={desktop} fromReport={!!returnReportId}
+          {tab === 'posts' && (postId ? renderResult(post, item => <PostDetail key={item.id} item={item} columns={columns} desktop={desktop} fromReport={!!returnReportId}
             backPost={backPost} pdfPreview={pdfPreview} busy={busy} previewPdf={inline => previewPdf(item, inline)}
-            checked={checked} toggleCheck={label => toggle(checked, label, setChecked)} note={note} setNote={setNote} decidePost={decision => decidePost(item, decision)} />, update) :
+            checked={checked} toggleCheck={label => toggle(checked, label, setChecked)} note={note} setNote={setNote} decidePost={(decision, pages) => decidePost(item, decision, pages)} />, update) :
             <ModerationScreen desktop={desktop} overview={overview} stats={stats} busy={busy} postStatus={postStatus} query={query} showFilters={showFilters}
               ascending={ascending} category={category} postType={postType} posts={posts} selected={selected} page={page} limit={limit}
               onStatus={key => applyFilter(setPostStatus, key)} search={search} toggleFilters={toggleFilters} toggleOrder={toggleOrder}

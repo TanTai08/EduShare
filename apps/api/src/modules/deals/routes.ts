@@ -4,7 +4,7 @@ import { models } from '../../models.js';
 import { auth, checkParticipation, requireAdmin, requireStudent } from '../../middlewares/auth.js';
 import { academicRegions } from '../../../../../packages/contracts/index.js';
 import { objectId, text } from '../../validation.js';
-import { createDeal, issueHandoff, scanHandoff, updateDeal } from './service.js';
+import { checkHandoffCode, createDeal, issueHandoff, scanHandoff, updateDeal } from './service.js';
 import { dealInput } from './validation.js';
 import { publicUser, userRegion } from '../users/profile.js';
 
@@ -14,15 +14,15 @@ const router = Router();
 
 router.get('/handoff/places', async (req, res) => {
   const user = await requireStudent(req);
-  res.json(await models.pickupPlaces.find({ region: userRegion(user) || null, active: true }).sort('name'));
+  res.json(await models.pickupPlaces.find({ region: userRegion(user) || null, active: true, kind: { $ne: 'locker' } }).sort('name'));
 });
 router.get('/admin/handoff/places', async (req, res) => {
   await requireAdmin(req);
-  res.json(await models.pickupPlaces.find().sort('region name'));
+  res.json(await models.pickupPlaces.find({ kind: { $ne: 'locker' } }).sort('region name'));
 });
 router.post('/admin/handoff/places', async (req, res) => {
   await requireAdmin(req);
-  const input = z.object({ name: text(100), address: text(120), kind: z.enum(['campus', 'locker']),
+  const input = z.object({ name: text(100), address: text(120), kind: z.literal('campus'),
     region: z.string().refine(region => academicRegions.some(item => item.name === region), 'Khu vực không hợp lệ.') }).parse(req.body);
   res.status(201).json(await models.pickupPlaces.create({ ...input, active: true, demo: false }));
 });
@@ -68,8 +68,8 @@ router.post('/deals/:id/qr', async (req, res) => {
 });
 router.post('/deals/:id/scan', async (req, res) => {
   const user = await requireStudent(req);
-  const { code } = z.object({ code: z.string().trim().regex(/^[a-f0-9]{32}$/i) }).parse(req.body);
-  const entry = await scanHandoff(user.id, objectId.parse(req.params.id), code.toLowerCase());
+  const { code } = z.object({ code: checkHandoffCode }).parse(req.body);
+  const entry = await scanHandoff(user.id, objectId.parse(req.params.id), code);
   const { qrHash: _hash, qrExpires: _expires, ...data } = entry.toObject();
   notify(req, [entry.buyer, entry.seller], 'deal:changed', entry.id);
   res.json(data);

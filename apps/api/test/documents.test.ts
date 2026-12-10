@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { pdfApprovalPoints } from '../../../packages/contracts/index.js';
+import { pdfPageFingerprint } from '../src/modules/documents/approval-reward.js';
 import { listing } from '../src/modules/documents/validation.js';
 
 const textbook = {
@@ -49,4 +51,19 @@ test('textbook listings support a 1-to-1 swap and accept independently set excha
   assert.equal(listing.parse({ ...book, type: 'barter', price: 0 }).type, 'barter');
   assert.equal(listing.parse({ ...book, type: 'points', price: 15 }).price, 15);
   assert.equal(listing.safeParse({ ...book, type: 'gift', price: 0 }).success, false);
+});
+
+test('point prices respect the range for each physical category', () => {
+  for (const [category, min, max] of [['Tài liệu photo', 5, 15], ['Sách & giáo trình', 15, 35]] as const) {
+    const exchange = { ...textbook, category, type: 'points' };
+    for (const price of [min, max]) assert.equal(listing.safeParse({ ...exchange, price }).success, true);
+    for (const price of [min - 1, max + 1]) assert.equal(listing.safeParse({ ...exchange, price }).success, false);
+  }
+});
+
+test('PDF rewards increase at 5 and 15 eligible pages', () => {
+  assert.deepEqual([0, 1, 4, 5, 14, 15, 150].map(pdfApprovalPoints), [0, 2, 2, 3, 3, 5, 5]);
+  const body = 'Nội dung hướng dẫn giải bài tập thực hành và cách kiểm tra kết quả';
+  assert.equal(pdfPageFingerprint('Bìa Tài liệu 1'), undefined);
+  assert.equal(pdfPageFingerprint(body + '\n12'), pdfPageFingerprint(body.toUpperCase() + '\n31'));
 });

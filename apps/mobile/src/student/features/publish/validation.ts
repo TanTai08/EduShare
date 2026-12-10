@@ -1,5 +1,5 @@
 import {
-  isListingPdfUrl, listingPriceErrors, listingPriceLimits, listingTextError, listingTextKeys, type ListingTextField, type ListingType,
+  isListingPdfUrl, listingPriceError, listingTextError, listingTextKeys, type ListingTextField, type ListingType,
 } from '../../../../../../packages/contracts';
 import type { blank } from '../../models';
 
@@ -23,8 +23,8 @@ export function validatePublish(form: typeof blank, type: ListingType, keepsExis
     if (!form.cover) errors.cover = 'Hãy thêm ảnh bìa thực tế.';
     if (!form.condition.trim()) errors.condition = 'Hãy mô tả tình trạng sách.';
     if (type === 'sale' || type === 'points') {
-      const amount = Number(form.cost);
-      if (!Number.isInteger(amount) || amount < 1 || amount > listingPriceLimits[type]) errors.cost = listingPriceErrors[type];
+      const error = listingPriceError(type, Number(form.cost), form.category);
+      if (error) errors.cost = error;
     }
   }
   return errors;
