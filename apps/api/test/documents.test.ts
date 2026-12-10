@@ -66,6 +66,15 @@ test('PDF rewards increase at 5 and 15 eligible pages', () => {
 });
 
 
+test('PDF publishing accepts a version header after leading bytes and rejects renamed non-PDF files', () => {
+  const digital = { ...textbook, type: 'digital', price: 0 };
+  const payload = (bytes: Buffer) => ({ ...digital, pdf: bytes.toString('base64') });
+  const prefixedPdf = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('\r\n%PDF-2.0\n')]);
+  assert.equal(listing.safeParse(payload(prefixedPdf)).success, true);
+  assert.equal(listing.safeParse(payload(Buffer.from('PK\u0003\u0004not a PDF'))).success, false);
+  assert.equal(listing.safeParse(payload(Buffer.concat([Buffer.alloc(1024), prefixedPdf]))).success, false);
+});
+
 test('PDF publishing checks the decoded 10 MB limit, including the base64 padding boundary', () => {
   const digital = { ...textbook, type: 'digital', price: 0 };
   const pdf = Buffer.alloc(pdfUploadMaxBytes + 1);

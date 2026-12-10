@@ -2,6 +2,19 @@ export const pdfUploadMaxMb = 10;
 export const pdfUploadMaxBytes = pdfUploadMaxMb * 1_000_000;
 export const pdfUploadMaxBase64 = Math.ceil(pdfUploadMaxBytes / 3) * 4;
 
+export const pdfHeaderSearchBytes = 1024;
+const pdfSignature = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
+const isAsciiDigit = (byte: number) => byte >= 0x30 && byte <= 0x39;
+
+export function hasPdfHeader(bytes: Uint8Array) {
+  const end = Math.min(bytes.length, pdfHeaderSearchBytes);
+  for (let offset = 0; offset + 8 <= end; offset++) {
+    if (pdfSignature.every((byte, index) => bytes[offset + index] === byte)
+      && isAsciiDigit(bytes[offset + 5]) && bytes[offset + 6] === 0x2e && isAsciiDigit(bytes[offset + 7])) return true;
+  }
+  return false;
+}
+
 export const schools = [
   { id: 'vku', name: 'ĐH CNTT & TT Việt – Hàn', region: 'Đà Nẵng' },
   { id: 'dut', name: 'ĐH Bách khoa Đà Nẵng', region: 'Đà Nẵng' },

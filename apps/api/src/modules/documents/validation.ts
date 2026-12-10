@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   isListingPdfUrl, listingCategory, listingPriceError, listingTextError,
-  pdfListingCategory, pdfUploadMaxBase64, pdfUploadMaxBytes, pdfUploadMaxMb, publishedListingTypes, type ListingTextField,
+  hasPdfHeader, pdfHeaderSearchBytes, pdfListingCategory, pdfUploadMaxBase64, pdfUploadMaxBytes, pdfUploadMaxMb, publishedListingTypes, type ListingTextField,
 } from '../../../../../packages/contracts/index.js';
 import { image, text } from '../../validation.js';
 
@@ -21,7 +21,8 @@ export const listing = z.object({
   cover: image.optional(), condition: text(180).optional(), fileUrl: url.optional(),
   fileName: text(160).optional(),
   pdf: z.string().max(pdfUploadMaxBase64, `Tệp PDF vượt quá ${pdfUploadMaxMb} MB.`)
-    .refine(value => value.startsWith('JVBERi0') && value.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(value),
+    .refine(value => value.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(value)
+      && hasPdfHeader(Buffer.from(value.slice(0, Math.ceil(pdfHeaderSearchBytes / 3) * 4), 'base64')),
       'Tệp đính kèm không phải PDF hợp lệ.')
     .refine(value => Buffer.byteLength(value, 'base64') <= pdfUploadMaxBytes, `Tệp PDF vượt quá ${pdfUploadMaxMb} MB.`).optional(),
 }).superRefine(({ type, price, fileUrl, pdf, category }, ctx) => {
