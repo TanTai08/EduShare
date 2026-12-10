@@ -60,6 +60,11 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
     <Field appearance="site" label={aiFields.includes('title') ? 'Tên tài liệu · AI' : 'Tên tài liệu'} value={form.title}
       placeholder={digital ? 'Ví dụ: Đề cương ôn tập Mạng máy tính' : 'Ví dụ: Giáo trình Mạng máy tính'}
       change={formField('title')} error={errors.title} maxLength={listingTextFields.title.max} />
+    {listingTextKeys.filter(key => key !== 'title').map(key => {
+      const { label, max } = listingTextFields[key];
+      return <Field key={key} appearance="site" label={aiFields.includes(key) ? label + ' · AI' : label} value={form[key]}
+        change={formField(key)} error={errors[key]} multiline={key === 'description'} maxLength={max} />;
+    })}
     {!digital && <>
       <Field appearance="site" label="Tình trạng độ mới sách vật lý" placeholder="Ví dụ: Mới 95%, không viết vẽ"
         value={form.condition} change={formField('condition')} error={errors.condition} maxLength={180} />
@@ -72,11 +77,6 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
           'Giao nhận nội vùng ' + [region, school].filter(Boolean).join(' · ')}</Text></View>
       <Ionicons name={digital ? 'globe-outline' : 'location-outline'} color={digital ? '#0D7490' : '#1B7F5A'} size={20} />
     </View>
-    {listingTextKeys.filter(key => key !== 'title').map(key => {
-      const { label, max } = listingTextFields[key];
-      return <Field key={key} appearance="site" label={aiFields.includes(key) ? label + ' · AI' : label} value={form[key]}
-        change={formField(key)} error={errors[key]} multiline={key === 'description'} maxLength={max} />;
-    })}
   </>;
   if (page === 'preview') return <>{form.cover && <Image source={{ uri: form.cover }} style={styles.picture} />}<Text style={styles.heading}>{form.title}</Text><Text>{form.subject} · {form.category}</Text><Text>{form.description}</Text><Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : 'Miễn phí'}</Text><Button caption="Gửi bài để duyệt" onPress={onSubmit} /><Button caption="Chỉnh sửa" alt onPress={onEdit} /></>;
   return <View style={styles.hero}><Ionicons name="checkmark-circle" size={50} color="#287248" /><Text style={styles.heading}>Tài liệu đang chờ duyệt</Text><Button caption="Bài đăng của tôi" onPress={onMine} /></View>;

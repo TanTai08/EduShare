@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { listingTextKeys, type CoverSuggestion, type ListingTextField, type ListingType } from '../../../../../../packages/contracts';
+import { listingTextFields, listingTextKeys, type CoverSuggestion, type ListingTextField, type ListingType } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
 import { blank } from '../../models';
 
@@ -51,8 +51,11 @@ export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promi
       if (inFlight.current !== request) return;
       setState(current => {
         const form = { ...current.form };
-        const aiFields = [...current.aiFields];
         const suggested = listingTextKeys.filter(field => suggestion[field]?.trim());
+        const aiFields = current.aiFields.filter(field => suggested.includes(field));
+        for (const field of current.aiFields) {
+          if (!suggested.includes(field)) form[field] = '';
+        }
         let applied = 0;
         for (const field of suggested) {
           if (form[field].trim() && !aiFields.includes(field)) continue;
@@ -63,7 +66,9 @@ export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promi
         const price = type === 'sale' && suggestion.suggestedPrice && suggestion.referenceCount
           ? ' Giá tham chiếu ' + suggestion.suggestedPrice.toLocaleString('vi-VN') + ' ₫ từ ' + suggestion.referenceCount + ' sách cùng tên.'
           : '';
-        const feedback = applied ? 'AI đã điền ' + applied + ' trường. Bạn có thể kiểm tra và chỉnh sửa.'
+        const missing = listingTextKeys.filter(field => !form[field].trim()).map(field => listingTextFields[field].label.toLocaleLowerCase('vi'));
+        const feedback = applied ? 'AI đã điền ' + applied + '/4 trường. ' +
+          (missing.length ? 'Bạn cần bổ sung ' + missing.join(', ') + '.' : 'Bạn có thể kiểm tra và chỉnh sửa.')
           : suggested.length ? 'AI đã đọc ảnh. Thông tin bạn nhập được giữ lại.'
             : 'AI chưa đọc rõ thông tin. Bạn có thể chọn ảnh khác hoặc tự nhập.';
         return { ...current, form, aiFields, phase: 'complete', feedback: feedback + price };
