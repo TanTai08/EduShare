@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { academicRegions,isPublishedListingType,listingCategory,type Listing,type PublishedListingType,type PublicUser } from '../../../../packages/contracts';
+import { academicRegions,isPublishedListingType,listingCategories,listingCategory,type Listing,type PublishedListingType,type PublicUser } from '../../../../packages/contracts';
 import AdminConsole from '../admin/AdminConsole';
 import { sample } from '../sample';
 import { styles } from './styles';
@@ -32,7 +32,7 @@ import { Workspace,palette,type Destination } from './Workspace';
 
 import { useAuth } from '../context/AuthContext';
 import { DealQr } from './features/network/DealQr';
-import { BarterScreen, CommunityScreen } from './features/network/CommunityScreens';
+import { CommunityScreen, PreviousSwapOffers } from './features/network/CommunityScreens';
 import { StudyScreen, PrintCatalog, PrintScreen } from './features/network/StudyScreens';
 import { useRealtime } from './features/network/useRealtime';
 import { endpoint } from '../services/api';
@@ -68,6 +68,7 @@ export default function EduShare() {
   const [scope, setScope] = useState<'national' | 'local'>('national');
   const [regionQuery, setRegionQuery] = useState('');
   const [filter, setFilter] = useState<PublishedListingType | ''>('');
+  const [category, setCategory] = useState<typeof listingCategories[number] | ''>('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -165,11 +166,13 @@ export default function EduShare() {
     if (page !== 'home' || me?.role === 'admin') return;
     let alive = true;
     setCatalogState('loading');
-    void api<Listing[]>('/documents?region=' + encodeURIComponent(region) + '&scope=' + (scope === 'national' ? 'network' : 'local') + (filter ? '&type=' + filter : '')).then(rows => {
+    const query = 'region=' + encodeURIComponent(region) + '&scope=' + (scope === 'national' ? 'network' : 'local') +
+      (filter ? '&type=' + filter : '') + (category ? '&category=' + encodeURIComponent(category) : '');
+    void api<Listing[]>('/documents?' + query).then(rows => {
       if (alive) { setItems(rows); setCatalogState('ready'); }
     }).catch(() => { if (alive) { setItems([]); setCatalogState('error'); } });
     return () => { alive = false; };
-  }, [page, region, scope, filter, catalogRefresh, me?.role]);
+  }, [page, region, scope, filter, category, catalogRefresh, me?.role, api]);
   useEffect(() => {
     if (page !== 'detail' || doc.status !== 'approved' || doc.type === 'digital' || doc.fulfilled || doc.id.startsWith('sample')) return;
     let active = true;
@@ -300,13 +303,9 @@ export default function EduShare() {
   }
   function reportListing() { setReason(''); setEvidence(''); secured('report'); }
   function showListing(value: Listing) { setDoc(value); open('detail'); }
-  function clearCatalog() { setQ(''); setFilter(''); }
-  function browsePoints() {
-    setQ(''); setScope('local'); setFilter('points'); open('home');
-    scroll.current?.scrollTo({ y: 0 });
-  }
+  function clearCatalog() { setQ(''); setFilter(''); setCategory(''); }
   function submitSearch() {
-    setFilter('');
+    setFilter(''); setCategory('');
     if (page !== 'home') open('home');
   }
   function openPdf(download = false) {
@@ -416,7 +415,7 @@ export default function EduShare() {
     </Pressable>;
   }
   const keyword = searchable(q.trim());
-  const matches = items.filter(item => isPublishedListingType(item.type) && (!filter || item.type === filter) && !item.fulfilled && !fulfilledIds.has(item.id) &&
+  const matches = items.filter(item => isPublishedListingType(item.type) && (!category || item.category === category) && (!filter || item.type === filter) && !item.fulfilled && !fulfilledIds.has(item.id) &&
     [item.title, item.subject, item.category, item.owner?.school, item.owner?.name]
       .some(value => searchable(value || '').includes(keyword)));
   if (me?.role === 'admin') return <AdminConsole api={api} endpoint={endpoint} token={token} me={me} logout={logout} logoutBusy={busy} logoutError={notice} />;
@@ -441,7 +440,7 @@ export default function EduShare() {
     open(destination);
   }
   const printCatalog = () => secured('printCatalog');
-  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý học liệu', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', pdfOpened: 'Tài liệu PDF', reportSent: 'Đã gửi báo cáo', printing: 'Trạm in nội vùng', printCatalog: 'Chọn PDF để in', community: 'Cộng đồng', barter: 'Đề nghị đổi sách cũ' };
+  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý học liệu', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', pdfOpened: 'Tài liệu PDF', reportSent: 'Đã gửi báo cáo', printing: 'Trạm in nội vùng', printCatalog: 'Chọn PDF để in', community: 'Cộng đồng' };
   const destinations: Destination[] = [
     { key: 'home', label: 'Trang chủ', icon: 'home-outline', open: () => { clearCatalog(); open('home'); scroll.current?.scrollTo({ y: 0 }); } },
     { key: 'saved', label: 'Thư viện', icon: 'bookmark-outline', open: () => { setLibraryFilter(''); setLibraryQuery(''); openWorkspacePage('saved'); } },
@@ -468,7 +467,7 @@ export default function EduShare() {
     const pdf = await readPickedPdf(picked);
     publishDraft.setPdf(pdf, picked.name);
   });
-  const visibleDeals = !desktop || !dealFilter ? deals : deals.filter(deal =>
+  const visibleDeals = !dealFilter ? deals : deals.filter(deal =>
     deal.status === dealFilter || (dealFilter === 'scheduled' && deal.status === 'waiting'));
   const visibleContacts = desktop ? contacts.filter(user => searchable(user.name).includes(searchable(contactQuery.trim()))) : contacts;
   const relatedDeal = page === 'chat' ? deals.find(deal =>
@@ -510,8 +509,8 @@ export default function EduShare() {
       </View> : <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.row}><Ionicons name="arrow-back" size={22} /><Text style={styles.heading}>{heading[page]}</Text></Pressable>)}
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
-      {page === 'home' && <DiscoveryHome width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope}
-        onScope={value => { setScope(value); setFilter(''); }} onFilter={setFilter} catalogState={catalogState} matches={matches}
+      {page === 'home' && <DiscoveryHome width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
+        onScope={setScope} onFilter={setFilter} onCategory={setCategory} onClear={clearCatalog} catalogState={catalogState} matches={matches}
         region={region} school={me?.region === region ? me?.school : undefined} viewerRegion={me?.region || region}
         onNotifications={() => showDeals('notifications')} onChat={openInbox} onRegion={() => open('region')}
         onRetry={() => setCatalogRefresh(n => n + 1)} onOpen={showListing} onPrint={printCatalog} />}
@@ -537,9 +536,10 @@ export default function EduShare() {
         onPlace={(value, pickupId) => { setPlace(value); setPickup(pickupId || ''); setNotice(''); }}
         onTime={value => { setAppointment(value); setNotice(''); }} />}
       {page === 'deals' && <>
-        <DealsScreen desktop={desktop} dealFilter={dealFilter} setDealFilter={setDealFilter}
+        <DealsScreen dealFilter={dealFilter} setDealFilter={setDealFilter}
           visibleDeals={visibleDeals} onSelectDeal={openDeal} />
-        <Button caption="Đề nghị đổi sách cũ" alt onPress={() => open('barter')} />
+        {me && <PreviousSwapOffers api={api} userId={me.id}
+          onCompleted={() => { void api<Deal[]>('/deals').then(setDeals).catch(() => {}); }} />}
       </>}
       {page === 'dealProgress' && currentDeal && me && <DealProgress deal={currentDeal} viewerId={me.id} busy={busy}
         onProfile={showPeer} onCancel={() => void act(currentDeal._id, 'cancel')} onHistory={() => showDeals()} />}
@@ -591,7 +591,6 @@ export default function EduShare() {
       {page === 'community' && me && <CommunityScreen api={api} region={me.region} viewer={me} inbox={openInbox} openProfile={showPeer}
         scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })}
         openDoc={id => void run(async () => showListing(await api<Listing>('/documents/' + id)))} />}
-      {page === 'barter' && me && <BarterScreen api={api} userId={me.id} />}
       {page === 'profile' && profilePerson && <PublicProfileScreen key={profilePerson.id} person={profilePerson} api={api} onOpen={showListing} />}
       {page === 'inbox' && <InboxScreen desktop={desktop} contactQuery={contactQuery} setContactQuery={setContactQuery}
         contacts={visibleContacts} startChat={startChat} />}
@@ -665,11 +664,11 @@ export default function EduShare() {
       home={destinations[0].open} changeRegion={() => open('region')} notifications={() => showDeals('notifications')}
       account={() => secured('account')} register={() => open('register')}
       search={page === 'home' ? undefined : { value: q, change: setQ, submit: submitSearch }}>{content}</Workspace> : content}
-    {!desktop && ['home', 'account', 'inbox', 'saved', 'community', 'barter'].includes(page) && <View style={styles.nav}>
-      <Nav icon="home-outline" label="Trang chủ" active={page === 'home' && filter !== 'points'} press={() => { clearCatalog(); open('home'); }} />
+    {!desktop && ['home', 'account', 'inbox', 'saved', 'community', 'deals'].includes(page) && <View style={styles.nav}>
+      <Nav icon="home-outline" label="Trang chủ" active={page === 'home'} press={() => { clearCatalog(); open('home'); }} />
       <Nav icon="people-outline" label="Cộng đồng" active={page === 'community'} press={() => secured('community')} />
       <Nav icon="add" label="Đăng tài liệu" create press={startPublish} />
-      <Nav icon="repeat-outline" label="Đổi điểm" active={page === 'home' && filter === 'points'} press={browsePoints} />
+      <Nav icon="swap-horizontal-outline" label="Giao dịch" active={page === 'deals'} press={() => { setDealFilter(''); showDeals(); }} />
       <Nav icon="person-outline" label="Cá nhân" active={page === 'account' || page === 'saved'} press={() => secured('account')} />
     </View>}
   </SafeAreaView>;

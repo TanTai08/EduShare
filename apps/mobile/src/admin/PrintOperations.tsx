@@ -68,13 +68,20 @@ export function PrintOperations({ api, endpoint, token }: { api: Api; endpoint: 
     </Panel>
     <Panel title="Điểm hẹn trực tiếp">
       {places.data?.map(item => <View key={item._id} style={s.wrap}>
-        <Text style={s.body}>{item.name} · {item.region}{item.demo ? ' · Mô phỏng' : ''}</Text>
+        <Text style={s.body}>{item.name} · {item.region}{item.kind === 'locker' ? ' · Smart Locker' : ''}{item.demo ? ' · Mô phỏng' : ''}</Text>
         <Action label={item.active ? 'Tạm đóng' : 'Mở lại'} disabled={action.busy} onPress={() => void action.run(async () => {
           await api('/admin/handoff/places/' + item._id, 'PATCH', { active: !item.active }); places.refresh();
         })} />
       </View>)}
       {(['name', 'address', 'region'] as const).map(key => <Field key={key} label={key === 'name' ? 'Tên điểm hẹn' : labels[key]}
         value={place[key]} onChange={value => setPlace(previous => ({ ...previous, [key]: value }))} />)}
+      <View style={s.wrap}>
+        <Action label="Điểm hẹn thông thường" kind={place.kind === 'campus' ? 'strong' : undefined}
+          onPress={() => setPlace(previous => ({ ...previous, kind: 'campus' }))} />
+        <Action label="Điểm hẹn Smart Locker" kind={place.kind === 'locker' ? 'strong' : undefined}
+          onPress={() => setPlace(previous => ({ ...previous, kind: 'locker' }))} />
+      </View>
+      {place.kind === 'locker' && <Text style={s.muted}>Điểm gặp mặt. Hai bên quét QR trao tay tại điểm hẹn.</Text>}
       <View style={s.wrap}>
         <Action label="Thêm điểm hẹn" disabled={action.busy || !place.name.trim() || !place.region.trim() || !place.address.trim()}
           onPress={() => void action.run(async () => {

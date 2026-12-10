@@ -16,7 +16,7 @@ import { buildPdfCover } from './pdf-cover.js';
 const router = Router();
 
 router.get('/documents', async (req, res) => {
-  const query = z.object({ q: z.string().max(100).optional(), region: z.string().refine(region => academicRegions.some(item => item.name === region)).optional(), scope: z.enum(['national', 'local', 'network']).optional(), type: z.enum([...listingTypes, 'photo-corner']).optional() }).parse(req.query);
+  const query = z.object({ q: z.string().max(100).optional(), region: z.string().refine(region => academicRegions.some(item => item.name === region)).optional(), scope: z.enum(['national', 'local', 'network']).optional(), category: z.enum(listingCategories).optional(), type: z.enum([...listingTypes, 'photo-corner']).optional() }).parse(req.query);
   if (query.scope === 'local' && !query.region) return fail(400, 'Hãy chọn khu vực để xem tài liệu nội vùng.');
   const match: Record<string, unknown> = { status: 'approved' };
   if (query.q) {
@@ -25,6 +25,7 @@ router.get('/documents', async (req, res) => {
     match.$or = [{ title: regex }, { subject: regex }, { category: regex },
       ...(categories.length ? [{ $expr: { $in: [listingCategoryExpression, categories] } }] : [])];
   }
+  if (query.category) match.$expr = { $eq: [listingCategoryExpression, query.category] };
   if (query.type) match.type = query.type === 'photo-corner' ? 'gift' : query.type;
   if (query.scope === 'national') {
     if (query.type && query.type !== 'digital') { res.json([]); return; }

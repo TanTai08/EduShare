@@ -7,23 +7,26 @@ import { WebButton } from '../../Workspace';
 import { DocumentAction, DocumentActions } from '../documents/DocumentScreen';
 import { money, status, type Deal } from '../../models';
 
-export function DealsScreen({ desktop, dealFilter, setDealFilter, visibleDeals, onSelectDeal }: {
-  desktop: boolean; dealFilter: string; setDealFilter: (value: string) => void; visibleDeals: Deal[]; onSelectDeal: (id: string) => void;
+export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectDeal }: {
+  dealFilter: string; setDealFilter: (value: string) => void; visibleDeals: Deal[]; onSelectDeal: (id: string) => void;
 }) {
   return <>
-    {desktop && <View style={styles.wrap}>
+    <View style={styles.wrap}>
       {[
         { key: '', label: 'Tất cả' }, { key: 'requested', label: 'Chờ xác nhận' }, { key: 'scheduled', label: 'Đã hẹn' },
         { key: 'completed', label: 'Hoàn tất' }, { key: 'cancelled', label: 'Đã hủy' },
       ].map(item => <WebButton key={item.key} title={item.label} primary={item.key === dealFilter} onPress={() => setDealFilter(item.key)} />)}
-    </View>}
+    </View>
     {visibleDeals.length ? visibleDeals.map(deal => <Pressable accessibilityRole="button" accessibilityLabel={deal.document?.title || 'Tài liệu'}
       key={deal._id} style={s.historyCard} onPress={() => onSelectDeal(deal._id)}>
       <DealBook deal={deal} compact />
       <View style={styles.flex}>
         <Text style={styles.bold}>{deal.document?.title || 'Tài liệu'}</Text>
         <Text style={s.statusText}>{status[deal.status]}</Text>
-        <Text style={styles.small}>{[deal.counterparty?.name, deal.location].filter(Boolean).join(' · ')}</Text>
+        <Text style={styles.small}>{[deal.counterparty?.name, deal.type === 'points' ? deal.price + ' EduPoints' :
+          deal.type === 'sale' ? money(deal.price) : undefined].filter(Boolean).join(' · ')}</Text>
+        {!!deal.time && <Text style={styles.small}>{deal.time}</Text>}
+        {!!deal.location && <Text style={styles.small}>{deal.pickupKind === 'locker' ? 'Smart Locker · ' : ''}{deal.location}</Text>}
       </View>
       <Ionicons name="chevron-forward" size={17} color="#1B7F5A" />
     </Pressable>) : <Text style={styles.small}>Chưa có giao dịch.</Text>}
@@ -44,13 +47,13 @@ export function DealSummary({ deal, review = false, onProfile }: {
           </Text>
           <Text style={s.payment}>{deal.type === 'sale' ? money(deal.price) + ' · Trả trực tiếp khi nhận' :
             deal.type === 'barter' ? 'Đổi sách nội vùng' : deal.type === 'gift' ? 'Nhận miễn phí' : deal.price + ' điểm · ' +
-            (deal.status === 'cancelled' ? 'Đã hoàn' : deal.status === 'completed' ? 'Đã sử dụng' : 'Đang giữ')}</Text>
+            (deal.status === 'cancelled' ? 'Đã hủy' : deal.status === 'completed' ? 'Đã sử dụng' : deal.status === 'requested' ? 'Giữ khi chốt lịch' : 'Đang giữ')}</Text>
         </>}
       </View>
     </View>
     <View style={s.facts}>
-      {!review && !!deal.location && <Fact icon="location-outline" value={deal.location} />}
-      {!review && !!deal.time && <Fact icon="calendar-outline" value={deal.time} />}
+      {!review && deal.pickupKind !== 'locker' && !!deal.location && <Fact icon="location-outline" value={deal.location} />}
+      {!review && deal.pickupKind !== 'locker' && !!deal.time && <Fact icon="calendar-outline" value={deal.time} />}
       {deal.counterparty && (onProfile ? <Pressable accessibilityRole="button" accessibilityLabel={'Xem hồ sơ ' + deal.counterparty.name}
         style={s.fact} onPress={() => onProfile(deal.counterparty!)}><Party deal={deal} />
         <Ionicons name="chevron-forward" size={15} color="#1B7F5A" /></Pressable> : <View style={s.fact}><Party deal={deal} /></View>)}
@@ -79,6 +82,12 @@ export function DealProgress({ deal, viewerId, busy, onProfile, onCancel, onHist
       <Text style={styles.small}>{deal.qrVerifiedAt ? 'Đã xác nhận bằng mã QR' : 'Hai bên đã hoàn tất giao dịch'}</Text>
     </View>}
     <DealSummary deal={deal} onProfile={onProfile} />
+    {deal.pickupKind === 'locker' && <View style={s.card}>
+      <Text accessibilityRole="header" style={styles.bold}>Lịch hẹn Smart Locker{deal.pickupDemo ? ' · Mô phỏng' : ''}</Text>
+      {!!deal.location && <Fact icon="location-outline" value={deal.location} />}
+      {!!deal.time && <Fact icon="calendar-outline" value={deal.time} />}
+      {!complete && !cancelled && <Text style={styles.small}>Gặp tại điểm hẹn và quét QR trao tay để xác nhận giao nhận.</Text>}
+    </View>}
     {!cancelled && <View style={s.card}>
       {stages.map((stage, index) => <View key={stage.title} style={s.step}>
         <View style={s.rail}>
@@ -110,7 +119,7 @@ export function DealProgressActions({ deal, viewerId, busy, onChat, onQr, onRevi
   const seller = viewerId === deal.seller;
   const ongoing = ['requested', 'scheduled', 'waiting'].includes(deal.status);
   return (ongoing || (deal.status === 'completed' && !deal.reviewed)) ? <DocumentActions>
-    {ongoing && deal.counterparty && <DocumentAction label="Nhắn tin" icon="chatbubble-outline" outline onPress={() => onChat(deal.counterparty!)} />}
+    {ongoing && deal.counterparty && <DocumentAction label="Nhắn tin 1-1" icon="chatbubble-outline" outline onPress={() => onChat(deal.counterparty!)} />}
     {deal.status === 'requested' && seller && <DocumentAction label="Chấp nhận lịch" icon="calendar-outline" wide disabled={busy} onPress={() => onAct('accept')} />}
     {['scheduled', 'waiting'].includes(deal.status) && <DocumentAction label={seller ? 'Mã QR giao nhận' : 'Quét mã QR'} icon="qr-code-outline"
       wide disabled={busy} onPress={onQr} />}

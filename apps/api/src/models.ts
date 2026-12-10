@@ -19,7 +19,7 @@ export const models = {
   }, { timestamps: true })),
   deals: mongoose.model('Deal', new Schema({
     doc: String, buyer: String, seller: String, type: String, price: Number, location: String,
-    time: String, status: String, confirmations: [String], pickup: String, qrRequired: Boolean, qrVerifiedAt: Date,
+    time: String, status: String, confirmations: [String], pickup: String, pickupKind: String, pickupDemo: Boolean, qrRequired: Boolean, qrVerifiedAt: Date,
     qrHash: { type: String, select: false }, qrExpires: { type: Date, select: false },
   }, { timestamps: true })),
   pdfReviewLocks: mongoose.model('PdfReviewLock', new Schema({ _id: String, version: Number })),

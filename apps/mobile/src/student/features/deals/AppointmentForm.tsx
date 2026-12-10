@@ -50,10 +50,10 @@ export function AppointmentForm({ doc, api, place, pickup, appointment, onPlace,
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         contentContainerStyle={s.chips}>
         {suggestions.map(item => <PlaceChip key={item} label={item} active={!pickup && place === item} onPress={() => onPlace(item)} />)}
-        {places.data?.map(item => <PlaceChip key={item._id} label={item.name}
+        {places.data?.map(item => <PlaceChip key={item._id} label={item.kind === 'locker' ? 'Smart Locker · ' + item.name : item.name}
           active={pickup === item._id} onPress={() => onPlace(item.name, item._id)} />)}
       </ScrollView>
-      {selected && <Text style={styles.small}>{selected.address}{selected.demo ? ' · Mô phỏng' : ''}</Text>}
+      {selected && <Text style={styles.small}>{selected.address}{selected.demo ? ' · Mô phỏng' : ''}{selected.kind === 'locker' ? ' · Gặp mặt và quét QR trao tay' : ''}</Text>}
     </View>
 
     <View style={s.section}>

@@ -1,12 +1,17 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { listingLabels, publishedListingTypes, type Listing, type PublishedListingType } from '../../../../../../packages/contracts';
+import { listingCategories, listingLabels, type Listing, type PublishedListingType } from '../../../../../../packages/contracts';
 import { BookCover, Button } from '../../ui';
 import { price } from '../../models';
 
 type CatalogFilter = PublishedListingType | '';
+type CategoryFilter = typeof listingCategories[number] | '';
 const filters: { id: CatalogFilter; label: string }[] = [
-  { id: '', label: 'Tất cả' }, ...publishedListingTypes.map(id => ({ id, label: listingLabels[id] })),
+  { id: '', label: 'Mọi hình thức' }, { id: 'digital', label: 'Miễn phí' },
+  { id: 'points', label: 'Đổi điểm' }, { id: 'sale', label: 'Bán giá rẻ' },
+];
+const categories: { id: CategoryFilter; label: string }[] = [
+  { id: '', label: 'Tất cả' }, ...listingCategories.map(id => ({ id, label: id })),
 ];
 const colors = {
   digital: { ink: '#0D7490', surface: '#E0F2FE' },
@@ -16,14 +21,14 @@ const colors = {
   barter: { ink: '#5C437E', surface: '#F1E9FC' },
 };
 type Props = {
-  width: number; desktop: boolean; q: string; setQ: (query: string) => void; filter: CatalogFilter;
-  scope: 'national' | 'local'; onScope: (scope: 'national' | 'local') => void; onFilter: (filter: CatalogFilter) => void;
+  width: number; desktop: boolean; q: string; setQ: (query: string) => void; filter: CatalogFilter; category: CategoryFilter;
+  scope: 'national' | 'local'; onScope: (scope: 'national' | 'local') => void; onFilter: (filter: CatalogFilter) => void; onCategory: (category: CategoryFilter) => void; onClear: () => void;
   catalogState: 'loading' | 'ready' | 'error'; matches: Listing[]; region: string; viewerRegion: string; school?: string;
   onNotifications: () => void; onChat: () => void; onRetry: () => void; onOpen: (item: Listing) => void;
   onRegion: () => void; onPrint: () => void;
 };
 
-export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, onScope, onFilter, catalogState, matches, region, school, viewerRegion,
+export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear, catalogState, matches, region, school, viewerRegion,
   onNotifications, onChat, onRetry, onOpen, onRegion, onPrint }: Props) {
   const basis = desktop && width >= 1280 ? '24%' : width >= 680 ? '32%' : '48.5%';
   return <>
@@ -62,7 +67,7 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, onScope,
     <View style={[s.hero, desktop && s.heroWide]}>
       <View style={s.heroCopy}>
         <Text accessibilityRole="header" style={[s.heroTitle, desktop && s.heroTitleWide]}>AI tóm tắt & Quiz trên PDF</Text>
-        <Text style={s.heroDetail}>Trao đổi sách nội vùng</Text>
+        <Text style={s.heroDetail}>Đổi điểm và mua tài liệu nội vùng</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Đặt in PDF" style={s.heroAction} onPress={onPrint}>
           <Ionicons name="print-outline" size={15} color="#10241B" />
           <Text style={s.heroActionText}>Đặt in PDF</Text>
@@ -71,10 +76,8 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, onScope,
       <View style={s.heroIcon}><Ionicons name="document-text-outline" size={desktop ? 34 : 25} color="#FBBF24" />
         <Text style={s.heroIconText}>PDF AI</Text></View>
     </View>
-    <View style={s.filters}>{filters.map(item => <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label}
-      accessibilityState={{ selected: item.id === filter }} aria-pressed={item.id === filter} onPress={() => onFilter(item.id)} style={[s.chip, item.id === filter && s.selected]}>
-      <Text style={[s.chipText, item.id === filter && s.onPrimary]}>{item.label}</Text>
-    </Pressable>)}</View>
+    <CatalogChips items={categories} value={category} change={onCategory} />
+    <CatalogChips items={filters} value={filter} change={onFilter} />
     <View style={s.section}>
       <Text accessibilityRole="header" style={s.sectionTitle}>{filter ? listingLabels[filter] + (scope === 'local' ? ' · ' + region : '') :
         scope === 'national' ? 'Học liệu toàn quốc' : 'Nội vùng ' + region}</Text>
@@ -106,9 +109,19 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, onScope,
             <Text style={[s.cost, { color: appearance.ink }]}>{price(item)}</Text>
           </View>
         </Pressable>;
-      })}</View> : <View style={s.empty}><Text style={s.cardTitle}>{q || filter ? 'Không tìm thấy tài liệu phù hợp' : 'Chưa có tài liệu trong mục này'}</Text>
-        {!!(q || filter) && <Button caption="Xóa bộ lọc" alt onPress={() => { setQ(''); onFilter(''); }} />}</View>}
+      })}</View> : <View style={s.empty}><Text style={s.cardTitle}>{q || filter || category ? 'Không tìm thấy tài liệu phù hợp' : 'Chưa có tài liệu trong mục này'}</Text>
+        {!!(q || filter || category) && <Button caption="Xóa bộ lọc" alt onPress={onClear} />}</View>}
   </>;
+}
+
+function CatalogChips<T extends string>({ items, value, change }: {
+  items: { id: T; label: string }[]; value: T; change: (value: T) => void;
+}) {
+  return <View style={s.filters}>{items.map(item => <Pressable key={item.id} accessibilityRole="button"
+    accessibilityState={{ selected: item.id === value }} aria-pressed={item.id === value}
+    onPress={() => change(item.id)} style={[s.chip, item.id === value && s.selected]}>
+    <Text style={[s.chipText, item.id === value && s.onPrimary]}>{item.label}</Text>
+  </Pressable>)}</View>;
 }
 
 const s = StyleSheet.create({

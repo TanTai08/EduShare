@@ -265,14 +265,15 @@ function postTime(value?: string) {
 
 type Offer = { _id: string; status: string; members: string[]; accepted: string[]; verified: string[]; qrMode?: boolean; people: PublicUser[];
   books: { doc: string; owner: string; receiver: string; title: string; value: number }[] };
-export function BarterScreen({ api, userId }: { api: Api; userId: string }) {
+export function PreviousSwapOffers({ api, userId, onCompleted }: { api: Api; userId: string; onCompleted: () => void }) {
   const offers = useFeature<Offer[]>(api, '/barter/offers');
   const action = useAction();
+  const [expanded, setExpanded] = useState(false);
+  const pending = offers.data?.filter(offer => offer.status === 'proposed' || offer.status === 'agreed');
+  if (!pending?.length) return null;
   return <>
-    {offers.loading && <Text>Đang tải giao dịch cũ…</Text>}
-    {offers.data?.length === 0 && <Text>Chưa có đề nghị đổi sách cũ.</Text>}
-    {offers.error && <Button caption="Tải lại giao dịch" onPress={offers.refresh} />}
-    {offers.data?.map(offer => {
+    <Button caption={expanded ? 'Thu gọn đề nghị cũ' : 'Đề nghị cũ đang xử lý (' + pending.length + ')'} alt onPress={() => setExpanded(value => !value)} />
+    {expanded && pending.map(offer => {
       const status = { proposed: 'Chờ các bên đồng ý', agreed: 'Đã đồng ý · Chờ trao sách', completed: 'Đã hoàn tất', cancelled: 'Đã hủy' }[offer.status];
       const adjustment = offer.books.reduce((sum, book) => sum + (book.owner === userId ? book.value : book.receiver === userId ? -book.value : 0), 0);
       const update = (command: 'accept' | 'cancel') => void action.run(async () => {
@@ -287,8 +288,9 @@ export function BarterScreen({ api, userId }: { api: Api; userId: string }) {
           <HandoffQr create={() => api('/barter/offers/' + offer._id + '/qr', 'POST')} />}
         {offer.status === 'agreed' && (!offer.qrMode || !offer.verified.includes(userId)) &&
           <HandoffQr scan={async code => {
-              await api('/barter/offers/' + offer._id, 'POST', { action: 'scan', code });
+              const result = await api<{ status: string }>('/barter/offers/' + offer._id, 'POST', { action: 'scan', code });
               offers.refresh();
+              if (result.status === 'completed') onCompleted();
             }} />}
         {['agreed', 'proposed'].includes(offer.status) && <Button caption="Hủy đề nghị" disabled={action.busy} alt onPress={() => update('cancel')} />}
       </View>;
