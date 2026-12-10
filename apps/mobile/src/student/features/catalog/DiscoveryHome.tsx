@@ -4,18 +4,22 @@ import type { Listing, ListingType } from '../../../../../../packages/contracts'
 import { BookCover, Button } from '../../ui';
 import { price } from '../../models';
 
-const filters: { id: ListingType | ''; label: string }[] = [
+type CatalogFilter = ListingType | 'photo-corner' | '';
+const filters: { id: CatalogFilter; label: string }[] = [
   { id: '', label: 'Tất cả' }, { id: 'digital', label: 'PDF miễn phí' },
   { id: 'sale', label: 'Bản in bán' }, { id: 'points', label: 'Đổi điểm' },
+  { id: 'barter', label: 'Đổi sách 1-1' }, { id: 'photo-corner', label: 'Góc 0đ & Đổi điểm' },
 ];
 const colors = {
   digital: { ink: '#0D7490', surface: '#E0F2FE', label: 'PDF miễn phí' },
   sale: { ink: '#1B7F5A', surface: '#E6F4EE', label: 'Bản in bán' },
   points: { ink: '#95520E', surface: '#FEF3C7', label: 'Đổi điểm' },
+  gift: { ink: '#1B7F5A', surface: '#E6F4EE', label: 'Tặng 0đ' },
+  barter: { ink: '#5C437E', surface: '#F1E9FC', label: 'Đổi sách 1-1' },
 };
 type Props = {
-  width: number; desktop: boolean; q: string; setQ: (query: string) => void; filter: ListingType | '';
-  scope: 'national' | 'local'; onScope: (scope: 'national' | 'local') => void; onFilter: (filter: ListingType | '') => void;
+  width: number; desktop: boolean; q: string; setQ: (query: string) => void; filter: CatalogFilter;
+  scope: 'national' | 'local'; onScope: (scope: 'national' | 'local') => void; onFilter: (filter: CatalogFilter) => void;
   catalogState: 'loading' | 'ready' | 'error'; matches: Listing[]; region: string; viewerRegion: string; school?: string;
   onNotifications: () => void; onChat: () => void; onRetry: () => void; onOpen: (item: Listing) => void;
   onRegion: () => void; onPrint: () => void;
@@ -74,7 +78,8 @@ export function DiscoveryHome({ width, desktop, q, setQ, filter, scope, onScope,
       <Text style={[s.chipText, item.id === filter && s.onPrimary]}>{item.label}</Text>
     </Pressable>)}</View>
     <View style={s.section}>
-      <Text accessibilityRole="header" style={s.sectionTitle}>{scope === 'national' ? 'Học liệu toàn quốc' : 'Nội vùng ' + region}</Text>
+      <Text accessibilityRole="header" style={s.sectionTitle}>{filter === 'photo-corner' ? 'Góc 0đ & Đổi điểm · ' + region :
+        scope === 'national' ? 'Học liệu toàn quốc' : 'Nội vùng ' + region}</Text>
       {catalogState === 'ready' && <Text style={s.sectionCount}>{matches.length} tài liệu</Text>}
     </View>
     {catalogState === 'loading' ? <ActivityIndicator accessibilityLabel="Đang tải tài liệu" color="#1B7F5A" /> :

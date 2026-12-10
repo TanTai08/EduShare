@@ -28,7 +28,9 @@ export type AcademicMajor = {
 };
 export type EducationSelection = { schoolId: string; majorId?: string; specializationId?: string; customSchool?: string; customMajor?: string; region?: string };
 
-export type ListingType = 'digital' | 'sale' | 'points';
+export const listingTypes = ['digital', 'sale', 'points', 'gift', 'barter'] as const;
+export type ListingType = typeof listingTypes[number];
+export const barterListingTypes = ['sale', 'points', 'barter'] as const;
 export type DealStatus = 'requested' | 'scheduled' | 'waiting' | 'completed' | 'cancelled';
 export type PublicUser = { id: string; name: string; school: string; region: string; avatar?: string };
 export type SessionUser = PublicUser & { points: number; saved: string[]; role: 'student' | 'admin'; schoolId?: string; majorId?: string; major?: string; customSchool?: string; customMajor?: string; specializationId?: string; specialization?: string };
@@ -40,7 +42,7 @@ export type Listing = {
   status: 'pending' | 'approved' | 'revision' | 'rejected' | 'removed'; feedback?: string;
 };
 export const listingLabels: Record<ListingType, string> = {
-  digital: 'Tải miễn phí', sale: 'Bán bản in', points: 'Nhận bằng điểm',
+  digital: 'Tải miễn phí', sale: 'Bán bản in', points: 'Nhận bằng điểm', gift: 'Tặng 0đ', barter: 'Đổi sách 1-1',
 };
 export const pdfListingCategory = 'File PDF';
 export const bookListingCategory = 'Sách & giáo trình';
@@ -49,10 +51,17 @@ export const bookCategoryAliases = [bookListingCategory, 'Giáo trình', 'Sách 
 export const printedListingCategories = [bookListingCategory, photoListingCategory] as const;
 export type PrintedListingCategory = typeof printedListingCategories[number];
 export const listingCategories = [pdfListingCategory, ...printedListingCategories] as const;
+export const pdfDownloadReward = 1;
+export const pointsShareReward = 10;
+export const printedListingModes = {
+  [bookListingCategory]: ['sale', 'barter', 'points'],
+  [photoListingCategory]: ['gift', 'points', 'sale'],
+} satisfies Record<PrintedListingCategory, ListingType[]>;
 export function listingCategory(type: ListingType, value?: string | null) {
   if (type === 'digital') return pdfListingCategory;
   const name = value?.trim().toLowerCase();
-  return bookCategoryAliases.some(label => label.toLowerCase() === name) ? bookListingCategory : photoListingCategory;
+  return type === 'barter' || (type !== 'gift' && bookCategoryAliases.some(label => label.toLowerCase() === name))
+    ? bookListingCategory : photoListingCategory;
 }
 
 export const listingTextFields = {

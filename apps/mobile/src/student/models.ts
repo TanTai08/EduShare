@@ -13,7 +13,9 @@ export const status: Record<string, string> = { requested: 'Chờ người đăn
 export const money = (n: number) => n.toLocaleString('vi-VN') + ' ₫';
 export const price = (doc: Listing) => {
   if (doc.type === 'digital') return 'Miễn phí';
-  if (doc.fulfilled) return doc.type === 'sale' ? 'Đã bán' : 'Đã đổi';
+  if (doc.fulfilled) return doc.type === 'sale' ? 'Đã bán' : doc.type === 'gift' ? 'Đã tặng' : 'Đã đổi';
+  if (doc.type === 'gift') return 'Miễn phí';
+  if (doc.type === 'barter') return 'Đổi sách 1-1';
   return doc.type === 'sale' ? money(doc.price) : doc.price + ' điểm';
 };
 export const searchable = (value: string) => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');

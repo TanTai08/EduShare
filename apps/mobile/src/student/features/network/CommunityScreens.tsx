@@ -1,3 +1,4 @@
+import { barterListingTypes, bookListingCategory } from '../../../../../../packages/contracts';
 import { useState } from 'react';
 import { Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -265,19 +266,19 @@ function postTime(value?: string) {
 type Match = { score: number; members: PublicUser[]; books: string[]; difference?: number };
 type Offer = { _id: string; status: string; members: string[]; accepted: string[]; verified: string[]; people: PublicUser[];
   books: { doc: string; owner: string; receiver: string; title: string; value: number }[] };
-export function BarterScreen({ api, region, chat, userId }: { api: Api; region: string; chat: (person: PublicUser) => void; userId: string }) {
+export function BarterScreen({ api, region, chat, userId, initialWant }: { api: Api; region: string; chat: (person: PublicUser) => void; userId: string; initialWant?: string }) {
   const owned = useFeature<Listing[]>(api, '/documents/mine');
   const offers = useFeature<Offer[]>(api, '/barter/offers');
   const matches = useFeature<{ have?: string; want?: string; wants?: string[]; matches: Match[] }>(api, '/barter');
   const action = useAction();
   const [book, setBook] = useState<string>();
   const [wants, setWants] = useState<string[]>();
-  const [term, setTerm] = useState('');
+  const [term, setTerm] = useState(initialWant ?? '');
   const [mode, setMode] = useState<'direct' | 'loop'>('direct');
   const have = book ?? matches.data?.have;
   const current = matches.data?.wants ?? (matches.data?.want ? [matches.data.want] : []);
   const wishlist = wants ?? current;
-  const books = owned.data?.filter(item => item.type !== 'digital' && item.status === 'approved' && !item.fulfilled);
+  const books = owned.data?.filter(item => item.category === bookListingCategory && barterListingTypes.some(type => type === item.type) && item.status === 'approved' && !item.fulfilled);
   const committedBook = books?.find(item => item.id === matches.data?.have);
   const results = matches.data?.matches.filter(match => (match.members.length === 1) === (mode === 'direct'));
   function addWant() {

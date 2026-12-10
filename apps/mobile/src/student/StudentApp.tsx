@@ -67,7 +67,7 @@ export default function EduShare() {
   const [region, setRegion] = useState('Đà Nẵng');
   const [scope, setScope] = useState<'national' | 'local'>('national');
   const [regionQuery, setRegionQuery] = useState('');
-  const [filter, setFilter] = useState<ListingType | ''>('');
+  const [filter, setFilter] = useState<ListingType | 'photo-corner' | ''>('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -76,6 +76,7 @@ export default function EduShare() {
   const [registration, setRegistration] = useState<EducationDraft>(emptyEducation);
   const [education, setEducation] = useState<EducationDraft>(emptyEducation);
   const [type, setType] = useState<ListingType>('digital');
+  const [barterTarget, setBarterTarget] = useState<string>();
   const publishDraft = usePublishDraft(api, pick);
   const { form, aiFields, formField, scanBusy } = publishDraft;
   const [publishChecked, setPublishChecked] = useState(false);
@@ -286,6 +287,7 @@ export default function EduShare() {
     if (!listing.owner) return;
     if (me && listing.owner.id === me.id) { setNotice('Đây là tài liệu của bạn.'); return; }
     if (me && listing.owner.region !== me.region) { setNotice('Tài liệu này giao nhận tại ' + listing.owner.region + '. Hãy chọn tài liệu cùng khu vực với trường của bạn.'); return; }
+    if (listing.type === 'barter') { setBarterTarget(listing.title); secured('barter'); return; }
     setDoc(listing); setPlace(''); setPickup(''); setAppointment(null); secured('appointment');
   }
   function saveListing() {
@@ -310,8 +312,8 @@ export default function EduShare() {
     void run(async () => {
       try {
         const target = doc.id.startsWith('sample') ? { url: doc.fileUrl } :
-          await api<{ url?: string; path?: string }>('/documents/' + doc.id + '/open', 'POST');
-        const url = target.url || (target.path ? endpoint + target.path + (download ? '?download=1' : '') : '');
+          await api<{ url?: string; path?: string }>('/documents/' + doc.id + '/open', 'POST', { download });
+        const url = target.url || (target.path ? endpoint + target.path + (download && !target.path.includes('?') ? '?download=1' : '') : '');
         if (!url) throw new Error('Chưa có tệp PDF.');
         if (me) libraryDirty.current = true;
         if (popup) popup.location.replace(url);
@@ -366,6 +368,7 @@ export default function EduShare() {
   function chooseType(value: ListingType) {
     if (scanBusy || value === type) return;
     if (value === 'digital') publishDraft.clearSuggestions();
+    if (value === 'sale' || value === 'points') formField('cost')('');
     setType(value);
   }
   const validateDraft = () => validatePublish(form, type, Boolean(editing && form.fileName));
@@ -386,7 +389,7 @@ export default function EduShare() {
     }
     await api(editing ? '/documents/' + editing : '/documents', editing ? 'PATCH' : 'POST', {
       title: form.title, subject: form.subject, category: listingCategory(type, form.category), description: form.description,
-      type, price: type === 'digital' ? 0 : Number(form.cost), cover: type === 'digital' ? undefined : form.cover || undefined,
+      type, price: type === 'sale' || type === 'points' ? Number(form.cost) : 0, cover: type === 'digital' ? undefined : form.cover || undefined,
       fileUrl: type === 'digital' ? form.fileUrl.trim() || undefined : undefined,
       pdf: type === 'digital' ? form.pdf || undefined : undefined,
       fileName: type === 'digital' ? form.fileName || undefined : undefined,
@@ -432,7 +435,7 @@ export default function EduShare() {
     { key: 'publish', label: 'Đăng tài liệu', icon: 'add-circle-outline', open: startPublish },
     { key: 'inbox', label: 'Tin nhắn', icon: 'chatbubble-outline', open: () => openWorkspacePage('inbox') },
     { key: 'community', label: 'Cộng đồng', icon: 'people-outline', open: () => secured('community') },
-    { key: 'barter', label: 'Đổi sách', icon: 'repeat-outline', open: () => secured('barter') },
+    { key: 'barter', label: 'Đổi sách', icon: 'repeat-outline', open: () => { setBarterTarget(undefined); secured('barter'); } },
     { key: 'deals', label: 'Giao dịch', icon: 'swap-horizontal-outline', open: () => { setDealFilter(''); showDeals(); } },
     { key: 'assistant', label: 'Trợ lý học liệu', icon: 'sparkles-outline', open: openAssistant },
     { key: 'account', label: 'Cá nhân', icon: 'person-outline', open: () => secured('account') },
@@ -463,7 +466,7 @@ export default function EduShare() {
   const detailDocument = withAvailability(doc);
   const outsideRegion = !!doc.owner?.region && doc.owner.region !== viewerRegion;
   const digital = doc.type === 'digital';
-  const bookable = chatDocument && chatDocument.owner?.id === peer.id && chatDocument.type !== 'digital' &&
+  const bookable = chatDocument && chatDocument.owner?.id === peer.id && chatDocument.type !== 'digital' && chatDocument.type !== 'barter' &&
     chatDocument.status === 'approved' && !withAvailability(chatDocument).fulfilled && chatDocument.owner.region === viewerRegion;
 
   const content = (
@@ -496,7 +499,7 @@ export default function EduShare() {
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
       {page === 'home' && <DiscoveryHome width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope}
-        onScope={value => { setScope(value); setFilter(''); }} onFilter={setFilter} catalogState={catalogState} matches={matches}
+        onScope={value => { setScope(value); setFilter(''); }} onFilter={value => { if (value === 'photo-corner') setScope('local'); setFilter(value); }} catalogState={catalogState} matches={matches}
         region={region} school={me?.region === region ? me?.school : undefined} viewerRegion={me?.region || region}
         onNotifications={() => showDeals('notifications')} onChat={openInbox} onRegion={() => open('region')}
         onRetry={() => setCatalogRefresh(n => n + 1)} onOpen={showListing} onPrint={printCatalog} />}
@@ -570,7 +573,7 @@ export default function EduShare() {
       {page === 'community' && me && <CommunityScreen api={api} region={me.region} viewer={me} inbox={openInbox} openProfile={showPeer}
         scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })}
         openDoc={id => void run(async () => showListing(await api<Listing>('/documents/' + id)))} />}
-      {page === 'barter' && me && <BarterScreen api={api} region={me.region} chat={startChat} userId={me.id} />}
+      {page === 'barter' && me && <BarterScreen initialWant={barterTarget} api={api} region={me.region} chat={startChat} userId={me.id} />}
       {page === 'profile' && profilePerson && <PublicProfileScreen key={profilePerson.id} person={profilePerson} api={api} onOpen={showListing} />}
       {page === 'inbox' && <InboxScreen desktop={desktop} contactQuery={contactQuery} setContactQuery={setContactQuery}
         contacts={visibleContacts} startChat={startChat} />}
@@ -603,7 +606,7 @@ export default function EduShare() {
     {page === 'detail' && !digital && doc.owner && doc.owner.id !== me?.id && doc.status === 'approved' && <DocumentActions>
       <DocumentAction label="Chat riêng 1-1" icon="chatbubble-outline" outline onPress={() => startChat(doc.owner, doc)} />
       <DocumentAction label={detailDocument.fulfilled ? 'Đã giao nhận' : outsideRegion ? 'Đặt hẹn chỉ trong nội vùng' :
-        doc.type === 'sale' ? 'Đặt mua & giao nhận' : 'Đổi điểm & hẹn nhận'}
+        doc.type === 'sale' ? 'Đặt mua & giao nhận' : doc.type === 'gift' ? 'Hẹn nhận miễn phí' : doc.type === 'barter' ? 'Tìm sách để đổi 1-1' : 'Đổi điểm & hẹn nhận'}
         wide icon="calendar-outline" onPress={() => bookListing()} disabled={!!detailDocument.fulfilled || outsideRegion || busy} />
     </DocumentActions>}
     {page === 'profile' && profilePerson && profilePerson.id !== me?.id && !profilePerson.id.startsWith('sample') && <DocumentActions>
@@ -648,7 +651,7 @@ export default function EduShare() {
       <Nav icon="home-outline" label="Trang chủ" active={page === 'home'} press={() => open('home')} />
       <Nav icon="people-outline" label="Cộng đồng" active={page === 'community'} press={() => secured('community')} />
       <Nav icon="add" label="Đăng tài liệu" create press={startPublish} />
-      <Nav icon="repeat-outline" label="Đổi sách" active={page === 'barter'} press={() => secured('barter')} />
+      <Nav icon="repeat-outline" label="Đổi sách" active={page === 'barter'} press={() => { setBarterTarget(undefined); secured('barter'); }} />
       <Nav icon="person-outline" label="Cá nhân" active={page === 'account' || page === 'saved'} press={() => secured('account')} />
     </View>}
   </SafeAreaView>;

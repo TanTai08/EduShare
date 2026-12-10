@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { models } from '../../models.js';
 import { auth, checkParticipation, requireStudent } from '../../middlewares/auth.js';
 import { HttpError, fail } from '../../middlewares/errors.js';
-import { academicRegions, listingCategories } from '../../../../../packages/contracts/index.js';
+import { academicRegions, listingCategories, listingTypes, photoListingCategory } from '../../../../../packages/contracts/index.js';
 import { objectId } from '../../validation.js';
 import { schoolIdsInRegion } from '../academic/catalog.js';
 import type { User } from '../users/profile.js';
@@ -12,11 +12,12 @@ import { findAvailableDocuments, listingCategoryExpression, serializeDoc, serial
 import { storeMedia, pdfBytes } from '../media/storage.js';
 import { listing } from './validation.js';
 import { buildPdfCover } from './pdf-cover.js';
+import { applyDownloadReward, downloadRewardToken } from './download-reward.js';
 
 const router = Router();
 
 router.get('/documents', async (req, res) => {
-  const query = z.object({ q: z.string().max(100).optional(), region: z.string().refine(region => academicRegions.some(item => item.name === region)).optional(), scope: z.enum(['national', 'local', 'network']).optional(), type: z.enum(['digital', 'sale', 'points']).optional() }).parse(req.query);
+  const query = z.object({ q: z.string().max(100).optional(), region: z.string().refine(region => academicRegions.some(item => item.name === region)).optional(), scope: z.enum(['national', 'local', 'network']).optional(), type: z.enum([...listingTypes, 'photo-corner']).optional() }).parse(req.query);
   if (query.scope === 'local' && !query.region) return fail(400, 'Hãy chọn khu vực để xem tài liệu nội vùng.');
   const match: Record<string, unknown> = { status: 'approved' };
   if (query.q) {
@@ -25,7 +26,10 @@ router.get('/documents', async (req, res) => {
     match.$or = [{ title: regex }, { subject: regex }, { category: regex },
       ...(categories.length ? [{ $expr: { $in: [listingCategoryExpression, categories] } }] : [])];
   }
-  if (query.type) match.type = query.type;
+  if (query.type === 'photo-corner') {
+    match.type = { $in: ['gift', 'points'] };
+    match.$expr = { $eq: [listingCategoryExpression, photoListingCategory] };
+  } else if (query.type) match.type = query.type;
   if (query.scope === 'national') {
     if (query.type && query.type !== 'digital') { res.json([]); return; }
     match.type = 'digital';
@@ -67,7 +71,9 @@ router.get('/documents/:id/pdf', async (req, res) => {
   if (req.query.download === '1') res.attachment(doc.fileName || 'edushare.pdf');
   else res.set('Content-Disposition', 'inline');
   res.set({ 'Content-Type': 'application/pdf', 'X-Content-Type-Options': 'nosniff' });
-  res.send(await pdfBytes(doc));
+  const bytes = await pdfBytes(doc);
+  if (req.query.download === '1') await applyDownloadReward(req.query.reward, doc.id, doc.owner);
+  res.send(bytes);
 });
 router.get('/documents/:id/pdf-cover', async (req, res) => {
   const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital', hasPdfThumbnail: true })
@@ -77,7 +83,8 @@ router.get('/documents/:id/pdf-cover', async (req, res) => {
   res.send(Buffer.from(doc.pdfThumbnail));
 });
 router.post('/documents/:id/open', async (req, res) => {
-  const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('fileUrl fileName');
+  const { download } = z.object({ download: z.boolean().optional() }).parse(req.body ?? {});
+  const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('fileUrl fileName owner');
   if (!doc || (!doc.fileUrl && !doc.fileName)) return fail(404, 'Không tìm thấy tệp tài liệu.');
   let reader: User | undefined;
   if (req.get('authorization')) {
@@ -85,7 +92,9 @@ router.post('/documents/:id/open', async (req, res) => {
     catch (error) { if (!(error instanceof HttpError && [401, 403].includes(error.status))) throw error; }
   }
   await models.opens.create({ doc: doc.id, user: reader?.role === 'student' ? reader.id : undefined });
-  res.json({ url: doc.fileUrl, path: doc.fileUrl ? undefined : '/documents/' + doc.id + '/pdf' });
+  const reward = download && reader?.role === 'student' && reader.id !== doc.owner ? downloadRewardToken(doc.id, reader.id) : undefined;
+  const path = '/documents/' + doc.id + '/pdf' + (download ? '?download=1' + (reward ? '&reward=' + reward : '') : '');
+  res.json({ url: doc.fileUrl, path: doc.fileUrl ? undefined : path });
 });
 router.get('/documents/:id', async (req, res) => {
   const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved' }) || fail(404, 'Không tìm thấy tài liệu.');

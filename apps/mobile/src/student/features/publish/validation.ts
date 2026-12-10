@@ -22,8 +22,10 @@ export function validatePublish(form: typeof blank, type: ListingType, keepsExis
   } else {
     if (!form.cover) errors.cover = 'Hãy thêm ảnh bìa thực tế.';
     if (!form.condition.trim()) errors.condition = 'Hãy mô tả tình trạng sách.';
-    const amount = Number(form.cost);
-    if (!Number.isInteger(amount) || amount < 1 || amount > listingPriceLimits[type]) errors.cost = listingPriceErrors[type];
+    if (type === 'sale' || type === 'points') {
+      const amount = Number(form.cost);
+      if (!Number.isInteger(amount) || amount < 1 || amount > listingPriceLimits[type]) errors.cost = listingPriceErrors[type];
+    }
   }
   return errors;
 }

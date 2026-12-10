@@ -1,6 +1,6 @@
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { listingCategory, listingTextFields, listingTextKeys, printedListingCategories, type ListingType } from '../../../../../../packages/contracts';
+import { bookListingCategory, listingCategories, listingCategory, listingTextFields, listingTextKeys, pdfDownloadReward, pdfListingCategory, pointsShareReward, printedListingModes, type ListingType } from '../../../../../../packages/contracts';
 import { Button, Field, PanelGradient, Segments } from '../../ui';
 import { styles } from '../../styles';
 import { money, type blank } from '../../models';
@@ -17,10 +17,19 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
 }) {
   const digital = type === 'digital';
   const category = listingCategory(type, form.category);
+  const modeLabels = { digital: 'Miễn phí', sale: 'Bán', barter: 'Đổi sách 1-1', points: 'Đổi điểm', gift: 'Tặng 0đ' };
   if (page === 'publish') return <>
-    <Segments value={type} change={chooseType} items={[
-      { id: 'digital', label: 'PDF miễn phí' }, { id: 'sale', label: 'Bản bán in' }, { id: 'points', label: 'Đổi điểm' },
-    ]} />
+    <Segments value={category} items={listingCategories.map(item => ({ id: item, label: item }))}
+      change={item => {
+        if (scanBusy || category === item) return;
+        if (item === pdfListingCategory) { chooseType('digital'); return; }
+        formField('category')(item);
+        if (!printedListingModes[item].some(mode => mode === type)) chooseType(item === bookListingCategory ? 'sale' : 'gift');
+      }} />
+    {!digital && category !== pdfListingCategory && <View style={publish.categoryPanel}>
+      <Text style={styles.small}>Hình thức chia sẻ</Text>
+      <Segments value={type} change={chooseType} items={printedListingModes[category].map(item => ({ id: item, label: modeLabels[item] }))} />
+    </View>}
     {digital && <>
       <Pressable accessibilityRole="button" accessibilityLabel="Chọn tệp PDF" onPress={onPickPdf} style={publish.pdfBox}>
         <PanelGradient from="#083344" to="#0D7490" />
@@ -37,6 +46,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
         </View>
       </Pressable>
       {!!errors.fileUrl && <Text accessibilityRole="alert" style={styles.notice}>{errors.fileUrl}</Text>}
+      <Text style={styles.small}>Miễn phí · Người đăng nhận +{pdfDownloadReward} EduPoint khi một sinh viên khác tải tệp lần đầu.</Text>
     </>}
     {!digital && <View style={publish.coverBox}>
       <PanelGradient from="#0F3D2E" to="#1B7F5A" />
@@ -65,23 +75,12 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
       return <Field key={key} appearance="site" label={aiFields.includes(key) ? label + ' · AI' : label} value={form[key]}
         change={formField(key)} error={errors[key]} multiline={key === 'description'} maxLength={max} />;
     })}
-    {digital ? <View style={publish.visibility}>
-      <View style={styles.flex}><Text style={styles.small}>Danh mục</Text>
-        <Text style={publish.range}>{category}</Text></View>
-      <Ionicons name="pricetag-outline" color="#1B7F5A" size={20} />
-    </View> : <View style={publish.categoryPanel}>
-      <Text style={styles.small}>{aiFields.includes('category') ? 'Danh mục · AI' : 'Danh mục'}</Text>
-      <View style={styles.wrap}>{printedListingCategories.map(item => <Pressable key={item} accessibilityRole="button"
-        accessibilityState={{ selected: category === item }} aria-pressed={category === item} onPress={() => formField('category')(item)}
-        style={[publish.categoryOption, category === item && publish.categoryActive]}>
-        <Text style={[styles.bold, category === item && publish.categoryActiveText]}>{item}</Text>
-      </Pressable>)}</View>
-    </View>}
     {!digital && <>
       <Field appearance="site" label="Tình trạng độ mới sách vật lý" placeholder="Ví dụ: Mới 95%, không viết vẽ"
         value={form.condition} change={formField('condition')} error={errors.condition} maxLength={180} />
-      <Field appearance="site" label={type === 'sale' ? 'Giá bán (VNĐ)' : 'Số điểm quy đổi'} keyboardType="numeric"
-        value={form.cost} change={formField('cost')} error={errors.cost} />
+      {(type === 'sale' || type === 'points') && <Field appearance="site" label={type === 'sale' ? 'Giá bán (VNĐ)' : 'Số điểm quy đổi'}
+        keyboardType="numeric" value={form.cost} change={formField('cost')} error={errors.cost} />}
+      {type === 'points' && <Text style={styles.small}>Bạn nhận số điểm quy đổi và thêm {pointsShareReward} EduPoints thưởng sau khi giao nhận hoàn tất.</Text>}
     </>}
     <View style={publish.visibility}>
       <View style={styles.flex}><Text style={styles.small}>Phạm vi hiển thị</Text>
@@ -90,7 +89,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
       <Ionicons name={digital ? 'globe-outline' : 'location-outline'} color={digital ? '#0D7490' : '#1B7F5A'} size={20} />
     </View>
   </>;
-  if (page === 'preview') return <>{!digital && !!form.cover && <Image source={{ uri: form.cover }} style={styles.picture} />}<Text style={styles.heading}>{form.title}</Text><Text>{form.subject} · {category}</Text><Text>{form.description}</Text><Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : 'Miễn phí'}</Text><Button caption="Gửi bài để duyệt" onPress={onSubmit} /><Button caption="Chỉnh sửa" alt onPress={onEdit} /></>;
+  if (page === 'preview') return <>{!digital && !!form.cover && <Image source={{ uri: form.cover }} style={styles.picture} />}<Text style={styles.heading}>{form.title}</Text><Text>{form.subject} · {category}</Text><Text>{form.description}</Text><Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : modeLabels[type]}</Text><Button caption="Gửi bài để duyệt" onPress={onSubmit} /><Button caption="Chỉnh sửa" alt onPress={onEdit} /></>;
   return <View style={styles.hero}><Ionicons name="checkmark-circle" size={50} color="#287248" /><Text style={styles.heading}>Tài liệu đang chờ duyệt</Text><Button caption="Bài đăng của tôi" onPress={onMine} /></View>;
 }
 
@@ -111,7 +110,4 @@ const publish = StyleSheet.create({
   visibility: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 13,
     padding: 12, borderWidth: 1, borderColor: '#DAE9E1' },
   categoryPanel: { gap: 8, backgroundColor: '#fff', borderRadius: 13, padding: 12, borderWidth: 1, borderColor: '#DAE9E1' },
-  categoryOption: { minHeight: 40, justifyContent: 'center', backgroundColor: '#EDF5EF', borderRadius: 12, paddingHorizontal: 10 },
-  categoryActive: { backgroundColor: '#1B7F5A' },
-  categoryActiveText: { color: '#fff' },
 });

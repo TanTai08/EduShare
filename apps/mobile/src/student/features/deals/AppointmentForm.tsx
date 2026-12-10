@@ -20,6 +20,7 @@ export function AppointmentForm({ doc, api, place, pickup, appointment, onPlace,
   const selected = places.data?.find(item => item._id === pickup);
   const sample = /^\[Mẫu\] (.+) · (\d+)$/.exec(doc.title);
   const cash = doc.type === 'sale';
+  const gifted = doc.type === 'gift';
 
   return <>
     <View style={s.book}>
@@ -27,14 +28,14 @@ export function AppointmentForm({ doc, api, place, pickup, appointment, onPlace,
       <View style={s.bookTop}>
         <BookCover doc={doc} />
         <View style={styles.flex}>
-          <Text style={s.tag}>{sample ? 'MẪU · #' + sample[2] : cash ? 'BẢN IN BÁN' : 'ĐỔI ĐIỂM'}</Text>
+          <Text style={s.tag}>{sample ? 'MẪU · #' + sample[2] : cash ? 'BẢN IN BÁN' : gifted ? 'TẶNG 0Đ' : 'ĐỔI ĐIỂM'}</Text>
           <Text style={s.title}>{sample?.[1] ?? doc.title}</Text>
           <Text style={s.author}>{[doc.owner?.name, doc.owner?.school].filter(Boolean).join(' · ')}</Text>
         </View>
       </View>
       <View style={s.priceRow}>
-        <Ionicons name={cash ? 'cash-outline' : 'star-outline'} size={18} color="#D8EBE1" />
-        <Text style={[s.author, styles.flex]}>{cash ? 'Trả tiền khi nhận' : 'Giữ điểm khi đặt hẹn'}</Text>
+        <Ionicons name={cash ? 'cash-outline' : gifted ? 'gift-outline' : 'star-outline'} size={18} color="#D8EBE1" />
+        <Text style={[s.author, styles.flex]}>{cash ? 'Trả tiền khi nhận' : gifted ? 'Nhận tài liệu miễn phí' : 'Giữ điểm khi đặt hẹn'}</Text>
         <Text style={s.price}>{price(doc)}</Text>
       </View>
     </View>
@@ -58,7 +59,7 @@ export function AppointmentForm({ doc, api, place, pickup, appointment, onPlace,
     <View style={s.section}>
       <SectionHeading number="2" label="Thời gian" />
       <AppointmentPicker value={appointment} onChange={onTime} />
-      {!cash && <Text style={styles.small}>Hoàn điểm khi hủy trước lúc giao nhận.</Text>}
+      {doc.type === 'points' && <Text style={styles.small}>Hoàn điểm khi hủy trước lúc giao nhận.</Text>}
     </View>
   </>;
 }

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
+import { barterListingTypes, bookListingCategory } from '../../../../../packages/contracts/index.js';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { models } from '../../models.js';
@@ -10,6 +11,7 @@ import { schoolIdsInRegion } from '../academic/catalog.js';
 import { publicUser, userRegion } from '../users/profile.js';
 import { delta } from '../points/service.js';
 import { normalize } from '../study/content.js';
+import { listingCategoryExpression } from '../documents/service.js';
 
 const router = Router();
 const words = (input: string) => new Set((normalize(input).match(/[a-z0-9]+/g) ?? []).filter(word => word.length > 1));
@@ -28,7 +30,7 @@ router.put('/barter', async (req, res) => {
     z.object({ have: objectId, want: text(130) })]).parse(req.body);
   const unique = new Map(preferencesOf(input).map(want => [normalize(want), want]));
   const wants = [...unique.values()];
-  if (!await models.docs.exists({ _id: input.have, owner: user.id, type: { $in: ['sale', 'points'] }, status: 'approved' })) {
+  if (!await models.docs.exists({ _id: input.have, owner: user.id, type: { $in: barterListingTypes }, status: 'approved', $expr: { $eq: [listingCategoryExpression, bookListingCategory] } })) {
     return fail(404, 'Hãy chọn sách in đã duyệt của bạn.');
   }
   await models.swapPreferences.updateOne({ user: user.id }, {
@@ -49,7 +51,7 @@ router.get('/barter', async (req, res) => {
   const preferences = await models.swapPreferences.find({ user: { $in: [...people.keys()], $ne: user.id } }).sort({ _id: -1 }).limit(120);
   const ids = [own?.have, ...preferences.map(item => item.have)].filter(Boolean);
   const [books, reserved] = await Promise.all([
-    models.docs.find({ _id: { $in: ids }, status: 'approved', type: { $in: ['sale', 'points'] } }).select('title owner price type'),
+    models.docs.find({ _id: { $in: ids }, status: 'approved', type: { $in: barterListingTypes }, $expr: { $eq: [listingCategoryExpression, bookListingCategory] } }).select('title owner price type'),
     models.deals.distinct('doc', { doc: { $in: ids }, status: { $in: ['requested', 'scheduled', 'waiting', 'completed'] } }),
   ]);
   const byId = new Map(books.filter(book => !reserved.includes(book.id)).map(book => [book.id, book]));
@@ -66,13 +68,13 @@ router.get('/barter', async (req, res) => {
     const scores = [bestScore(wants, candidate.title), bestScore(candidate.desired, ownBook.title!)];
     if (scores.some(value => value < 65)) return [];
     return [{ score: Math.round((scores[0] + scores[1]) / 2), members: [candidate.person], books: [candidate.title],
-      difference: worth(candidate.book) - worth(ownBook) }];
+      difference: ownBook.type === 'barter' || candidate.book.type === 'barter' ? 0 : worth(candidate.book) - worth(ownBook) }];
   });
   const loops = candidates.flatMap(giver => {
     const first = bestScore(wants, giver.title);
-    if (first < 65) return [];
+    if (first < 65 || ownBook.type === 'barter' || giver.book.type === 'barter') return [];
     return candidates.flatMap(receiver => {
-      if (giver.person.id === receiver.person.id) return [];
+      if (giver.person.id === receiver.person.id || receiver.book.type === 'barter') return [];
       const other = [bestScore(receiver.desired, ownBook.title!), bestScore(giver.desired, receiver.title)];
       return other.some(value => value < 65) ? [] : [{ score: Math.round((first + other[0] + other[1]) / 3),
         members: [receiver.person, giver.person], books: [ownBook.title, receiver.title, giver.title] }];
@@ -103,19 +105,21 @@ router.post('/barter/offers', async (req, res) => {
   if (users.length !== members.length || users.some(person => userRegion(person) !== region)) return fail(403, 'Chỉ đổi sách với sinh viên cùng khu vực.');
   const preferences = await models.swapPreferences.find({ user: { $in: members } });
   const byUser = new Map(preferences.map(item => [item.user, item]));
-  const docs = await models.docs.find({ _id: { $in: preferences.map(item => item.have) }, type: { $in: ['sale', 'points'] }, status: 'approved' });
+  const docs = await models.docs.find({ _id: { $in: preferences.map(item => item.have) }, type: { $in: barterListingTypes }, status: 'approved', $expr: { $eq: [listingCategoryExpression, bookListingCategory] } });
   const byId = new Map(docs.map(item => [item.id, item]));
   const books = members.map((owner, index) => {
     const receiver = members[(index + 1) % members.length];
     const book = byId.get(byUser.get(owner)?.have ?? '');
     const wants = preferencesOf(byUser.get(receiver));
     if (!book?.title || book.owner !== owner || bestScore(wants, book.title) < 65) return fail(409, 'Nhu cầu hoặc sách đã thay đổi. Hãy tìm lại đối tác.');
-    return { doc: book.id, owner, receiver, title: book.title, value: worth(book) };
+    if (members.length > 2 && book.type === 'barter') return fail(409, 'Sách này chỉ hỗ trợ đổi 1-1.');
+    return { doc: book.id, owner, receiver, title: book.title, value: worth(book), directOnly: book.type === 'barter' };
   });
   if (await models.deals.exists({ doc: { $in: books.map(book => book.doc) }, status: { $in: states } })) return fail(409, 'Một sách đã có người giữ chỗ.');
+  const swapBooks = books.some(book => book.directOnly) ? books.map(book => ({ ...book, value: 0 })) : books;
   const activeKey = createHash('sha256').update(books.map(book => book.doc + ':' + book.receiver).sort().join('|')).digest('hex');
   const offer = await models.swapOffers.findOneAndUpdate({ activeKey }, { $setOnInsert: {
-    activeKey, region, members, books, accepted: [user.id], verified: [], status: 'proposed',
+    activeKey, region, members, books: swapBooks, accepted: [user.id], verified: [], status: 'proposed',
   } }, { upsert: true, new: true }).catch(async error => {
     if ((error as { code?: number }).code !== 11000) throw error;
     return models.swapOffers.findOne({ activeKey }).orFail();
@@ -149,8 +153,9 @@ router.post('/barter/offers/:id', async (req, res) => {
         await models.users.updateMany({ _id: { $in: item.members } }, { $inc: { dealVersion: 1 } }, { session });
         const balances = new Map<string, number>();
         for (const book of item.books) {
-          const doc = await models.docs.findOneAndUpdate({ _id: book.doc, owner: book.owner, status: 'approved', type: { $in: ['sale', 'points'] } },
+          const doc = await models.docs.findOneAndUpdate({ _id: book.doc, owner: book.owner, status: 'approved', type: { $in: barterListingTypes } },
             { $inc: { dealVersion: 1 } }, { session });
+          if (doc?.type === 'barter' && item.members.length > 2) return fail(409, 'Sách này chỉ hỗ trợ đổi 1-1.');
           if (!doc || await models.deals.exists({ doc: book.doc, status: { $in: states } }).session(session)) return fail(409, 'Một sách không còn sẵn sàng.');
           balances.set(book.owner!, (balances.get(book.owner!) ?? 0) + book.value!);
           balances.set(book.receiver!, (balances.get(book.receiver!) ?? 0) - book.value!);

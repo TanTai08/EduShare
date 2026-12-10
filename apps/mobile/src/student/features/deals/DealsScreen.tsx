@@ -43,7 +43,7 @@ export function DealSummary({ deal, review = false, onProfile }: {
             {status[deal.status] || deal.status}
           </Text>
           <Text style={s.payment}>{deal.type === 'sale' ? money(deal.price) + ' · Trả trực tiếp khi nhận' :
-            deal.type === 'barter' ? 'Đổi sách nội vùng' : deal.price + ' điểm · ' +
+            deal.type === 'barter' ? 'Đổi sách nội vùng' : deal.type === 'gift' ? 'Nhận miễn phí' : deal.price + ' điểm · ' +
             (deal.status === 'cancelled' ? 'Đã hoàn' : deal.status === 'completed' ? 'Đã sử dụng' : 'Đang giữ')}</Text>
         </>}
       </View>

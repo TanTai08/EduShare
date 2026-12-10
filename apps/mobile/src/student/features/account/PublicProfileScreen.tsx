@@ -33,7 +33,7 @@ const forest = '#0F3D2E';
 const emerald = '#1B7F5A';
 const muted = '#526C61';
 const amber = '#E59A24';
-const types = { digital: 'PDF miễn phí', sale: 'Bản in bán', points: 'Đổi điểm' };
+const types = { digital: 'PDF miễn phí', sale: 'Bản in bán', points: 'Đổi điểm', gift: 'Tặng 0đ', barter: 'Đổi sách 1-1' };
 const monthFormat = new Intl.DateTimeFormat('en-GB', { month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 const reviewDateFormat = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 

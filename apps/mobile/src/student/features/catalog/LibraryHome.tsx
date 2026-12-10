@@ -8,11 +8,15 @@ const types = {
   sale: { label: 'Mua bán', hint: 'Sách và giáo trình bản in', icon: 'bag-handle-outline', color: '#fff1bf' },
   points: { label: 'Đổi điểm', hint: 'Dùng điểm nhận bản in', icon: 'swap-horizontal-outline', color: '#e6eeff' },
   digital: { label: 'Miễn phí', hint: 'Đề thi, đề cương và PDF', icon: 'document-text-outline', color: '#e2f4e9' },
+  gift: { label: 'Đã nhận', hint: 'Tài liệu được tặng', icon: 'gift-outline', color: '#e2f4e9' },
+  barter: { label: 'Đã đổi sách', hint: 'Sách trao đổi trực tiếp', icon: 'repeat-outline', color: '#f1e9fc' },
 } satisfies Record<ListingType, { label: string; hint: string; icon: Glyph; color: string }>;
 const covers: Record<ListingType, { background: string; light: string }> = {
   sale: { background: '#E5F4E9', light: '#1B7F5A' },
   points: { background: '#e0f3e9', light: '#316151' },
   digital: { background: '#DFF3F6', light: '#0D7490' },
+  gift: { background: '#E5F4E9', light: '#1B7F5A' },
+  barter: { background: '#F1E9FC', light: '#5C437E' },
 };
 export function listingCardBasis(width: number) {
   return width >= 1360 ? '23.8%' : width >= 1170 ? '32%' : '48.5%';

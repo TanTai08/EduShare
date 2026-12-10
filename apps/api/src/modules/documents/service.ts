@@ -1,5 +1,5 @@
 import type { InferSchemaType, Types } from 'mongoose';
-import { bookCategoryAliases, bookListingCategory, listingCategory, pdfListingCategory, photoListingCategory } from '../../../../../packages/contracts/index.js';
+import { bookCategoryAliases, bookListingCategory, listingCategory, listingTypes, pdfListingCategory, photoListingCategory, type ListingType } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
 import { publicUser } from '../users/profile.js';
 
@@ -11,6 +11,8 @@ export const listingCategoryExpression = {
   $switch: {
     branches: [
       { case: { $eq: ['$type', 'digital'] }, then: pdfListingCategory },
+      { case: { $eq: ['$type', 'gift'] }, then: photoListingCategory },
+      { case: { $eq: ['$type', 'barter'] }, then: bookListingCategory },
       { case: { $regexMatch: { input: storedCategory, regex: '^(?:' + bookCategoryAliases.join('|') + ')$', options: 'i' } },
         then: bookListingCategory },
     ],
@@ -41,7 +43,7 @@ async function serialize(item: Document, fulfilled?: boolean) {
   const user = await models.users.findById(item.owner);
   const { pdf: _pdf, storedPdfUrl: _storedPdfUrl, pdfThumbnail: _pdfThumbnail, ...data } = item.toObject();
   const type = item.type;
-  const category = type === 'digital' || type === 'sale' || type === 'points' ? listingCategory(type, data.category) : data.category;
+  const category = listingTypes.some(value => value === type) ? listingCategory(type as ListingType, data.category) : data.category;
   return { ...data, category, studyAvailable: type === 'digital' && !!item.fileName && !item.fileUrl, id: item.id, owner: user ? publicUser(user) : null, fulfilled };
 }
 
@@ -50,7 +52,7 @@ export function serializeDoc(item: Document) {
 }
 
 export async function serializeDocuments(items: Document[]) {
-  const physicalIds = items.filter(item => item.type === 'sale' || item.type === 'points').map(item => item.id);
+  const physicalIds = items.filter(item => item.type && item.type !== 'digital').map(item => item.id);
   const fulfilled = new Set(physicalIds.length ? await models.deals.distinct('doc', {
     doc: { $in: physicalIds }, status: 'completed',
   }) : []);

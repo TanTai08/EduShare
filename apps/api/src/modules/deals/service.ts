@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
+import { pointsShareReward } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
 import { fail } from '../../middlewares/errors.js';
 import { delta } from '../points/service.js';
@@ -7,10 +8,19 @@ import { userRegion, type User } from '../users/profile.js';
 
 export type DealAction = 'accept' | 'cancel' | 'confirm';
 
+async function rewardHandoff(deal: InstanceType<typeof models.deals>, session: mongoose.ClientSession) {
+  const exchange = deal.type === 'points';
+  if (exchange) await delta(deal.seller!, 'payment:' + deal.id, deal.price!, 'Điểm đổi sách', session);
+  await delta(deal.buyer!, 'reward:buyer:' + deal.id, 2, 'Giao nhận hoàn tất', session);
+  await delta(deal.seller!, 'reward:seller:' + deal.id, exchange ? pointsShareReward : 5,
+    exchange ? 'Thưởng chia sẻ bản in qua Đổi điểm' : 'Giao nhận hoàn tất', session);
+}
+
 export function createDeal(user: User, input: { doc: string; location: string; time: string; pickup?: string }) {
   return mongoose.connection.transaction(async session => {
     const doc = await models.docs.findOne({ _id: input.doc, status: 'approved' }).session(session) || fail(404, 'Không tìm thấy tài liệu.');
     if (doc.type === 'digital' || doc.owner === user.id) return fail(400, 'Tài liệu này không thể đặt hẹn.');
+    if (doc.type === 'barter') return fail(400, 'Hãy gửi đề nghị trong mục Đổi sách 1-1.');
     const seller = await models.users.findById(doc.owner).session(session) || fail(404, 'Không tìm thấy người đăng.');
     if (seller.status === 'locked' || seller.status === 'restricted') return fail(403, 'Người đăng hiện không nhận lịch hẹn mới.');
     if (seller.role === 'admin') return fail(403, 'Bài của tài khoản quản trị không nhận đặt hẹn.');
@@ -45,11 +55,7 @@ export function updateDeal(userId: string, id: string, action: DealAction) {
       if (deal.confirmations.includes(userId)) return deal;
       deal.confirmations = [...deal.confirmations, userId];
       deal.status = deal.confirmations.length === 2 ? 'completed' : 'waiting';
-      if (deal.status === 'completed') {
-        if (deal.type === 'points') await delta(deal.seller!, 'payment:' + deal.id, deal.price!, 'Điểm đổi sách', session);
-        await delta(deal.buyer!, 'reward:buyer:' + deal.id, 2, 'Giao nhận hoàn tất', session);
-        await delta(deal.seller!, 'reward:seller:' + deal.id, 5, 'Giao nhận hoàn tất', session);
-      }
+      if (deal.status === 'completed') await rewardHandoff(deal, session);
     } else return fail(409, 'Thao tác không phù hợp với trạng thái hiện tại.');
     await deal.save({ session });
     return deal;
@@ -74,9 +80,7 @@ export function scanHandoff(userId: string, id: string, code: string) {
       return fail(409, 'Mã QR không hợp lệ, đã hết hạn hoặc lịch hẹn chưa được chốt.');
     }
     deal.set({ status: 'completed', confirmations: [deal.seller, deal.buyer], qrVerifiedAt: new Date(), qrHash: undefined, qrExpires: undefined });
-    if (deal.type === 'points') await delta(deal.seller!, 'payment:' + deal.id, deal.price!, 'Điểm đổi sách', session);
-    await delta(deal.buyer!, 'reward:buyer:' + deal.id, 2, 'Giao nhận hoàn tất', session);
-    await delta(deal.seller!, 'reward:seller:' + deal.id, 5, 'Giao nhận hoàn tất', session);
+    await rewardHandoff(deal, session);
     await deal.save({ session });
     return deal;
   });

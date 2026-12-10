@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import mongoose from 'mongoose';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { z } from 'zod';
-import { listingCategories } from '../../../../../packages/contracts/index.js';
+import { listingCategories, listingTypes } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
 import { requireAdmin } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
@@ -99,7 +99,7 @@ export function createAdminRouter() {
   router.get('/admin/posts', async (req, res) => {
     await requireAdmin(req);
     const query = z.object({ ...paging, status: z.enum(postStates).optional(), category: z.string().max(70).optional(),
-      type: z.enum(['digital', 'sale', 'points']).optional() }).parse(req.query);
+      type: z.enum(listingTypes).optional() }).parse(req.query);
     const { status, category, type, q, order, limit } = query;
     const filter: mongoose.FilterQuery<Doc> = { ...(status && { status }), ...(type && { type }) };
     if (category && listingCategories.some(label => label === category)) {
@@ -299,7 +299,7 @@ export function createAdminRouter() {
       models.docs.aggregate<Counts>([{ $match: { approvedAt: range } }, { $group: { _id: perDay('approvedAt'), count: { $sum: 1 } } }]),
       models.opens.aggregate<Counts>([{ $match: { createdAt: range } }, { $group: { _id: perDay('createdAt'), count: { $sum: 1 } } }]),
       models.reports.aggregate<Counts>([{ $match: { resolvedAt: range } }, { $group: { _id: perDay('resolvedAt'), count: { $sum: 1 } } }]),
-      models.docs.aggregate<Counts>([{ $match: { approvedAt: { $gte: from, $lt: to }, type: { $in: ['digital', 'sale', 'points'] } } },
+      models.docs.aggregate<Counts>([{ $match: { approvedAt: { $gte: from, $lt: to }, type: { $in: listingTypes } } },
         { $group: { _id: listingCategoryExpression, count: { $sum: 1 } } },
         { $sort: { count: -1, _id: 1 } }]),
       models.users.aggregate<{ _id: string; members: number; posts: number }>([
