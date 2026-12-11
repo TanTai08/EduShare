@@ -94,7 +94,7 @@ test('PDF publishing checks the decoded 10 MB limit, including the base64 paddin
   if (!oversized.success) assert.equal(oversized.error.issues[0]?.message, 'Tệp vượt quá 10 MB.');
 });
 
-test('Cloudinary stores raw PDFs privately and reads them with a short-lived signature', async (t) => {
+test('Cloudinary stores private PDFs without a delivery URL and reads them with a short-lived signature', async (t) => {
   const settings = { CLOUDINARY_CLOUD_NAME: 'test-cloud', CLOUDINARY_API_KEY: 'test-key', CLOUDINARY_API_SECRET: 'test-secret' };
   const previous = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
   Object.assign(process.env, settings);
@@ -121,7 +121,7 @@ test('Cloudinary stores raw PDFs privately and reads them with a short-lived sig
       verifySignature(form, ['public_id', 'timestamp', 'type']);
       assert.deepEqual(Buffer.from(await (form.get('file') as File).arrayBuffer()), pdf);
       publicId = String(form.get('public_id'));
-      return Response.json({ secure_url: `https://res.cloudinary.com/test-cloud/raw/private/v1/${publicId}` });
+      return Response.json({ public_id: publicId, resource_type: 'raw', type: 'private' });
     }
     assert.equal(url.pathname, '/v1_1/test-cloud/raw/download');
     assert.equal(url.searchParams.get('public_id'), publicId);
@@ -131,6 +131,7 @@ test('Cloudinary stores raw PDFs privately and reads them with a short-lived sig
     return new Response(new Uint8Array(pdf));
   });
   const storedPdfUrl = await storeMedia(pdf, 'raw');
+  assert.equal(storedPdfUrl, `https://res.cloudinary.com/test-cloud/raw/private/${publicId!}`);
   assert.deepEqual(await pdfBytes({ storedPdfUrl }), pdf);
   assert.equal(cloudinary.mock.calls.length, 2);
 });
@@ -163,6 +164,13 @@ test('a Cloudinary document rejection allows MongoDB fallback and logs only sani
   assert.deepEqual(warn.mock.calls.at(-1)?.arguments, ['Cloudinary upload failed', {
     kind: 'raw', format: 'docx', category: 'permissions', status: 403,
     reason: 'Private upload blocked for [ẩn] [ẩn] [ẩn]. See [url]', fallback: 'MongoDB',
+  }]);
+  cloudinary.mock.mockImplementationOnce(async (_url: string, options: RequestInit) =>
+    Response.json({ public_id: (options.body as FormData).get('public_id'), resource_type: 'raw', type: 'upload' }));
+  assert.equal(await storeMedia(bytes, 'raw', 'docx'), undefined);
+  assert.deepEqual(warn.mock.calls.at(-1)?.arguments, ['Cloudinary upload failed', {
+    kind: 'raw', format: 'docx', category: 'invalid-response', status: 200,
+    reason: 'private-asset-metadata', fallback: 'MongoDB',
   }]);
   assert.doesNotMatch(JSON.stringify(warn.mock.calls.map(call => call.arguments)), /sensitive|test-secret|test-key/);
 });

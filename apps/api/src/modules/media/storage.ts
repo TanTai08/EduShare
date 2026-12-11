@@ -57,7 +57,7 @@ export async function storeMedia(data: string | Buffer | undefined, kind: 'image
   }).catch(() => undefined);
   if (!response) return uploadFailure('Không thể kết nối kho lưu trữ.', 'connection');
   const result = await response.json().catch(() => undefined) as
-    { secure_url?: string; error?: { message?: unknown } } | undefined;
+    { secure_url?: unknown; public_id?: unknown; resource_type?: unknown; type?: unknown; error?: { message?: unknown } } | undefined;
   if (!response.ok) {
     const providerMessage = result?.error?.message ?? response.headers.get('x-cld-error');
     const category = uploadErrorCategory(response.status, providerMessage);
@@ -66,11 +66,14 @@ export async function storeMedia(data: string | Buffer | undefined, kind: 'image
       : undefined;
     return uploadFailure('Kho lưu trữ chưa nhận được tệp.', category, response.status, reason);
   }
-  if (typeof result?.secure_url !== 'string') {
-    return uploadFailure('Kho lưu trữ trả về địa chỉ tệp không hợp lệ.', 'invalid-response', response.status);
+  if (privateAsset) {
+    if (!result || result.error || result.public_id !== publicId || result.resource_type !== 'raw' || result.type !== 'private') {
+      return uploadFailure('Kho lưu trữ trả về thông tin tệp không hợp lệ.', 'invalid-response', response.status, 'private-asset-metadata');
+    }
+    // Store an asset reference. Reading private files signs an API request using the public ID.
+    return `https://res.cloudinary.com/${config.cloud}/raw/private/${publicId}`;
   }
-  const path = officialAsset(result.secure_url, config.cloud, kind, privateAsset ? 'private' : 'upload');
-  if (!path || (privateAsset && privateAssetId(path) !== publicId)) {
+  if (typeof result?.secure_url !== 'string' || !officialAsset(result.secure_url, config.cloud, 'image', 'upload')) {
     return uploadFailure('Kho lưu trữ trả về địa chỉ tệp không hợp lệ.', 'invalid-response', response.status);
   }
   return result.secure_url;
