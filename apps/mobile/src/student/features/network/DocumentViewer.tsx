@@ -1,10 +1,9 @@
 import { WebView } from 'react-native-webview';
 
-export function DocumentViewer({ url, expanded }: { url: string; expanded: boolean }) {
+export function DocumentViewer({ url }: { url: string }) {
   return <WebView accessibilityLabel="Trình đọc tài liệu" source={{ uri: url }}
     onShouldStartLoadWithRequest={request => request.url === url}
     nestedScrollEnabled allowFileAccess={false} javaScriptCanOpenWindowsAutomatically={false} setSupportMultipleWindows={false}
-    containerStyle={{ width: '100%', height: expanded ? undefined : 610, flex: expanded ? 1 : 0,
-      borderRadius: expanded ? 0 : 12, overflow: 'hidden' }}
+    containerStyle={{ flex: 1, minHeight: 0, backgroundColor: '#EDF2F0' }}
     style={{ backgroundColor: '#EDF2F0' }} />;
 }

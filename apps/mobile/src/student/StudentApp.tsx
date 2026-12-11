@@ -517,6 +517,21 @@ export default function EduShare() {
       onBack={goBack} onProfile={() => showPeer(peer)} messages={messages} viewerId={me?.id}
       message={message} setMessage={setMessage} attachment={chatAttachment} setAttachment={setChatAttachment} token={token}
       busy={busy} notice={notice} onSend={() => void run(sendMessage)} /> :
+    page === 'detail' && digital ? <>
+      <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={saveListing} busy={busy} />
+      {!!notice && <View style={styles.siteFooterInner}>
+        <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>
+      </View>}
+      <StudyScreen key={doc.id} doc={doc} api={api} signedIn={!!me} onSignIn={() => secured('detail')} onProfile={showPeer}
+        fullReader={fullReader} onFullReader={setFullReader} />
+      <DocumentActions>
+        <DocumentAction label={doc.studyAvailable ? 'Đọc toàn văn tài liệu' : 'Mở tệp'}
+          icon={doc.studyAvailable ? 'book-outline' : 'open-outline'} outline reader
+          onPress={() => doc.studyAvailable ? setFullReader(true) : openDocumentFile()} disabled={busy || doc.status !== 'approved'} />
+        <DocumentAction label="Tải xuống miễn phí" icon="download-outline" reader
+          disabled={busy || doc.status !== 'approved'} onPress={() => openDocumentFile(true)} />
+      </DocumentActions>
+    </> :
     <>
     {page === 'detail' && <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={saveListing} busy={busy} />}
     {compactHeading && <View style={[styles.siteFooterInner, styles.siteHeading]}>
@@ -560,10 +575,7 @@ export default function EduShare() {
       {page === 'notifications' && (deals.length ? deals.map(deal => <Pressable accessibilityRole="button" key={deal._id} style={styles.panel} onPress={() => { setSelectedDeal(deal._id); open('dealProgress'); }}>
         <Text style={styles.bold}>{status[deal.status]}</Text><Text>{deal.document?.title || 'Tài liệu'}</Text><Text style={styles.small}>{deal.counterparty?.name} · {deal.time}</Text>
       </Pressable>) : !moderationNotices.length && <Text>Chưa có thông báo.</Text>)}
-      {page === 'detail' && (digital
-        ? <StudyScreen key={doc.id} doc={doc} api={api} signedIn={!!me} onSignIn={() => secured('detail')} onProfile={showPeer} onReport={reportListing}
-          fullReader={fullReader} onFullReader={setFullReader} />
-        : <DocumentScreen doc={detailDocument} api={api} viewerRegion={viewerRegion} onReport={reportListing} onProfile={showPeer} />)}
+      {page === 'detail' && <DocumentScreen doc={detailDocument} api={api} viewerRegion={viewerRegion} onReport={reportListing} onProfile={showPeer} />}
       {page === 'appointment' && <AppointmentForm doc={doc} api={api} place={place} pickup={pickup} appointment={appointment}
         onPlace={(value, pickupId) => { setPlace(value); setPickup(pickupId || ''); setNotice(''); }}
         onTime={value => { setAppointment(value); setNotice(''); }} />}
@@ -637,13 +649,6 @@ export default function EduShare() {
         <Button caption="Về chi tiết tài liệu" onPress={() => { history.current.pop(); if (!back()) open('detail'); }} />
       </>}
     </ScrollView>
-    {page === 'detail' && digital && <DocumentActions>
-      <DocumentAction label={doc.studyAvailable ? 'Đọc toàn văn tài liệu' : 'Mở tệp'}
-        icon={doc.studyAvailable ? 'expand-outline' : 'open-outline'} outline
-        onPress={() => doc.studyAvailable ? setFullReader(true) : openDocumentFile()} disabled={busy || doc.status !== 'approved'} />
-      <DocumentAction label="Tải xuống miễn phí" icon="download-outline"
-        wide disabled={busy || doc.status !== 'approved'} onPress={() => openDocumentFile(true)} />
-    </DocumentActions>}
     {page === 'detail' && (doc.type === 'sale' || doc.type === 'points') && doc.owner && doc.owner.id !== me?.id && doc.status === 'approved' && <DocumentActions>
       <DocumentAction label="Chat riêng 1-1" icon="chatbubble-outline" outline onPress={() => startChat(doc.owner, doc)} />
       <DocumentAction label={detailDocument.fulfilled ? 'Đã giao nhận' : outsideRegion ? 'Đặt hẹn chỉ trong nội vùng' :

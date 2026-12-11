@@ -13,7 +13,7 @@ type Icon = React.ComponentProps<typeof Ionicons>['name'];
 export function DocumentHeader({ doc, saved, onBack, onSave, busy }: {
   doc: Listing; saved: boolean; onBack: () => void; onSave: () => void; busy: boolean;
 }) {
-  const titles = { digital: 'Tài liệu & AI Học tập', sale: 'Chi tiết tài liệu bán', points: 'Chi tiết bản in đổi điểm',
+  const titles = { digital: 'Chi tiết tài liệu', sale: 'Chi tiết tài liệu bán', points: 'Chi tiết bản in đổi điểm',
     barter: 'Chi tiết sách đổi 1-1', gift: 'Chi tiết tài liệu tặng' };
   const title = titles[doc.type];
   return <View style={[styles.siteHeading, detail.navigation]}>
@@ -96,15 +96,15 @@ export function DocumentActions({ children }: { children: React.ReactNode }) {
   return <View style={styles.siteFooter}><View style={[styles.siteFooterInner, detail.actions]}>{children}</View></View>;
 }
 
-export function DocumentAction({ label, icon, onPress, outline, blue, wide, disabled }: {
-  label: string; icon: Icon; onPress: () => void; outline?: boolean; blue?: boolean; wide?: boolean; disabled?: boolean;
+export function DocumentAction({ label, icon, onPress, outline, blue, wide, reader, disabled }: {
+  label: string; icon: Icon; onPress: () => void; outline?: boolean; blue?: boolean; wide?: boolean; reader?: boolean; disabled?: boolean;
 }) {
-  const tone = blue ? '#0D7490' : '#1B7F5A';
+  const tone = reader ? '#126C55' : blue ? '#0D7490' : '#1B7F5A';
   const color = outline ? tone : '#fff';
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
-    style={[detail.action, wide && detail.wide, disabled && detail.disabled, { borderColor: tone, backgroundColor: outline ? '#fff' : tone }]}>
-    <Ionicons name={icon} size={17} color={color} />
-    <Text style={[detail.actionLabel, { color }]}>{label}</Text>
+    style={[detail.action, reader && detail.readerAction, wide && detail.wide, disabled && detail.disabled, { borderColor: tone, backgroundColor: outline ? '#fff' : tone }]}>
+    <Ionicons name={icon} size={reader ? 18 : 17} color={color} />
+    <Text style={[detail.actionLabel, reader && detail.readerActionLabel, { color }]}>{label}</Text>
   </Pressable>;
 }
 
@@ -137,6 +137,8 @@ const detail = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, minWidth: 0, minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 7,
     paddingVertical: 6, borderWidth: 1, borderRadius: 12 },
+  readerAction: { minHeight: 46, gap: 6 },
+  readerActionLabel: { fontSize: 13, fontWeight: '700' },
   wide: { flex: 1.45 },
   actionLabel: { fontSize: 12, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
   disabled: { opacity: 0.54 },
