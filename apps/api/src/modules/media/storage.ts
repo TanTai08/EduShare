@@ -37,11 +37,10 @@ export async function storeMedia(data: string | Buffer | undefined, kind: 'image
   const config = configuration();
   if (!data || !config) return undefined;
   const privateAsset = kind === 'raw';
-  const wordFallback = privateAsset && format !== 'pdf';
   const uploadFailure = (message: string, category: string, status?: number, reason?: string) => {
     console.warn('Cloudinary upload failed', { kind, ...(privateAsset && { format }), category, status,
-      ...(reason && { reason }), ...(wordFallback && { fallback: 'MongoDB' }) });
-    if (!wordFallback) return fail(502, message);
+      ...(reason && { reason }), ...(privateAsset && { fallback: 'MongoDB' }) });
+    if (!privateAsset) return fail(502, message);
   };
   const publicId = 'edushare/' + randomUUID() + (privateAsset ? '.' + format : '');
   const parameters: Record<string, string> = { public_id: publicId, timestamp: String(Math.floor(Date.now() / 1000)) };

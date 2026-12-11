@@ -135,7 +135,7 @@ test('Cloudinary stores raw PDFs privately and reads them with a short-lived sig
   assert.equal(cloudinary.mock.calls.length, 2);
 });
 
-test('a Cloudinary Word rejection allows MongoDB fallback and logs only sanitized diagnostics', async (t) => {
+test('a Cloudinary document rejection allows MongoDB fallback and logs only sanitized diagnostics', async (t) => {
   const settings = { CLOUDINARY_CLOUD_NAME: 'test-cloud', CLOUDINARY_API_KEY: 'test-key', CLOUDINARY_API_SECRET: 'test-secret' };
   const previous = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
   Object.assign(process.env, settings);
@@ -151,7 +151,8 @@ test('a Cloudinary Word rejection allows MongoDB fallback and logs only sanitize
   const bytes = Buffer.from('document bytes');
   assert.equal(await storeMedia(bytes, 'raw', 'doc'), undefined);
   assert.equal(await storeMedia(bytes, 'raw', 'docx'), undefined);
-  await assert.rejects(storeMedia(bytes, 'raw', 'pdf'), { status: 502 });
+  assert.equal(await storeMedia(bytes, 'raw', 'pdf'), undefined);
+  await assert.rejects(storeMedia('data:image/png;base64,AAAA', 'image'), { status: 502 });
   assert.deepEqual(warn.mock.calls[0]?.arguments, ['Cloudinary upload failed',
     { kind: 'raw', format: 'doc', category: 'format', status: 400, fallback: 'MongoDB' }]);
   cloudinary.mock.mockImplementationOnce(async (_url: string, options: RequestInit) => {
