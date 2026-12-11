@@ -99,6 +99,8 @@ export default function EduShare() {
   const [points, setPoints] = useState<{ balance: number; entries: Point[] }>({ balance: 0, entries: [] });
   const [message, setMessage] = useState('');
   const [turns, setTurns] = useState<AiTurn[]>([]);
+  const [assistantPending, setAssistantPending] = useState('');
+  const [assistantBalance, setAssistantBalance] = useState<number>();
   const [fullReader, setFullReader] = useState(false);
   const [question, setQuestion] = useState('');
   const [reason, setReason] = useState('');
@@ -143,9 +145,38 @@ export default function EduShare() {
     if (!me) { afterLogin.current = next; open('login'); return; }
     open(next);
   }
-  function openAssistant(prompt?: string) {
-    if (prompt) setQuestion(prompt);
+  function openAssistant() {
     secured('assistant');
+  }
+  useEffect(() => {
+    if (page !== 'assistant' || !token) return;
+    let active = true;
+    void api<{ balance: number }>('/points').then(({ balance }) => {
+      if (active) setAssistantBalance(balance);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [page, token, api]);
+  function askAssistant(value: string) {
+    const input = value.trim();
+    if (!input || busy || assistantPending) return;
+    setAssistantPending(input);
+    setQuestion('');
+    const session = token;
+    void run(async () => {
+      try {
+        const reply = await api<Omit<AiTurn, 'question'> & { balance?: number }>('/ai/chat', 'POST', {
+          question: input, history: turns.slice(-4).map(({ question, answer }) => ({ question, answer })),
+        });
+        if (currentToken.current !== session) return;
+        setTurns(current => [...current, { question: input, ...reply }]);
+        if (reply.balance !== undefined) setAssistantBalance(reply.balance);
+      } catch (error) {
+        if (currentToken.current === session) setQuestion(input);
+        throw error;
+      } finally {
+        if (currentToken.current === session) setAssistantPending('');
+      }
+    });
   }
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -161,7 +192,7 @@ export default function EduShare() {
     const previous = previousToken.current;
     previousToken.current = token;
     if (!previous || token) return;
-    setTurns([]); setQuestion(''); setDeals([]); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
+    setTurns([]); setAssistantPending(''); setAssistantBalance(undefined); setQuestion(''); setDeals([]); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
     setMessage(''); setChatAttachment(undefined); setChatDocument(null); setProfilePerson(undefined); setPoints({ balance: 0, entries: [] }); publishDraft.reset(); setPublishChecked(false); setEditing('');
     setProfileName(''); setAvatar(''); setEducation(emptyEducation); setEvidence(''); setReason(''); setRating(0); setPlace(''); setPickup(''); setAppointment(null);
     activeChat.current = ''; libraryDirty.current = false; setLibrary(emptyLibrary); setLibraryFilter(''); setLibraryQuery(''); setModerationNotices([]);
@@ -458,15 +489,14 @@ export default function EduShare() {
     open(destination);
   }
   const printCatalog = () => secured('printCatalog');
-  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý học liệu', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', reportSent: 'Đã gửi báo cáo', printing: 'Trạm in nội vùng', printCatalog: 'Chọn PDF để in', community: 'Cộng đồng' };
+  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý EduShare AI', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', reportSent: 'Đã gửi báo cáo', printing: 'Trạm in nội vùng', printCatalog: 'Chọn PDF để in', community: 'Cộng đồng' };
   const destinations: Destination[] = [
     { key: 'home', label: 'Trang chủ', icon: 'home-outline', open: () => { clearCatalog(); open('home'); scroll.current?.scrollTo({ y: 0 }); } },
     { key: 'saved', label: 'Thư viện', icon: 'bookmark-outline', open: () => { setLibraryFilter(''); setLibraryQuery(''); openWorkspacePage('saved'); } },
     { key: 'publish', label: 'Đăng tài liệu', icon: 'add-circle-outline', open: startPublish },
     { key: 'inbox', label: 'Tin nhắn', icon: 'chatbubble-outline', open: () => openWorkspacePage('inbox') },
     { key: 'community', label: 'Cộng đồng', icon: 'people-outline', open: () => secured('community') },
-    { key: 'deals', label: 'Giao dịch', icon: 'swap-horizontal-outline', open: () => { setDealFilter(''); showDeals(); } },
-    { key: 'assistant', label: 'Trợ lý học liệu', icon: 'sparkles-outline', open: openAssistant },
+    { key: 'assistant', label: 'Trợ lý AI', icon: 'sparkles-outline', open: openAssistant },
     { key: 'account', label: 'Cá nhân', icon: 'person-outline', open: () => secured('account') },
   ];
   const active = ['preview', 'posted'].includes(page) ? 'publish' : ['edit', 'education', 'mine', 'wallet'].includes(page) ? 'account' :
@@ -517,6 +547,10 @@ export default function EduShare() {
       onBack={goBack} onProfile={() => showPeer(peer)} messages={messages} viewerId={me?.id}
       message={message} setMessage={setMessage} attachment={chatAttachment} setAttachment={setChatAttachment} token={token}
       busy={busy} notice={notice} onSend={() => void run(sendMessage)} /> :
+    page === 'assistant' ? <StudyAssistant question={question} change={setQuestion} turns={turns}
+      busy={busy} pending={assistantPending} notice={notice} balance={assistantBalance ?? me?.points}
+      submit={askAssistant} onBack={goBack} onWallet={() => openWorkspacePage('wallet')}
+      onSource={id => void run(async () => showListing(await api<Listing>('/documents/' + encodeURIComponent(id))))} /> :
     page === 'detail' && digital ? <>
       <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={saveListing} busy={busy} />
       {!!notice && <View style={styles.siteFooterInner}>
@@ -629,20 +663,6 @@ export default function EduShare() {
       {page === 'profile' && profilePerson && <PublicProfileScreen key={profilePerson.id} person={profilePerson} api={api} onOpen={showListing} />}
       {page === 'inbox' && <InboxScreen desktop={desktop} contactQuery={contactQuery} setContactQuery={setContactQuery}
         contacts={visibleContacts} startChat={startChat} viewerId={me?.id} />}
-      {page === 'assistant' && <StudyAssistant question={question} change={setQuestion} turns={turns} busy={busy}
-        submit={() => void run(async () => {
-          const input = question.trim();
-          if (!input) return;
-          const reply = await api<Omit<AiTurn, 'question'>>('/ai/chat', 'POST', {
-            question: input, history: turns.slice(0, 4).reverse().map(({ question, answer }) => ({ question, answer })),
-          });
-          setTurns(current => [{ question: input, ...reply }, ...current]);
-          setQuestion('');
-        })}
-        onSource={id => void run(async () => {
-          setDoc(await api<Listing>('/documents/' + encodeURIComponent(id)));
-          open('detail');
-        })} />}
       {page === 'report' && <>{card(doc)}<Field label="Lý do báo cáo" value={reason} change={setReason} /><Field label="Mô tả" value={message} change={setMessage} />{evidence && <Image source={{ uri: evidence }} style={styles.picture} />}<Button caption={evidence ? 'Bỏ ảnh minh chứng' : 'Thêm ảnh minh chứng'} alt onPress={() => void run(async () => setEvidence(evidence ? '' : (await pick()) || ''))} /><Button caption="Gửi báo cáo" onPress={() => void run(async () => { await api('/reports', 'POST', { doc: doc.id, reason, description: message, image: evidence || undefined }); open('reportSent'); })} /></>}
       {page === 'reportSent' && <>
         <View style={styles.hero}><Ionicons name="checkmark-circle-outline" size={48} color="#287248" /><Text style={styles.heading}>Đã gửi báo cáo</Text><Text style={styles.body}>EduShare sẽ xem xét nội dung và ảnh minh chứng của bạn.</Text></View>
@@ -696,11 +716,11 @@ export default function EduShare() {
       home={destinations[0].open} changeRegion={() => open('region')} notifications={() => showDeals('notifications')}
       account={() => secured('account')} register={() => open('register')}
       search={page === 'home' ? undefined : { value: q, change: setQ, submit: submitSearch }}>{content}</Workspace> : content}
-    {!desktop && ['home', 'account', 'inbox', 'saved', 'community', 'deals'].includes(page) && <View style={styles.nav}>
+    {!desktop && ['home', 'account', 'inbox', 'saved', 'community', 'assistant', 'deals'].includes(page) && <View style={styles.nav}>
       <Nav icon="home-outline" label="Trang chủ" active={page === 'home'} press={() => { clearCatalog(); open('home'); }} />
       <Nav icon="people-outline" label="Cộng đồng" active={page === 'community'} press={() => secured('community')} />
       <Nav icon="add" label="Đăng tài liệu" create press={startPublish} />
-      <Nav icon="swap-horizontal-outline" label="Giao dịch" active={page === 'deals'} press={() => { setDealFilter(''); showDeals(); }} />
+      <Nav icon="sparkles-outline" label="Trợ lý AI" active={page === 'assistant'} press={openAssistant} />
       <Nav icon="person-outline" label="Cá nhân" active={page === 'account' || page === 'saved'} press={() => secured('account')} />
     </View>}
   </SafeAreaView>;

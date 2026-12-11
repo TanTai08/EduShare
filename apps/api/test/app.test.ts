@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import { schools } from '../../../packages/contracts/index.js';
 import { createApp } from '../src/app.js';
+import { assistantGuide, assistantSearch, assistantTermPattern } from '../src/modules/ai/assistant.js';
 
 const server = createApp().listen(0, '127.0.0.1');
 let baseUrl: string;
@@ -41,4 +42,22 @@ test('school endpoints scope catalog queries by region and reject unknown school
   assert.deepEqual(await response.json(), schools.filter(school => school.region === 'Đà Nẵng'));
   assert.equal((await fetch(baseUrl + '/schools?region=invalid')).status, 400);
   assert.equal((await fetch(baseUrl + '/schools/invalid/majors')).status, 404);
+});
+
+
+test('assistant guidance uses the current balance and explains free PDFs and QR exchanges', () => {
+  assert.match(assistantGuide('Mình còn bao nhiêu EduPoints?', 120) ?? '', /120 EduPoints/);
+  assert.match(assistantGuide('PDF có tốn điểm để tải về không?', 0) ?? '', /không cần EduPoints/);
+  assert.match(assistantGuide('Dùng EduPoints đổi sách thế nào?', 120) ?? '', /tạm giữ.*quét QR/);
+  assert.match(assistantGuide('Kiếm EduPoints bằng cách nào?', 120) ?? '', /Lượt tải xuống không cộng điểm/);
+  assert.equal(assistantGuide('Tìm sách Quản trị dự án', 120), undefined);
+});
+
+test('assistant searches accented catalog terms and carries the subject into PDF follow-ups', () => {
+  const question = 'Tìm sách Quản trị dự án';
+  const search = assistantSearch('Còn PDF thì sao?', question);
+  assert.equal(search.digital, true);
+  assert.deepEqual(search.terms, ['quan', 'tri', 'du', 'an']);
+  assert.ok(assistantTermPattern('quan').test('Quản trị dự án'));
+  assert.ok(assistantTermPattern('du').test('Quản trị dự án'));
 });

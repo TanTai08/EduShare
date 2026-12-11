@@ -77,6 +77,11 @@ export type Listing = {
 export const listingLabels: Record<ListingType, string> = {
   digital: 'File miễn phí', sale: 'Bán giá rẻ (VNĐ)', points: 'Đổi điểm (EduPoints)', gift: 'Tặng 0đ', barter: 'Đổi sách 1-1',
 };
+export type AssistantSource = Pick<Listing, 'id' | 'title'> & Partial<Pick<Listing,
+  'type' | 'subject' | 'price' | 'pdfPageCount' | 'hasPdfThumbnail' | 'fileFormat' | 'cover'>> & {
+  school?: string; region?: string;
+};
+
 export const pdfListingCategory = 'File PDF';
 export const bookListingCategory = 'Sách & giáo trình';
 export const photoListingCategory = 'Tài liệu photo';

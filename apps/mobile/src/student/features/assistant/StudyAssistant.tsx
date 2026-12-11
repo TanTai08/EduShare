@@ -1,66 +1,154 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { palette } from '../../Workspace';
-import { Button } from '../../ui';
-import type { AiTurn } from '../../models';
+import { BookCover } from '../../ui';
+import { money, type AiTurn } from '../../models';
 
-const prompts = ['Tìm đề thi PDF miễn phí', 'Có giáo trình cấu trúc dữ liệu không?', 'Tìm slide lập trình Java'];
+const prompts = [
+  { label: 'Tìm giáo trình', question: 'Tìm sách giấy và giáo trình' },
+  { label: 'PDF miễn phí', question: 'Tìm tài liệu PDF miễn phí' },
+  { label: 'Cách đổi EduPoints', question: 'Dùng EduPoints đổi sách như thế nào?' },
+];
 
-export function StudyAssistant({ question, change, turns, busy, submit, onSource }: {
+export function StudyAssistant({ question, change, turns, busy, pending, notice, balance, submit, onSource, onBack, onWallet }: {
   question: string; change: (question: string) => void; turns: AiTurn[];
-  busy: boolean; submit: () => void; onSource: (id: string) => void;
+  busy: boolean; pending: string; notice: string; balance: number | undefined;
+  submit: (question: string) => void; onSource: (id: string) => void; onBack: () => void; onWallet: () => void;
 }) {
-  return <>
-    <View style={s.intro}>
-      <View style={s.icon}><Ionicons name="sparkles-outline" size={23} color="#5542ae" /></View>
-      <View style={s.copy}>
-        <Text style={s.title}>Tìm tài liệu bằng câu hỏi</Text>
-        <Text style={s.body}>Nhập môn học, loại tài liệu hoặc chủ đề bạn muốn ôn. Gợi ý dựa trên danh mục EduShare.</Text>
+  const transcript = useRef<ScrollViewInstance>(null);
+  const [composerFocused, setComposerFocused] = useState(false);
+  const canSend = !busy && !!question.trim();
+
+  return <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={s.header}>
+      <View style={s.headerRow}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" style={s.headerButton} onPress={onBack}>
+          <Ionicons name="arrow-back" size={20} color="#12644D" />
+        </Pressable>
+        <Text accessibilityRole="header" style={s.title}>Trợ lý EduShare AI</Text>
+        <Ionicons name="sparkles" size={18} color="#1B8062" />
+        {!!turns.length && <Pressable accessibilityRole="button" accessibilityLabel="Về đầu cuộc trò chuyện"
+          style={s.history} onPress={() => transcript.current?.scrollTo({ y: 0, animated: true })}>
+          <Ionicons name="time-outline" size={21} color="#12644D" />
+        </Pressable>}
+      </View>
+      <View style={s.subline}>
+        <Text style={s.subtitle}>Tìm tài liệu và hỏi về EduShare</Text>
+        {balance !== undefined && <Pressable accessibilityRole="button" accessibilityLabel={'Ví điểm, ' + balance + ' EduPoints'}
+          onPress={onWallet} style={s.balance}>
+          <Ionicons name="sparkles-outline" size={12} color="#12644D" />
+          <Text style={s.balanceText}>{balance.toLocaleString('vi-VN')} EduPoints</Text>
+        </Pressable>}
       </View>
     </View>
-    <View style={s.panel}>
-      <TextInput accessibilityLabel="Câu hỏi về tài liệu" multiline maxLength={1000}
-        placeholder="Ví dụ: cho mình đề thi xác suất miễn phí…" placeholderTextColor={palette.muted}
-        style={s.input} value={question} onChangeText={change} editable={!busy} />
-      <View style={s.actions}>
-        <Button caption={busy ? 'Đang tìm tài liệu…' : 'Tìm tài liệu'} onPress={submit} disabled={busy || !question.trim()} />
+
+    <ScrollView ref={transcript} style={s.transcript} contentContainerStyle={s.messages} keyboardShouldPersistTaps="handled"
+      onContentSizeChange={() => { if (turns.length || pending) transcript.current?.scrollToEnd({ animated: true }); }}>
+      <View style={s.promptCard}>
+        <View style={s.promptHeading}>
+          <View style={s.avatar}><Ionicons name="sparkles" size={17} color="#12644D" /></View>
+          <Text style={s.promptTitle}>Bạn cần hỗ trợ gì?</Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.prompts}>
+          {prompts.map(prompt => <Pressable key={prompt.label} accessibilityRole="button" disabled={busy}
+            onPress={() => submit(prompt.question)} style={s.prompt}>
+            <Text style={s.promptText}>{prompt.label}</Text>
+          </Pressable>)}
+        </ScrollView>
       </View>
-      {!turns.length && <View style={s.prompts}>{prompts.map(prompt =>
-        <Pressable key={prompt} accessibilityRole="button" disabled={busy} onPress={() => change(prompt)}
-          style={({ pressed }) => [s.prompt, pressed && s.pressed]}>
-          <Text style={s.promptText}>{prompt}</Text>
-        </Pressable>)}</View>}
+
+      {turns.map((turn, index) => <View key={index} style={s.turn}>
+        <View style={s.userBubble}><Text selectable style={s.userText}>{turn.question}</Text></View>
+        <View style={s.replyRow}>
+          <View style={s.avatar}><Ionicons name="sparkles" size={15} color="#12644D" /></View>
+          <View style={s.reply}>
+            <Text selectable style={s.replyText}>{turn.answer}</Text>
+            {turn.sources.map(source => {
+              const digital = !source.type || source.type === 'digital';
+              const cost = digital ? 'Miễn phí' : source.price === undefined ? '' :
+                source.type === 'points' ? source.price + ' EduPoints' : money(source.price);
+              const metadata = [cost, digital ? source.pdfPageCount && source.pdfPageCount + ' trang' : source.school || source.region]
+                .filter(Boolean).join(' · ');
+              return <Pressable key={source.id} accessibilityRole="button" accessibilityLabel={'Mở tài liệu ' + source.title}
+                onPress={() => onSource(source.id)} style={s.source}>
+                <BookCover doc={{ ...source, type: source.type ?? 'digital' }} compact />
+                <View style={s.sourceText}>
+                  <Text style={[s.sourceTag, digital && s.digitalTag]}>{digital ? 'PDF' : 'Sách giấy'}</Text>
+                  <Text numberOfLines={2} style={s.sourceTitle}>{source.title}</Text>
+                  {!!metadata && <Text numberOfLines={2} style={s.sourceMeta}>{metadata}</Text>}
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#506A61" />
+              </Pressable>;
+            })}
+          </View>
+        </View>
+      </View>)}
+      {!!pending && <View style={s.turn}>
+        <View style={s.userBubble}><Text style={s.userText}>{pending}</Text></View>
+        <View style={s.replyRow}>
+          <View style={s.avatar}><Ionicons name="sparkles" size={15} color="#12644D" /></View>
+          <View style={[s.reply, s.waiting]}><ActivityIndicator color="#12644D" />
+            <Text accessibilityLiveRegion="polite" style={s.replyText}>Đang trả lời…</Text>
+          </View>
+        </View>
+      </View>}
+      {!!notice && <Text accessibilityRole="alert" style={s.notice}>{notice}</Text>}
+    </ScrollView>
+
+    <View style={s.composerBar}>
+      <View style={[s.composer, composerFocused && s.composerFocused]}>
+        <TextInput accessibilityLabel="Câu hỏi cho trợ lý AI" multiline maxLength={1000}
+          placeholder="Hỏi về sách, tài liệu, EduPoints…" placeholderTextColor="#52665F" style={s.input}
+          value={question} onChangeText={change} editable={!busy} onFocus={() => setComposerFocused(true)}
+          onBlur={() => setComposerFocused(false)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Gửi câu hỏi" disabled={!canSend}
+          onPress={() => submit(question)} style={[s.send, !canSend && s.sendDisabled]}>
+          <Ionicons name="send-outline" size={18} color="#fff" />
+        </Pressable>
+      </View>
     </View>
-    {turns.map((turn, index) => <View key={index} style={s.panel} accessibilityLiveRegion={index === turns.length - 1 ? 'polite' : 'none'}>
-      <Text style={s.question}>{turn.question}</Text>
-      {turn.mode && <Text style={s.mode}>{turn.mode === 'ai' ? 'Trả lời bằng AI' : 'Kết quả từ danh mục'}</Text>}
-      <Text style={s.body}>{turn.answer}</Text>
-      {turn.sources.map(source => <Pressable key={source.id} accessibilityRole="button"
-        accessibilityLabel={'Mở tài liệu ' + source.title} onPress={() => onSource(source.id)} style={s.source}>
-        <Ionicons name="document-text-outline" size={19} color="#5542ae" />
-        <Text style={[s.promptText, s.copy]}>{source.title}</Text>
-        <Ionicons name="arrow-forward" size={16} color={palette.navy} />
-      </Pressable>)}
-    </View>)}
-  </>;
+  </KeyboardAvoidingView>;
 }
 
 const s = StyleSheet.create({
-  intro: { flexDirection: 'row', gap: 13, alignItems: 'center', padding: 17, borderRadius: 16,
-    backgroundColor: '#efedff', borderWidth: 1, borderColor: '#e2ddfb' },
-  icon: { width: 41, height: 41, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#e1dbfb' },
-  copy: { flex: 1, minWidth: 0 },
-  title: { fontSize: 21, fontWeight: '900', color: palette.ink, marginBottom: 4 },
-  body: { fontSize: 14, lineHeight: 22, color: palette.muted },
-  panel: { gap: 11, padding: 15, borderRadius: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line },
-  input: { minHeight: 68, color: palette.ink, backgroundColor: '#f4f6fb', borderWidth: 1,
-    borderColor: palette.line, borderRadius: 10, padding: 11, fontSize: 15, textAlignVertical: 'top' },
-  actions: { alignItems: 'flex-end' },
-  prompts: { flexDirection: 'row', gap: 7, flexWrap: 'wrap' },
-  prompt: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 10, backgroundColor: '#f1efff', borderRadius: 8 },
-  pressed: { opacity: 0.7 },
-  promptText: { color: '#382e74', fontWeight: '700', fontSize: 13 },
-  question: { color: palette.ink, fontWeight: '800', fontSize: 17 },
-  mode: { color: '#5542ae', fontWeight: '700', fontSize: 12 },
-  source: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 10, borderRadius: 9, backgroundColor: '#f4f2ff' },
+  screen: { flex: 1, minHeight: 0, backgroundColor: '#F2F7F4' },
+  header: { backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#DCE9E2', paddingHorizontal: 15, paddingVertical: 11, gap: 3 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  headerButton: { width: 32, height: 38, alignItems: 'center', justifyContent: 'center', marginLeft: -5 },
+  title: { flexShrink: 1, fontSize: 20, fontWeight: '800', color: '#125642' },
+  history: { marginLeft: 'auto', width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  subline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  subtitle: { flex: 1, color: '#465C55', fontSize: 12 },
+  balance: { flexDirection: 'row', gap: 4, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 12, backgroundColor: '#E0F4EA' },
+  balanceText: { color: '#125642', fontSize: 11, fontWeight: '700' },
+  transcript: { flex: 1, minHeight: 0 },
+  messages: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: 14, padding: 14 },
+  promptCard: { gap: 9, backgroundColor: '#fff', borderWidth: 1, borderColor: '#DEE9E4', padding: 11, borderRadius: 15 },
+  promptHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  promptTitle: { flex: 1, color: '#17352B', fontSize: 14, fontWeight: '700' },
+  avatar: { width: 30, height: 30, borderRadius: 10, backgroundColor: '#E0F4EA', alignItems: 'center', justifyContent: 'center' },
+  prompts: { flexDirection: 'row', gap: 7 },
+  prompt: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 15, backgroundColor: '#E3F5ED' },
+  promptText: { color: '#175842', fontSize: 12, fontWeight: '600' },
+  turn: { gap: 12 },
+  userBubble: { alignSelf: 'flex-end', maxWidth: '87%', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 15, backgroundColor: '#12664D' },
+  userText: { color: '#fff', fontSize: 14, lineHeight: 21 },
+  replyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7, paddingRight: 13 },
+  reply: { flexShrink: 1, minWidth: 0, gap: 9, borderWidth: 1, borderColor: '#E1EBE5', borderRadius: 15, backgroundColor: '#fff', padding: 11 },
+  replyText: { color: '#162D25', fontSize: 14, lineHeight: 21, flexShrink: 1 },
+  waiting: { flexDirection: 'row', alignItems: 'center' },
+  source: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: '#DEE8E3', backgroundColor: '#F7F9F8' },
+  sourceText: { flex: 1, minWidth: 0, gap: 3 },
+  sourceTag: { alignSelf: 'flex-start', fontSize: 10, fontWeight: '700', color: '#176249', backgroundColor: '#DDF2E8', paddingHorizontal: 6, borderRadius: 6 },
+  digitalTag: { color: '#116278', backgroundColor: '#E2F3F8' },
+  sourceTitle: { color: '#152D24', fontSize: 13, fontWeight: '700' },
+  sourceMeta: { color: '#52665F', fontSize: 11 },
+  notice: { color: '#8A381B', fontSize: 13, padding: 10, backgroundColor: '#FFF0E7', borderRadius: 9 },
+  composerBar: { backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#DDE8E2', paddingHorizontal: 13, paddingVertical: 9 },
+  composer: { width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row', alignItems: 'flex-end', gap: 8,
+    minHeight: 46, borderWidth: 1, borderColor: '#D5E3DC', borderRadius: 12, backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 4 },
+  composerFocused: { borderColor: '#1B8062' },
+  input: { flex: 1, minWidth: 0, maxHeight: 100, paddingVertical: 8, color: '#142E24', fontSize: 14 },
+  send: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#12664D', justifyContent: 'center', alignItems: 'center' },
+  sendDisabled: { backgroundColor: '#54776A' },
 });

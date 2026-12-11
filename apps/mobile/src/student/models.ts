@@ -1,10 +1,10 @@
-import type { ChatAttachment, Listing, PublicUser, SessionUser } from '../../../../packages/contracts';
+import type { AssistantSource, ChatAttachment, Listing, PublicUser, SessionUser } from '../../../../packages/contracts';
 
 export type LibraryData = { rows: Listing[]; saved: string[]; recent: string[]; acquired: string[] };
 
 export type User = SessionUser;
 export type ModerationNotice = { id: string; title: string; action: string; note?: string; createdAt: string };
-export type AiTurn = { question: string; answer: string; mode?: 'ai' | 'catalog'; sources: { id: string; title: string }[] };
+export type AiTurn = { question: string; answer: string; mode?: 'ai' | 'catalog' | 'guide'; sources: AssistantSource[] };
 export type Deal = { _id: string; doc: string; buyer: string; seller: string; type: string; price: number; time: string; location: string; pickupKind?: string; pickupDemo?: boolean; status: string; confirmations: string[]; qrRequired?: boolean; qrVerifiedAt?: string; reviewed?: boolean; counterparty?: PublicUser; document?: { title: string; cover?: string } };
 export type Conversation = PublicUser & { lastMessage?: Pick<Message, 'text' | 'from' | 'createdAt'> };
 export type Message = { _id: string; from: string; text: string; doc?: string; attachment?: ChatAttachment; createdAt?: string };
