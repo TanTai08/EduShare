@@ -1,11 +1,11 @@
-import type { InferSchemaType, Types } from 'mongoose';
+import type { InferSchemaType, PipelineStage, Types } from 'mongoose';
 import { bookCategoryAliases, bookListingCategory, listingCategory, listingTypes, pdfListingCategory, photoListingCategory, publishedListingTypes, type ListingType } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
 import { publicUser } from '../users/profile.js';
 import { isWordFormat, readingFileName } from './reading-pdf.js';
 
 type Document = InstanceType<typeof models.docs>;
-type StoredDocument = InferSchemaType<typeof models.docs.schema> & { _id: Types.ObjectId };
+type StoredDocument = InferSchemaType<typeof models.docs.schema> & { _id: Types.ObjectId; ownerRating?: number };
 
 const storedCategory = { $trim: { input: { $convert: { input: '$category', to: 'string', onError: '', onNull: '' } } } };
 export const listingCategoryExpression = {
@@ -21,7 +21,7 @@ export const listingCategoryExpression = {
   },
 };
 
-export async function findAvailableDocuments(match: Record<string, unknown>, limit: number, fields?: Record<string, 1>) {
+export async function findAvailableDocuments(match: Record<string, unknown>, limit: number, fields?: Record<string, 1>, ranking: PipelineStage[] = []) {
   return models.docs.aggregate<StoredDocument>([
     { $match: { $and: [match, { type: { $in: publishedListingTypes } }] } },
     { $sort: { createdAt: -1 } },
@@ -35,6 +35,7 @@ export async function findAvailableDocuments(match: Record<string, unknown>, lim
       as: 'completedDeals',
     } },
     { $match: { $or: [{ type: 'digital' }, { 'completedDeals.0': { $exists: false } }] } },
+    ...ranking,
     { $limit: limit },
     { $project: fields ?? { listingId: 0, completedDeals: 0 } },
   ]);

@@ -16,7 +16,7 @@ export const models = {
     fileUrl: String, fileName: String, fileFormat: { type: String, enum: ['pdf', 'doc', 'docx'] as const }, storedPdfUrl: { type: String, select: false },
     obsoleteWordUrl: { type: String, select: false },
     pdf: { type: Buffer, select: false }, owner: String, status: String, feedback: String,
-    pdfPageCount: Number, hasPdfThumbnail: Boolean, pdfThumbnail: { type: Buffer, select: false },
+    downloadCount: Number, pdfPageCount: Number, hasPdfThumbnail: Boolean, pdfThumbnail: { type: Buffer, select: false },
     approvedAt: Date, submittedAt: Date, revisions: Number, dealVersion: Number,
   }, { timestamps: true })),
   convertedDocuments: mongoose.model('ConvertedDocument', new Schema({
@@ -87,7 +87,7 @@ export const models = {
   }, { timestamps: true }).index({ createdAt: 1 }).index({ user: 1, createdAt: -1 })),
   reviews: mongoose.model('Review', new Schema({
     deal: String, from: String, to: String, rating: Number, text: String,
-  }, { timestamps: true }).index({ deal: 1, from: 1 }, { unique: true })),
+  }, { timestamps: true }).index({ deal: 1, from: 1 }, { unique: true }).index({ to: 1 })),
 };
 const claimedDeal = { $in: ['requested', 'scheduled', 'waiting', 'completed'] };
 models.deals.schema.index({ doc: 1 }, { unique: true, partialFilterExpression: { status: claimedDeal } });

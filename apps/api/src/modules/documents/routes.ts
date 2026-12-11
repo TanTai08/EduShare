@@ -15,6 +15,7 @@ import { sendDocumentFile } from './download.js';
 import { buildPdfCover } from './pdf-cover.js';
 import { convertWord } from './convert-word.js';
 import { isWordFormat, readingFileName } from './reading-pdf.js';
+import { discoveryConditions, discoveryOwnerRatings, discoveryQuery, discoveryRanking, searchDiscovery } from './discovery.js';
 
 const router = Router();
 
@@ -31,10 +32,10 @@ async function digitalUpload(pdf?: string, file?: string, fileName?: string) {
 }
 
 router.get('/documents', async (req, res) => {
-  const query = z.object({ q: z.string().max(100).optional(), region: z.string().refine(region => academicRegions.some(item => item.name === region)).optional(), scope: z.enum(['national', 'local', 'network']).optional(), category: z.enum(listingCategories).optional(), type: z.enum([...listingTypes, 'photo-corner']).optional() }).parse(req.query);
+  const query = z.object({ q: z.string().max(100).optional(), region: z.string().refine(region => academicRegions.some(item => item.name === region)).optional(), scope: z.enum(['national', 'local', 'network']).optional(), category: z.enum(listingCategories).optional(), type: z.enum([...listingTypes, 'photo-corner']).optional(), ...discoveryQuery }).parse(req.query);
   if (query.scope === 'local' && !query.region) return fail(400, 'Hãy chọn khu vực để xem tài liệu nội vùng.');
   const match: Record<string, unknown> = { status: 'approved' };
-  if (query.q) {
+  if (query.q && !query.sort) {
     const regex = new RegExp(query.q.replace(/[.*+?^{}()|[\]\\$]/g, '\\$&'), 'iu');
     const categories = listingCategories.filter(category => regex.test(category));
     match.$or = [{ title: regex }, { subject: regex }, { category: regex },
@@ -50,8 +51,21 @@ router.get('/documents', async (req, res) => {
     match.$and = [query.scope === 'local' ? { owner: { $in: ids.map(String) } }
       : { $or: [{ type: 'digital' }, { owner: { $in: ids.map(String) } }] }];
   }
-  const documents = await findAvailableDocuments(match, 60);
-  res.json(await Promise.all(documents.map(doc => serializeDoc(models.docs.hydrate(doc)))));
+  const filters = await discoveryConditions(query);
+  if (query.q && query.sort) filters.push(...await searchDiscovery(query.q));
+  if (filters.length) {
+    const scopeFilters = Array.isArray(match.$and) ? match.$and : [];
+    match.$and = [...scopeFilters, ...filters];
+  }
+  const documents = await findAvailableDocuments(match, 60, undefined, await discoveryRanking(query));
+  const ratings = query.sort && query.sort !== 'reputation'
+    ? await discoveryOwnerRatings(documents.flatMap(doc => doc.owner ? [doc.owner] : []))
+    : undefined;
+  res.json(await Promise.all(documents.map(async doc => {
+    const rating = doc.ownerRating ?? (doc.owner ? ratings?.get(doc.owner) : undefined);
+    const listing = await serializeDoc(models.docs.hydrate(doc));
+    return typeof rating === 'number' ? { ...listing, ownerRating: rating } : listing;
+  })));
 });
 router.get('/documents/mine', async (req, res) => {
   const user = await auth(req);
@@ -82,7 +96,14 @@ router.get(['/documents/:id/pdf', '/documents/:id/file'], async (req, res) => {
   if (!doc || (!doc.pdf && !doc.storedPdfUrl)) {
     return fail(404, 'Không tìm thấy tệp tài liệu.');
   }
-  await sendDocumentFile(res, doc, req.query.download === '1');
+  const download = req.query.download === '1';
+  if (download) res.once('finish', () => {
+    if (res.statusCode === 200) {
+      void models.docs.updateOne({ _id: doc.id }, { $inc: { downloadCount: 1 } }, { timestamps: false })
+        .catch(() => console.warn('Could not count document download', doc.id));
+    }
+  });
+  await sendDocumentFile(res, doc, download);
 });
 router.get('/documents/:id/pdf-cover', async (req, res) => {
   const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital', hasPdfThumbnail: true })
@@ -101,6 +122,9 @@ router.post('/documents/:id/open', async (req, res) => {
     catch (error) { if (!(error instanceof HttpError && [401, 403].includes(error.status))) throw error; }
   }
   await models.opens.create({ doc: doc.id, user: reader?.role === 'student' ? reader.id : undefined });
+  if (download && doc.fileUrl) {
+    await models.docs.updateOne({ _id: doc.id }, { $inc: { downloadCount: 1 } }, { timestamps: false });
+  }
   const path = '/documents/' + doc.id + '/pdf' + (download ? '?download=1' : '');
   res.json({ url: doc.fileUrl, path: doc.fileUrl ? undefined : path });
 });

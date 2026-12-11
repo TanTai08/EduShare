@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { academicRegions,documentFileTypes,isPublishedListingType,listingCategories,listingCategory,type Listing,type PublishedListingType,type PublicUser } from '../../../../packages/contracts';
+import { academicRegions,documentFileTypes,isPublishedListingType,listingCategories,listingCategory,type DiscoveryFilters as DiscoveryOptions,type Listing,type PublishedListingType,type PublicUser } from '../../../../packages/contracts';
 import AdminConsole from '../admin/AdminConsole';
 import { sample } from '../sample';
 import { styles } from './styles';
@@ -21,6 +21,7 @@ import { DealProgress, DealProgressActions, DealSummary, DealsScreen, ReviewScre
 import { appointmentTimestamp, formatAppointment, pastAppointmentMessage, type Appointment } from '../../../../packages/contracts/appointment';
 import { AuthScreen } from './features/auth/AuthScreen';
 import { DiscoveryHome } from './features/catalog/DiscoveryHome';
+import { initialDiscoveryFilters } from './features/catalog/DiscoveryFilters';
 import { DocumentAction, DocumentActions, DocumentHeader, DocumentScreen } from './features/documents/DocumentScreen';
 import { downloadDocument } from './features/documents/downloadDocument';
 import { PublishPreviewButton, PublishScreen } from './features/publish/PublishScreen';
@@ -54,6 +55,9 @@ export default function EduShare() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [items, setItems] = useState<Listing[]>([]);
+  const [newest, setNewest] = useState<Listing[]>([]);
+  const [discovery, setDiscovery] = useState<DiscoveryOptions>(initialDiscoveryFilters);
+  const [latestOnly, setLatestOnly] = useState(false);
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [catalogRefresh, setCatalogRefresh] = useState(0);
   const [moderationNotices, setModerationNotices] = useState<ModerationNotice[]>([]);
@@ -186,6 +190,7 @@ export default function EduShare() {
   useEffect(() => {
     if (!restoredUser) return;
     setRegion(restoredUser.region);
+    setDiscovery(initialDiscoveryFilters);
     go('home');
   }, [restoredUser]);
   useEffect(() => {
@@ -202,13 +207,30 @@ export default function EduShare() {
     if (page !== 'home' || me?.role === 'admin') return;
     let alive = true;
     setCatalogState('loading');
-    const query = 'region=' + encodeURIComponent(region) + '&scope=' + (scope === 'national' ? 'network' : 'local') +
-      (filter ? '&type=' + filter : '') + (category ? '&category=' + encodeURIComponent(category) : '');
-    void api<Listing[]>('/documents?' + query).then(rows => {
-      if (alive) { setItems(rows); setCatalogState('ready'); }
-    }).catch(() => { if (alive) { setItems([]); setCatalogState('error'); } });
-    return () => { alive = false; };
-  }, [page, region, scope, filter, category, catalogRefresh, me?.role, api]);
+    const requestedSort = latestOnly ? 'recent' : discovery.sort;
+    const params = new URLSearchParams({
+      region, scope: scope === 'national' ? 'network' : 'local', sort: requestedSort,
+    });
+    const keyword = q.trim();
+    if (keyword) params.set('q', keyword);
+    if (filter) params.set('type', filter);
+    if (category) params.set('category', category);
+    if (discovery.school) params.set('school', discovery.school);
+    if (discovery.schoolRegion) params.set('schoolRegion', discovery.schoolRegion);
+    if (me?.schoolId) params.set('viewerSchool', me.schoolId);
+    const showNewest = !keyword && !filter && !category && !discovery.schoolRegion && !latestOnly;
+    const timeout = setTimeout(() => {
+      const results = api<Listing[]>('/documents?' + params.toString());
+      const mostRecent = new URLSearchParams(params);
+      mostRecent.set('sort', 'recent');
+      const recentResults = !showNewest ? Promise.resolve([]) : requestedSort === 'recent' ? results :
+        api<Listing[]>('/documents?' + mostRecent.toString());
+      void Promise.all([results, recentResults]).then(([rows, recent]) => {
+        if (alive) { setItems(rows); setNewest(recent.slice(0, 8)); setCatalogState('ready'); }
+      }).catch(() => { if (alive) { setItems([]); setNewest([]); setCatalogState('error'); } });
+    }, keyword ? 230 : 0);
+    return () => { alive = false; clearTimeout(timeout); };
+  }, [page, region, scope, filter, category, catalogRefresh, me?.role, me?.schoolId, api, q, discovery, latestOnly]);
   useEffect(() => {
     if (page !== 'detail' || doc.status !== 'approved' || doc.type === 'digital' || doc.fulfilled || doc.id.startsWith('sample')) return;
     let active = true;
@@ -231,7 +253,7 @@ export default function EduShare() {
     const response = page === 'register'
       ? await signIn('register', { name, email, password, ...registration })
       : await signIn('login', { email, password });
-    setRegistration(emptyEducation); setRegion(response.user.region); setPassword(''); setConfirmation('');
+    setRegistration(emptyEducation); setRegion(response.user.region); setDiscovery(initialDiscoveryFilters); setPassword(''); setConfirmation('');
     const destination = afterLogin.current;
     afterLogin.current = 'home'; history.current = destination === 'home' ? [] : [{ page: 'home' }];
     setNotice(''); go('home');
@@ -339,19 +361,23 @@ export default function EduShare() {
     if (listing.type !== 'points' && listing.type !== 'sale') { setNotice('Bài này dùng hình thức giao dịch cũ.'); return; }
     setDoc(listing); setPlace(''); setPickup(''); setAppointment(null); secured('appointment');
   }
-  function saveListing() {
-    if (!me) { secured('detail'); return; }
+  function saveListing(listing: Listing) {
+    if (!me) { secured(page === 'home' ? 'home' : 'detail'); return; }
     void run(async () => {
-      const { saved } = await api<{ saved: boolean }>('/documents/' + doc.id + '/save', 'POST', { saved: !me.saved.includes(doc.id) });
+      const { saved } = await api<{ saved: boolean }>('/documents/' + listing.id + '/save', 'POST', { saved: !me.saved.includes(listing.id) });
       libraryDirty.current = true;
-      updateUser({ ...me, saved: saved ? [...me.saved, doc.id] : me.saved.filter(id => id !== doc.id) });
+      updateUser({ ...me, saved: saved ? [...me.saved, listing.id] : me.saved.filter(id => id !== listing.id) });
     });
   }
   function reportListing() { setReason(''); setEvidence(''); secured('report'); }
   function showListing(value: Listing) { setFullReader(false); setDoc(value); open('detail'); }
-  function clearCatalog() { setQ(''); setFilter(''); setCategory(''); }
+  function chooseCatalogRegion(value: string) {
+    if (value !== region) setDiscovery(current => ({ ...current, school: '', schoolRegion: current.schoolRegion ? value : '' }));
+    setRegion(value);
+  }
+  function clearCatalog() { setQ(''); setFilter(''); setCategory(''); setDiscovery(initialDiscoveryFilters); setLatestOnly(false); }
   function submitSearch() {
-    setFilter(''); setCategory('');
+    setFilter(''); setCategory(''); setDiscovery(initialDiscoveryFilters); setLatestOnly(false);
     if (page !== 'home') open('home');
   }
   function openDocumentFile(download = false) {
@@ -463,10 +489,8 @@ export default function EduShare() {
       <Cover doc={value} /><View style={styles.flex}><Text style={styles.bold}>{value.title}</Text><Text style={styles.small}>{value.owner?.name}</Text><Text style={styles.small}>{value.owner?.school}</Text><Text style={styles.price}>{price(withAvailability(value))}</Text></View>
     </Pressable>;
   }
-  const keyword = searchable(q.trim());
-  const matches = items.filter(item => isPublishedListingType(item.type) && (!category || item.category === category) && (!filter || item.type === filter) && !item.fulfilled && !fulfilledIds.has(item.id) &&
-    [item.title, item.subject, item.category, item.owner?.school, item.owner?.name]
-      .some(value => searchable(value || '').includes(keyword)));
+  const available = (item: Listing) => !item.fulfilled && !fulfilledIds.has(item.id);
+  const matches = items.filter(available);
   if (me?.role === 'admin') return <AdminConsole api={api} endpoint={endpoint} token={token} me={me} logout={logout} logoutBusy={busy} logoutError={notice} />;
   if (page === 'welcome' || page === 'login' || page === 'register') {
     const leaveAuth = () => {
@@ -516,7 +540,7 @@ export default function EduShare() {
         ...(page === 'edit' ? { name: profileName, avatar: avatar || undefined } : {}), education,
       });
       updateUser(user);
-      if (user.region !== me.region) setRegion(user.region);
+      if (user.region !== me.region) chooseCatalogRegion(user.region);
       if (!back()) open('account');
     });
   };
@@ -552,7 +576,7 @@ export default function EduShare() {
       submit={askAssistant} onBack={goBack} onWallet={() => openWorkspacePage('wallet')}
       onSource={id => void run(async () => showListing(await api<Listing>('/documents/' + encodeURIComponent(id))))} /> :
     page === 'detail' && digital ? <>
-      <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={saveListing} busy={busy} />
+      <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={() => saveListing(doc)} busy={busy} />
       {!!notice && <View style={styles.siteFooterInner}>
         <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>
       </View>}
@@ -567,7 +591,7 @@ export default function EduShare() {
       </DocumentActions>
     </> :
     <>
-    {page === 'detail' && <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={saveListing} busy={busy} />}
+    {page === 'detail' && <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={() => saveListing(doc)} busy={busy} />}
     {compactHeading && <View style={[styles.siteFooterInner, styles.siteHeading]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.siteBack}>
         <Ionicons name="arrow-back" size={18} color="#0F3D2E" />
@@ -594,13 +618,19 @@ export default function EduShare() {
       </View> : <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.row}><Ionicons name="arrow-back" size={22} /><Text style={styles.heading}>{heading[page]}</Text></Pressable>)}
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
-      {page === 'home' && <DiscoveryHome width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
-        onScope={setScope} onFilter={setFilter} onCategory={setCategory} onClear={clearCatalog} catalogState={catalogState} matches={matches}
-        region={region} school={me?.region === region ? me?.school : undefined} viewerRegion={me?.region || region}
-        onNotifications={() => showDeals('notifications')} onChat={openInbox} onRegion={() => open('region')}
-        onRetry={() => setCatalogRefresh(n => n + 1)} onOpen={showListing} onPrint={printCatalog} />}
+      {page === 'home' && <DiscoveryHome api={api} width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
+        discovery={discovery} onDiscovery={value => { setDiscovery(value); if (value.schoolRegion) setRegion(value.schoolRegion); setLatestOnly(false); }}
+        onSort={sort => setDiscovery(current => ({ ...current, sort }))}
+        latestOnly={latestOnly} onLatest={() => setLatestOnly(value => !value)}
+        onScope={setScope} onFilter={value => { setFilter(value); setLatestOnly(false); }}
+        onCategory={value => { setCategory(value); setLatestOnly(false); }}
+        onClear={clearCatalog} catalogState={catalogState} matches={matches} newest={newest.filter(available)}
+        region={region} school={me?.region === region ? me.schoolId === 'vku' ? 'ĐH VKU' : me.school : undefined} viewerRegion={me?.region || region}
+        saved={me?.saved ?? []} onSave={saveListing}
+        onNotifications={() => showDeals('notifications')} onRegion={() => open('region')}
+        onRetry={() => setCatalogRefresh(n => n + 1)} onOpen={showListing} />}
       {page === 'region' && <RegionScreen profileRegion={me?.region} selected={region} query={regionQuery}
-        setQuery={setRegionQuery} choose={value => { setRegion(value); setRegionQuery(''); open('home'); }} />}
+        setQuery={setRegionQuery} choose={value => { chooseCatalogRegion(value); setRegionQuery(''); open('home'); }} />}
       {page === 'notifications' && moderationNotices.map(entry => <View key={entry.id} style={styles.panel}>
         <Text style={styles.bold}>{status[entry.action] || entry.action}</Text><Text>{entry.title}</Text>
         {!!entry.note && <Text style={styles.body}>{entry.note}</Text>}

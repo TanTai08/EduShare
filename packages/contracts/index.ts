@@ -72,8 +72,19 @@ export type Listing = {
   type: ListingType; price: number; cover?: string; coverSource?: string; coverIllustration?: boolean;
   fileUrl?: string; fileName?: string; fileFormat?: DocumentFileFormat; sourceFileFormat?: 'doc' | 'docx'; owner: PublicUser;
   fulfilled?: boolean; condition?: string; studyAvailable?: boolean; pdfPageCount?: number; hasPdfThumbnail?: boolean;
+  ownerRating?: number;
   status: 'pending' | 'approved' | 'revision' | 'rejected' | 'removed'; feedback?: string;
 };
+export const discoverySorts = [
+  ['recent', 'Mới đăng nhất'], ['downloads', 'Tải nhiều nhất'],
+  ['reputation', 'Đánh giá uy tín cao nhất'], ['near-school', 'Gần trường tôi nhất'],
+] as const;
+export type DiscoveryFilters = {
+  school: string;
+  schoolRegion: string;
+  sort: typeof discoverySorts[number][0];
+};
+
 export const listingLabels: Record<ListingType, string> = {
   digital: 'File miễn phí', sale: 'Bán giá rẻ (VNĐ)', points: 'Đổi điểm (EduPoints)', gift: 'Tặng 0đ', barter: 'Đổi sách 1-1',
 };
