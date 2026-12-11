@@ -1,8 +1,8 @@
-import { paginateDocxText } from '../src/modules/study/docx-pages.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { pdfApprovalPoints, pdfUploadMaxBytes } from '../../../packages/contracts/index.js';
+import { readingFileName } from '../src/modules/documents/reading-pdf.js';
 import { pdfPageFingerprint } from '../src/modules/documents/approval-reward.js';
 import { documentBytes, pdfBytes, storeMedia } from '../src/modules/media/storage.js';
 import { listing } from '../src/modules/documents/validation.js';
@@ -176,16 +176,11 @@ test('a Cloudinary document rejection allows MongoDB fallback and logs only sani
   assert.doesNotMatch(JSON.stringify(warn.mock.calls.map(call => call.arguments)), /sensitive|test-secret|test-key/);
 });
 
-test('DOCX pagination respects explicit breaks and splits long sections at word boundaries', () => {
-  const before = 'Trang bìa';
-  const long = Array(500).fill('học liệu').join(' ');
-  const after = 'Phần kết';
-  const { pages, pageCount } = paginateDocxText(before + '\f' + long + '\f' + after);
-  assert.ok(pageCount > 3);
-  assert.deepEqual(pages[0], { page: 1, text: before });
-  assert.deepEqual(pages.at(-1), { page: pageCount, text: after });
-  assert.ok(pages.every(({ text }) => text.length <= 2200));
-  assert.equal(pages.slice(1, -1).map(page => page.text).join(' '), long);
+test('legacy Word downloads use a PDF filename', () => {
+  assert.equal(readingFileName({ fileFormat: 'doc', fileName: 'Báo cáo.DOC' }), 'Báo cáo.pdf');
+  assert.equal(readingFileName({ fileFormat: 'docx', fileName: 'Báo cáo.docx' }), 'Báo cáo.pdf');
+  assert.equal(readingFileName({ fileFormat: 'pdf', fileName: 'Báo cáo.PDF' }), 'Báo cáo.PDF');
+  assert.equal(readingFileName({ fileFormat: 'docx' }), 'tai-lieu.pdf');
 });
 
 test('private document downloads accept Cloudinary redirects and retry via signed CDN', async (t) => {

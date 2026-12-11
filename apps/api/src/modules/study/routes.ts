@@ -6,7 +6,7 @@ import { requireStudent, checkParticipation } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
 import { objectId, text } from '../../validation.js';
 import { delta } from '../points/service.js';
-import { answerPdf, approvedStudyDocument, excerpt, indexPdf, pdfPageCount, prepareStudy, quizSchema, readDocx, renderPdfPage } from './content.js';
+import { answerPdf, approvedStudyDocument, excerpt, indexPdf, pdfPageCount, prepareStudy, quizSchema, renderPdfPage } from './content.js';
 
 import { sendDocumentView, sendViewerAsset } from './document-view.js';
 
@@ -17,10 +17,10 @@ router.get(['/study/:id/view', '/study/:id/word-view'], async (req, res) => {
   const id = objectId.parse(req.params.id);
   const page = z.coerce.number().int().min(1).max(150).optional().parse(req.query.page);
   const doc = await models.docs.findOne({
-    _id: id, type: 'digital', status: 'approved', fileFormat: { $ne: 'doc' },
-  }).select('fileFormat fileName fileUrl');
+    _id: id, type: 'digital', status: 'approved',
+  }).select('fileName fileUrl');
   if (!doc?.fileName || doc.fileUrl) return fail(404, 'Không tìm thấy tệp đã duyệt.');
-  sendDocumentView(res, id, doc.fileFormat === 'docx' ? 'docx' : 'pdf', page ?? 1);
+  sendDocumentView(res, id, page ?? 1);
 });
 router.get('/study/:id/pages/:page', async (req, res) => {
   const doc = objectId.parse(req.params.id);
@@ -32,7 +32,8 @@ router.get('/study/:id/page-count', async (req, res) => {
   res.json({ pageCount: await pdfPageCount(objectId.parse(req.params.id)) });
 });
 router.get('/study/:id/text-pages', async (req, res) => {
-  res.json(await readDocx(objectId.parse(req.params.id)));
+  const { pages, pageCount } = await indexPdf(objectId.parse(req.params.id));
+  res.json({ pages, pageCount });
 });
 router.get('/study/:id/info', async (req, res) => {
   await requireStudent(req);

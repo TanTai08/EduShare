@@ -2,6 +2,7 @@ import type { InferSchemaType, Types } from 'mongoose';
 import { bookCategoryAliases, bookListingCategory, listingCategory, listingTypes, pdfListingCategory, photoListingCategory, publishedListingTypes, type ListingType } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
 import { publicUser } from '../users/profile.js';
+import { isWordFormat, readingFileName } from './reading-pdf.js';
 
 type Document = InstanceType<typeof models.docs>;
 type StoredDocument = InferSchemaType<typeof models.docs.schema> & { _id: Types.ObjectId };
@@ -44,7 +45,9 @@ async function serialize(item: Document, fulfilled?: boolean) {
   const { pdf: _pdf, storedPdfUrl: _storedPdfUrl, pdfThumbnail: _pdfThumbnail, ...data } = item.toObject();
   const type = item.type;
   const category = listingTypes.some(value => value === type) ? listingCategory(type as ListingType, data.category) : data.category;
-  return { ...data, category, studyAvailable: type === 'digital' && !!item.fileName && !item.fileUrl && item.fileFormat !== 'doc', id: item.id, owner: user ? publicUser(user) : null, fulfilled };
+  const studyAvailable = type === 'digital' && !!item.fileName && !item.fileUrl;
+  return { ...data, category, studyAvailable,
+    ...(studyAvailable && isWordFormat(item.fileFormat) && { fileFormat: 'pdf', fileName: readingFileName(item), sourceFileFormat: item.fileFormat }), id: item.id, owner: user ? publicUser(user) : null, fulfilled };
 }
 
 export function serializeDoc(item: Document) {

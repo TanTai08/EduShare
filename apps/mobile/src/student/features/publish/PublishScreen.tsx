@@ -92,7 +92,8 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
         <Text style={publish.pdfText}>Sau khi duyệt, bạn có thể đọc theo trang, dùng công cụ học tập và tải tệp gốc.</Text>
       </Pressable>
       {!!errors.fileUrl && <Text accessibilityRole="alert" style={styles.notice}>{errors.fileUrl}</Text>}
-      <Text style={publish.hint}>Thưởng khi PDF được duyệt · {pdfRewardBands.map(band => band.label + ' +' + band.points).join(' · ')} EduPoints. Tối đa {pdfDailyRewardLimit} tệp được thưởng mỗi ngày.</Text>
+      <Text style={publish.hint}>Tệp Word được chuyển sang PDF để đọc và tải xuống.</Text>
+      <Text style={publish.hint}>Thưởng khi PDF tải lên trực tiếp được duyệt · {pdfRewardBands.map(band => band.label + ' +' + band.points).join(' · ')} EduPoints. Tối đa {pdfDailyRewardLimit} tệp được thưởng mỗi ngày.</Text>
     </> : <View style={publish.coverBox}>
       <View style={publish.coverHeader}>
         <View style={publish.coverCopy}>

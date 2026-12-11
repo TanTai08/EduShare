@@ -7,8 +7,6 @@ import type { Request, Response } from 'express';
 const require = createRequire(import.meta.url);
 const pdfjs = dirname(require.resolve('pdfjs-dist/package.json'));
 const scripts = new Map([
-  ['jszip.js', require.resolve('jszip/dist/jszip.min.js')],
-  ['docx-preview.js', join(dirname(require.resolve('docx-preview')), 'docx-preview.min.js')],
   ['pdf.min.mjs', join(pdfjs, 'legacy/build/pdf.min.mjs')],
   ['pdf.worker.min.mjs', join(pdfjs, 'legacy/build/pdf.worker.min.mjs')],
 ]);
@@ -24,21 +22,6 @@ export function sendViewerAsset(req: Request, res: Response) {
   if (!path) { res.sendStatus(404); return; }
   res.set('X-Content-Type-Options', 'nosniff').sendFile(path, { maxAge: '1d' });
 }
-
-const wordReader = `
-async function renderDocument(bytes) {
-  await window.docx.renderAsync(bytes, pages, null, {
-    breakPages: true, ignoreLastRenderedPageBreak: false, renderAltChunks: false,
-    renderComments: false, useBase64URL: true,
-  });
-  pages.querySelectorAll('a').forEach(link => link.removeAttribute('href'));
-  const sheets = Array.from(pages.querySelectorAll('section.docx'));
-  const widest = Math.max(...sheets.map(sheet => sheet.offsetWidth), 1);
-  const fit = () => { pages.style.zoom = Math.min(1, Math.max(1, document.documentElement.clientWidth - 16) / widest); };
-  fit();
-  window.addEventListener('resize', fit);
-}
-`;
 
 const pdfReader = `
 async function renderDocument(bytes) {
@@ -127,9 +110,8 @@ async function renderDocument(bytes) {
 }
 `;
 
-export function sendDocumentView(res: Response, id: string, format: 'pdf' | 'docx', startPage: number) {
+export function sendDocumentView(res: Response, id: string, startPage: number) {
   const nonce = randomBytes(16).toString('base64');
-  const word = format === 'docx';
   res.set({
     'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}' 'strict-dynamic'; worker-src 'self' blob:; style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; font-src 'self' data: blob:; base-uri 'none'; form-action 'none'`,
     'X-Content-Type-Options': 'nosniff',
@@ -147,14 +129,10 @@ body { margin:0; }
 #status { margin:24px; text-align:center; font: 15px system-ui; }
 #status[hidden] { display:none; }
 button { margin-top:10px; border:1px solid #a6c9bb; border-radius:8px; padding:8px 14px; background:#fff; color:#135b48; cursor:pointer; }
-.docx-wrapper { padding:10px 0 !important; background:transparent !important; }
-.docx-wrapper .docx { box-shadow:0 1px 5px #193d321f !important; margin:0 auto 14px !important; }
 .pdf-sheet { position:relative; width:calc(100% - 20px); max-width:960px; margin:10px auto 14px; box-shadow:0 1px 5px #193d3230; background:#fff; }
 .pdf-sheet canvas { display:block; width:100%; height:100%; }
 .page-number { position:absolute; bottom:8px; right:8px; border-radius:5px; background:#fffffff0; padding:4px 6px; font:11px system-ui; }
 </style>
-${word ? `<script nonce="${nonce}" src="../viewer-assets/jszip.js"></script>
-<script nonce="${nonce}" src="../viewer-assets/docx-preview.js"></script>` : ''}
 </head>
 <body>
 <div id="status" role="status">
@@ -165,7 +143,7 @@ ${word ? `<script nonce="${nonce}" src="../viewer-assets/jszip.js"></script>
 <script nonce="${nonce}">
 const pages = document.getElementById('pages');
 const startPage = ${startPage};
-${word ? wordReader : pdfReader}
+${pdfReader}
 const status = document.getElementById('status');
 const message = document.getElementById('message');
 const retry = document.getElementById('retry');
@@ -174,13 +152,21 @@ async function openDocument() {
   retry.hidden = true;
   message.textContent = 'Đang mở tài liệu…';
   try {
-    const response = await fetch('../../documents/${id}/file');
-    if (!response.ok) throw new Error('Tệp chưa đọc được');
+    const response = await fetch('../../documents/${id}/pdf');
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      if (typeof result?.error === 'string') {
+        message.textContent = result.error;
+        retry.hidden = false;
+        return;
+      }
+      throw new Error('Tệp chưa đọc được');
+    }
     await renderDocument(await response.arrayBuffer());
     status.hidden = true;
   } catch {
     pages.replaceChildren();
-    message.textContent = 'Chưa mở được tài liệu. Bạn có thể thử lại hoặc tải tệp gốc.';
+    message.textContent = 'Chưa mở được tài liệu. Bạn có thể thử lại hoặc tải bản PDF.';
     retry.hidden = false;
   }
 }

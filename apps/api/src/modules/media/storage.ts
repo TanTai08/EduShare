@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { documentFileTypes, pdfUploadMaxBytes, pdfUploadMaxMb, type DocumentFileFormat } from '../../../../../packages/contracts/index.js';
+import { convertedPdfMaxBytes, convertedPdfMaxMiB } from '../documents/convert-word.js';
 import { fail } from '../../middlewares/errors.js';
 
 function configuration() {
@@ -91,7 +92,7 @@ function privateAssetId(path: string) {
   return /^(?:v\d+\/)?(edushare\/[a-f0-9-]{36}\.(?:pdf|docx?))$/i.exec(path)?.[1];
 }
 
-type StoredDocument = { pdf?: Buffer | null; storedPdfUrl?: string | null; fileFormat?: DocumentFileFormat | null };
+type StoredDocument = { pdf?: Buffer | null; storedPdfUrl?: string | null; fileFormat?: DocumentFileFormat | null; sourceFileFormat?: 'doc' | 'docx' | null };
 
 export function pdfBytes(doc: StoredDocument) {
   if (doc.fileFormat && doc.fileFormat !== 'pdf') return fail(422, 'Tính năng này chỉ hỗ trợ tài liệu PDF.');
@@ -145,12 +146,13 @@ export async function documentBytes(doc: StoredDocument) {
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
+  const limit = doc.sourceFileFormat ? convertedPdfMaxBytes : pdfUploadMaxBytes;
   try {
     for (;;) {
       const { done, value } = await reader.read().catch(() => fail(502, unavailable));
       if (done) break;
       size += value.byteLength;
-      if (size > pdfUploadMaxBytes) return fail(422, `Tệp vượt quá ${pdfUploadMaxMb} MB.`);
+      if (size > limit) return fail(422, `Tệp vượt quá ${doc.sourceFileFormat ? convertedPdfMaxMiB + ' MiB' : pdfUploadMaxMb + ' MB'}.`);
       chunks.push(value);
     }
     return Buffer.concat(chunks, size);

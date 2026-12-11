@@ -70,7 +70,7 @@ export type SessionUser = PublicUser & { points: number; saved: string[]; role: 
 export type Listing = {
   id: string; title: string; subject: string; category: string; description: string;
   type: ListingType; price: number; cover?: string; coverSource?: string; coverIllustration?: boolean;
-  fileUrl?: string; fileName?: string; fileFormat?: DocumentFileFormat; owner: PublicUser;
+  fileUrl?: string; fileName?: string; fileFormat?: DocumentFileFormat; sourceFileFormat?: 'doc' | 'docx'; owner: PublicUser;
   fulfilled?: boolean; condition?: string; studyAvailable?: boolean; pdfPageCount?: number; hasPdfThumbnail?: boolean;
   status: 'pending' | 'approved' | 'revision' | 'rejected' | 'removed'; feedback?: string;
 };

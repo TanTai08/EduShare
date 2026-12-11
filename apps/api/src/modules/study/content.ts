@@ -3,8 +3,7 @@ import { z } from 'zod';
 import { models } from '../../models.js';
 import { fail } from '../../middlewares/errors.js';
 import { gemini } from '../ai/gemini.js';
-import { documentBytes } from '../media/storage.js';
-import { docxPaginationVersion, extractDocxPages } from './docx-pages.js';
+import { readingPdfBytes } from '../documents/reading-pdf.js';
 
 type Page = { page: number; text: string };
 export const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
@@ -32,22 +31,21 @@ async function extract(data: Buffer) {
 }
 
 export async function approvedPdf(id: string) {
-  return await models.docs.findOne({ _id: id, type: 'digital', status: 'approved', fileFormat: { $nin: ['doc', 'docx'] } }).select('+pdf +storedPdfUrl')
+  return await models.docs.findOne({ _id: id, type: 'digital', status: 'approved', fileFormat: { $nin: ['doc', 'docx'] }, sourceFileFormat: { $exists: false } }).select('+pdf +storedPdfUrl')
     || fail(404, 'Không tìm thấy PDF đã duyệt.');
 }
 
 export async function approvedStudyDocument(id: string) {
-  return await models.docs.findOne({ _id: id, type: 'digital', status: 'approved', fileFormat: { $ne: 'doc' } }).select('+pdf +storedPdfUrl')
+  return await models.docs.findOne({ _id: id, type: 'digital', status: 'approved' }).select('+pdf +storedPdfUrl')
     || fail(404, 'Không tìm thấy tài liệu đã duyệt.');
 }
 
 export async function pdfPageCount(id: string) {
   const doc = await approvedStudyDocument(id);
-  if (doc.fileFormat === 'docx') return (await indexDocx(doc)).pageCount;
   if (doc.pdfPageCount) return doc.pdfPageCount;
-  const indexed = await models.study.findOne({ doc: id }).select('pageCount');
+  const indexed = await models.study.findOne({ doc: id, paginationVersion: { $exists: false } }).select('pageCount');
   if (indexed?.pageCount) return indexed.pageCount;
-  const bytes = await documentBytes(doc);
+  const bytes = await readingPdfBytes(doc);
   const parser = new PDFParse({ data: new Uint8Array(bytes), isEvalSupported: false });
   try {
     return (await parser.getInfo()).total;
@@ -62,8 +60,7 @@ export async function renderPdfPage(id: string, page: number) {
   activeRenders++;
   try {
     const doc = await approvedStudyDocument(id);
-    if (doc.fileFormat === 'docx') return fail(422, 'DOCX được hiển thị dưới dạng văn bản.');
-    const bytes = await documentBytes(doc);
+    const bytes = await readingPdfBytes(doc);
     const parser = new PDFParse({ data: new Uint8Array(bytes), isEvalSupported: false, maxImageSize: 16_000_000 });
     try {
       const info = await parser.getInfo({ partial: [page], parsePageInfo: true });
@@ -81,45 +78,21 @@ export async function renderPdfPage(id: string, page: number) {
   }
 }
 
-type StudyDocument = Awaited<ReturnType<typeof approvedStudyDocument>>;
-type StudyMaterial = InstanceType<typeof models.study>;
-const docxIndexes = new Map<string, Promise<StudyMaterial>>();
-
-function indexDocx(doc: StudyDocument) {
-  const pending = docxIndexes.get(doc.id);
-  if (pending) return pending;
-  if (docxIndexes.size >= 3) return fail(503, 'Trình đọc tài liệu đang bận. Hãy thử lại.');
-  const task = (async () => {
-    const existing = await models.study.findOne({ doc: doc.id, paginationVersion: docxPaginationVersion });
-    if (existing) return existing;
-
-    const indexed = await extractDocxPages(await documentBytes(doc));
-    return models.study.findOneAndUpdate({ doc: doc.id }, {
-      $set: { ...indexed, paginationVersion: docxPaginationVersion },
-      $unset: { summary: 1, quiz: 1 },
-    }, { upsert: true, new: true }).orFail();
-  })().finally(() => docxIndexes.delete(doc.id));
-  docxIndexes.set(doc.id, task);
-  return task;
-}
-
-export async function readDocx(id: string) {
-  const doc = await approvedStudyDocument(id);
-  if (doc.fileFormat !== 'docx') return fail(404, 'Không tìm thấy tài liệu DOCX.');
-  const { pages, pageCount } = await indexDocx(doc);
-  return { pages, pageCount };
-}
-
 export async function indexPdf(id: string) {
   const doc = await approvedStudyDocument(id);
-  if (doc.fileFormat === 'docx') return indexDocx(doc);
   const existing = await models.study.findOne({ doc: id });
-  if (existing) return existing;
-  const bytes = await documentBytes(doc);
+  if (existing && existing.paginationVersion === undefined) return existing;
+  const bytes = await readingPdfBytes(doc);
   const indexed = await extract(bytes).catch(error => {
     if (error instanceof Error && 'status' in error) throw error;
     return fail(422, 'EduShare không đọc được nội dung tài liệu này.');
   });
+  if (existing) {
+    const replaced = await models.study.findOneAndUpdate({ _id: existing.id, paginationVersion: existing.paginationVersion }, {
+      $set: indexed, $unset: { paginationVersion: 1, summary: 1, quiz: 1 },
+    }, { new: true });
+    if (replaced) return replaced;
+  }
   return models.study.findOneAndUpdate({ doc: id }, { $setOnInsert: { doc: id, ...indexed } }, { upsert: true, new: true });
 }
 

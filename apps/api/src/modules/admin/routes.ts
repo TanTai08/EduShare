@@ -11,6 +11,7 @@ import { findSchool } from '../academic/catalog.js';
 import { hashToken } from '../auth/session.js';
 import { credentials } from '../auth/validation.js';
 import { awardPdfApproval, preparePdfReview, reviewPdf } from '../documents/approval-reward.js';
+import { isWordFormat, readingPdfBytes } from '../documents/reading-pdf.js';
 import { listingCategoryExpression, serializeDoc } from '../documents/service.js';
 import { sendDocumentFile } from '../documents/download.js';
 import { disconnectRealtime } from '../realtime/socket.js';
@@ -61,9 +62,10 @@ export function createAdminRouter() {
     const doc = await models.docs.findOne({ _id: id, status: 'pending' }).select('+pdf +storedPdfUrl')
       || fail(409, 'Bài đăng đã được xử lý.');
     if (!isPublishedListingType(doc.type)) return fail(409, 'Bài dùng hình thức cũ. Hãy yêu cầu người đăng chọn Đổi điểm hoặc Bán giá rẻ.');
+    if (doc.type === 'digital' && isWordFormat(doc.fileFormat) && !doc.fileUrl) await readingPdfBytes(doc);
     const review = doc.type === 'digital' ? await reviewPdf(doc, verifiedContentPages) : undefined;
     if (review) await preparePdfReview();
-    return { review, updatedAt: doc.updatedAt };
+    return { review, prepare: !!review || !!doc.sourceFileFormat || isWordFormat(doc.fileFormat), updatedAt: doc.updatedAt };
   }
 
   async function decidePost(actor: string, id: string, decision: string, feedback: string, session: mongoose.ClientSession,
@@ -87,7 +89,7 @@ export function createAdminRouter() {
     const feedback = input.feedback || (input.decision === 'revision' ? 'Vui lòng kiểm tra thông tin tài liệu.' : '');
     const inspection = input.decision === 'approved' ? await inspectPendingPdf(id, input.verifiedContentPages) : undefined;
     const points = await mongoose.connection.transaction(session => decidePost(admin.id, id, input.decision, feedback, session, inspection));
-    if (inspection?.review) void prepareStudy(id).catch(() => undefined);
+    if (inspection?.prepare) void prepareStudy(id).catch(() => undefined);
     res.json({ ok: true, points });
   }
 
@@ -105,7 +107,7 @@ export function createAdminRouter() {
       for (const [index, id] of ids.entries()) await decidePost(admin.id, id, 'approved', '', session, inspections[index]);
     });
     for (const [index, id] of ids.entries()) {
-      if (inspections[index]?.review) void prepareStudy(id).catch(() => undefined);
+      if (inspections[index]?.prepare) void prepareStudy(id).catch(() => undefined);
     }
     res.json({ ok: true });
   });

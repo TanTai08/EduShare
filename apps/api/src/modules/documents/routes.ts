@@ -13,17 +13,21 @@ import { storeMedia } from '../media/storage.js';
 import { listing, listingInput } from './validation.js';
 import { sendDocumentFile } from './download.js';
 import { buildPdfCover } from './pdf-cover.js';
+import { convertWord } from './convert-word.js';
+import { isWordFormat, readingFileName } from './reading-pdf.js';
 
 const router = Router();
 
-function digitalUpload(pdf?: string, file?: string, fileName?: string) {
+async function digitalUpload(pdf?: string, file?: string, fileName?: string) {
   const data = pdf || file;
   if (!data) return;
   const format = pdf ? 'pdf' : documentFileFormat(fileName);
   if (!format) return fail(400, 'Chọn tệp PDF, DOC hoặc DOCX.');
   const displayedName = fileName?.split(/[\\/]/).pop()?.replace(/[\x00-\x1f\x7f]/g, '');
   const name = displayedName && documentFileFormat(displayedName) === format ? displayedName : 'tai-lieu.' + format;
-  return { bytes: Buffer.from(data, 'base64'), format, name };
+  const bytes = Buffer.from(data, 'base64');
+  if (!isWordFormat(format)) return { bytes, name, sourceFileFormat: undefined };
+  return { bytes: await convertWord(bytes, format), name: readingFileName({ fileName: name, fileFormat: format }), sourceFileFormat: format };
 }
 
 router.get('/documents', async (req, res) => {
@@ -75,7 +79,7 @@ router.get('/documents/library', async (req, res) => {
 });
 router.get(['/documents/:id/pdf', '/documents/:id/file'], async (req, res) => {
   const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('+pdf +storedPdfUrl');
-  if (!doc || (!doc.pdf && !doc.storedPdfUrl) || (req.path.endsWith('/pdf') && doc.fileFormat && doc.fileFormat !== 'pdf')) {
+  if (!doc || (!doc.pdf && !doc.storedPdfUrl)) {
     return fail(404, 'Không tìm thấy tệp tài liệu.');
   }
   await sendDocumentFile(res, doc, req.query.download === '1');
@@ -89,7 +93,7 @@ router.get('/documents/:id/pdf-cover', async (req, res) => {
 });
 router.post('/documents/:id/open', async (req, res) => {
   const { download } = z.object({ download: z.boolean().optional() }).parse(req.body ?? {});
-  const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('fileUrl fileName fileFormat');
+  const doc = await models.docs.findOne({ _id: objectId.parse(req.params.id), status: 'approved', type: 'digital' }).select('fileUrl fileName');
   if (!doc || (!doc.fileUrl && !doc.fileName)) return fail(404, 'Không tìm thấy tệp tài liệu.');
   let reader: User | undefined;
   if (req.get('authorization')) {
@@ -97,8 +101,7 @@ router.post('/documents/:id/open', async (req, res) => {
     catch (error) { if (!(error instanceof HttpError && [401, 403].includes(error.status))) throw error; }
   }
   await models.opens.create({ doc: doc.id, user: reader?.role === 'student' ? reader.id : undefined });
-  const isWord = doc.fileFormat === 'doc' || doc.fileFormat === 'docx';
-  const path = '/documents/' + doc.id + (isWord ? '/file' : '/pdf') + (download || isWord ? '?download=1' : '');
+  const path = '/documents/' + doc.id + '/pdf' + (download ? '?download=1' : '');
   res.json({ url: doc.fileUrl, path: doc.fileUrl ? undefined : path });
 });
 router.get('/documents/:id', async (req, res) => {
@@ -112,13 +115,13 @@ router.post('/documents', async (req, res) => {
   const { pdf, file, ...input } = listing.parse(req.body);
   if (input.type === 'digital' && !pdf && !file) return fail(400, 'Hãy tải tệp PDF, DOC hoặc DOCX để đăng tài liệu mới.');
   if (input.type !== 'digital' && (!input.cover || !input.condition)) return fail(400, 'Sách in cần ảnh bìa thực tế và mô tả tình trạng.');
-  const upload = digitalUpload(pdf, file, input.fileName);
+  const upload = await digitalUpload(pdf, file, input.fileName);
   const [storedPdfUrl, coverUrl, preview] = await Promise.all([
-    storeMedia(upload?.bytes, 'raw', upload?.format), storeMedia(input.type === 'digital' ? undefined : input.cover, 'image'),
-    upload?.format === 'pdf' ? buildPdfCover(upload.bytes) : undefined,
+    storeMedia(upload?.bytes, 'raw', 'pdf'), storeMedia(input.type === 'digital' ? undefined : input.cover, 'image'),
+    upload ? buildPdfCover(upload.bytes) : undefined,
   ]);
   const doc = await models.docs.create({ ...input, ...preview, fileUrl: undefined, cover: input.type === 'digital' ? undefined : coverUrl || input.cover, storedPdfUrl,
-    fileFormat: upload?.format, fileName: upload?.name, pdf: !storedPdfUrl ? upload?.bytes : undefined,
+    fileFormat: upload ? 'pdf' : undefined, sourceFileFormat: upload?.sourceFileFormat, fileName: upload?.name, pdf: !storedPdfUrl ? upload?.bytes : undefined,
     owner: user.id, status: 'pending', submittedAt: new Date() });
   res.status(201).json(await serializeDoc(doc));
 });
@@ -142,10 +145,10 @@ router.patch('/documents/:id', async (req, res) => {
   const keepCover = body.type === 'digital' ? previous.type === 'digital' : body.cover === previous.cover;
   if (body.type === 'digital' || keepCover) delete body.cover;
   const { pdf, file, ...input } = listingInput(keepFile).parse(body);
-  const upload = digitalUpload(pdf, file, input.fileName);
+  const upload = await digitalUpload(pdf, file, input.fileName);
   const [uploadedFile, uploadedCover, preview] = await Promise.all([
-    storeMedia(upload?.bytes, 'raw', upload?.format), storeMedia(input.cover, 'image'),
-    upload?.format === 'pdf' ? buildPdfCover(upload.bytes) : undefined,
+    storeMedia(upload?.bytes, 'raw', 'pdf'), storeMedia(input.cover, 'image'),
+    upload ? buildPdfCover(upload.bytes) : undefined,
   ]);
   const nextCover = uploadedCover || input.cover || (keepCover ? previous.cover : undefined);
   if (input.type !== 'digital' && (!nextCover || !input.condition)) return fail(400, 'Sách in cần ảnh bìa thực tế và mô tả tình trạng.');
@@ -154,7 +157,7 @@ router.patch('/documents/:id', async (req, res) => {
     storedPdfUrl: uploadedFile,
     pdf: uploadedFile ? undefined : upload?.bytes,
     fileName: upload?.name,
-    fileFormat: upload?.format,
+    fileFormat: upload ? 'pdf' : undefined, sourceFileFormat: upload?.sourceFileFormat,
   };
   const fileUpdates = keepFile ? {} : Object.fromEntries(Object.entries(nextFile).filter(([, value]) => value != null));
   const fileRemovals = keepFile ? {} : Object.fromEntries(Object.entries(nextFile).filter(([, value]) => value == null).map(([key]) => [key, 1]));
