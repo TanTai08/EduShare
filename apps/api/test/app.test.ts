@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
-import { schools } from '../../../packages/contracts/index.js';
+import { academicRegions } from '../../../packages/contracts/index.js';
 import { createApp } from '../src/app.js';
 import { assistantGuide, assistantSearch, assistantTermPattern } from '../src/modules/ai/assistant.js';
 
@@ -25,7 +25,8 @@ test('health and the shared school catalog are available without MongoDB', async
 
   const catalog = await fetch(baseUrl + '/schools');
   assert.equal(catalog.status, 200);
-  assert.deepEqual(await catalog.json(), schools);
+  const rows = await catalog.json() as { region: string }[];
+  assert.deepEqual(new Set(rows.map(school => school.region)), new Set(academicRegions.map(region => region.name)));
 });
 
 test('data endpoints return the existing unavailable response without MongoDB', async () => {
@@ -36,10 +37,17 @@ test('data endpoints return the existing unavailable response without MongoDB', 
   }
 });
 
-test('school endpoints scope catalog queries by region and reject unknown schools', async () => {
-  const response = await fetch(baseUrl + '/schools?region=da-nang');
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), schools.filter(school => school.region === 'Đà Nẵng'));
+test('school endpoints return matching schools and their majors for every supported region', async () => {
+  for (const region of academicRegions) {
+    const response = await fetch(baseUrl + '/schools?region=' + region.id);
+    assert.equal(response.status, 200);
+    const rows = await response.json() as { id: string; region: string }[];
+    assert.ok(rows.length, region.name);
+    assert.ok(rows.every(school => school.region === region.name), region.name);
+    const majors = await fetch(baseUrl + '/schools/' + rows[0].id + '/majors');
+    assert.equal(majors.status, 200);
+    assert.ok((await majors.json()).length, rows[0].id);
+  }
   assert.equal((await fetch(baseUrl + '/schools?region=invalid')).status, 400);
   assert.equal((await fetch(baseUrl + '/schools/invalid/majors')).status, 404);
 });

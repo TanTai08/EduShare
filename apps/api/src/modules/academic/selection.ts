@@ -27,11 +27,11 @@ export function validateEducation(input: EducationSelection) {
   }
   const majors = listMajors(input.schoolId);
   const major = majors.find(item => item.id === input.majorId);
-  if (!input.majorId && majors.length) fail(400, 'Vui lòng chọn ngành học.');
+  if (!input.majorId && majors.length && !input.customMajor) fail(400, 'Vui lòng chọn hoặc nhập ngành học.');
   if (input.majorId && !major) fail(400, 'Ngành học không thuộc trường đã chọn.');
   if (input.specializationId && !major?.specializations.some(item => item.id === input.specializationId)) {
     fail(400, 'Chuyên ngành không thuộc ngành đã chọn.');
   }
   return { schoolId: input.schoolId, region: school.region, majorId: input.majorId, specializationId: input.specializationId,
-    customSchool: undefined, customMajor: majors.length ? undefined : input.customMajor };
+    customSchool: undefined, customMajor: major ? undefined : input.customMajor };
 }

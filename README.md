@@ -138,7 +138,9 @@ Chỉnh dữ liệu gán nhãn trong `apps/api/assets/cover-model/titles.json`, 
 
 ## Danh mục trường và ngành học
 
-API tự nạp danh mục có sẵn của Đà Nẵng vào MongoDB khi khởi động. Nếu hai collection danh mục gặp lỗi, API ghi rõ bước gặp lỗi và vẫn dùng dữ liệu đi kèm khi MongoDB cùng các chỉ mục chính đã sẵn sàng. Bộ dữ liệu được đọc từ nguồn tuyển sinh và trang chương trình đào tạo của các trường. Các mã trường từng dùng cho tài khoản hiện có được giữ nguyên. Hồ sơ sinh viên chọn khu vực, trường hoặc cơ sở, ngành học rồi đến chuyên ngành nếu có. Danh mục Huế vẫn gồm các trường EduShare đã hỗ trợ. Sinh viên có thể bổ sung ngành khi danh mục trường được cập nhật.
+Danh mục đi kèm có trường và ngành học cho cả 63 khu vực theo danh sách EduShare đang dùng. Dữ liệu gồm trường đại học, phân hiệu và trường cao đẳng. Mỗi mục ngành lưu liên kết nguồn và năm tuyển sinh nếu nguồn công bố. Danh sách tham khảo dữ liệu của các trường, Tuyển Sinh 247 và Tuyển Sinh Số. Dữ liệu ở một số địa phương đến từ các kỳ tuyển sinh trước.
+
+API tự bổ sung danh mục vào MongoDB khi khởi động và dùng bản đi kèm khi chưa kết nối được MongoDB. Các mã trường từng dùng cho tài khoản được giữ nguyên. Khi đổi khu vực, danh sách trường cập nhật theo khu vực mới. Khi đổi trường, danh sách ngành cập nhật theo trường mới. Sinh viên có thể tự nhập trường hoặc ngành còn thiếu.
 
 Để đọc nguồn mới và xem số mục tìm được, chạy ở thư mục gốc.
 

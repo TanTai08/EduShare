@@ -31,23 +31,29 @@ export function EducationFields({ value, change, onReadyChange, compact = false,
   compact?: boolean; identity?: ReactNode;
 }) {
   const schools = useCatalog<AcademicSchool>(value.region ? '/schools?region=' + encodeURIComponent(value.region) : '');
+  const [enterMajor, setEnterMajor] = useState(false);
   const customSchool = value.schoolId === customSchoolId;
   const majors = useCatalog<AcademicMajor>(value.schoolId && !customSchool ? '/schools/' + encodeURIComponent(value.schoolId) + '/majors' : '');
   const selectedRegion = academicRegions.find(region => region.id === value.region);
   const selectedMajor = majors.rows.find(item => item.id === value.majorId);
   const options = selectedMajor?.specializations ?? [];
   const hasSchool = schools.rows.some(school => school.id === value.schoolId);
-  const canEnterMajor = customSchool || (hasSchool && !majors.loading && !majors.error && !majors.rows.length);
+  const canEnterMajor = customSchool || (hasSchool && !majors.loading && !majors.error &&
+    (enterMajor || !!value.customMajor || !majors.rows.length));
   const ready = !!selectedRegion && (customSchool
     ? !!value.customSchool?.trim() && !!value.customMajor?.trim()
     : hasSchool && !majors.loading && !majors.error && (!!selectedMajor || (canEnterMajor && !!value.customMajor?.trim())));
   useEffect(() => { onReadyChange?.(ready); }, [ready, onReadyChange]);
 
   const chooseRegion = (region: string) => {
-    if (region !== value.region) change({ region, schoolId: '' });
+    if (region === value.region) return;
+    setEnterMajor(false);
+    change({ region, schoolId: '' });
   };
   const chooseSchool = (schoolId: string) => {
-    if (schoolId !== value.schoolId) change({ region: value.region, schoolId });
+    if (schoolId === value.schoolId) return;
+    setEnterMajor(false);
+    change({ region: value.region, schoolId });
   };
   const chooseMajor = (majorId: string) => {
     if (majorId !== value.majorId) change({ region: value.region, schoolId: value.schoolId, majorId });
@@ -85,6 +91,10 @@ export function EducationFields({ value, change, onReadyChange, compact = false,
     <CatalogStatus label="danh sách ngành" {...majors} />
     {canEnterMajor && <TextInput accessibilityLabel="Tên ngành học" placeholder="Nhập tên ngành học" maxLength={120}
       value={value.customMajor || ''} onChangeText={customMajor => change({ ...value, customMajor })} style={s.search} />}
+    {hasSchool && !!majors.rows.length && <Pressable accessibilityRole="button" onPress={() => {
+      setEnterMajor(!canEnterMajor);
+      change({ region: value.region, schoolId: value.schoolId });
+    }}><Text style={s.link}>{canEnterMajor ? 'Chọn ngành từ danh sách' : '+ Tự nhập tên ngành'}</Text></Pressable>}
     {!!options.length && <Choice key={value.majorId} label="Chuyên ngành (nếu có)" showLabel
       placeholder="Chọn chuyên ngành" items={options} value={value.specializationId}
       clearable choose={specializationId => change({ ...value, specializationId: specializationId || undefined })} />}

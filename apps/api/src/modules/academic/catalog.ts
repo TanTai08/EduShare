@@ -4,10 +4,11 @@ import { z } from 'zod';
 import { academicRegions, schools as legacySchools, type AcademicSchool } from '../../../../../packages/contracts/index.js';
 
 const slug = z.string().regex(/^[a-z0-9-]+$/).max(120);
+const regionNames = new Set(academicRegions.map(region => region.name));
 export const catalogInput = z.array(z.object({
   id: slug,
   name: z.string().trim().min(1),
-  region: z.enum([academicRegions[0].name, academicRegions[1].name]),
+  region: z.string().refine(region => regionNames.has(region), 'Khu vực không có trong danh mục EduShare'),
   majors: z.array(z.object({
     id: slug,
     code: z.string().trim().min(1).optional(),
@@ -97,3 +98,5 @@ export const listSchools = () => schools;
 export const findSchool = (id?: string | null) => schools.find(entry => entry.id === id);
 export const schoolIdsInRegion = (region?: string) => schools.filter(entry => entry.region === region).map(entry => entry.id);
 export const listMajors = (schoolId?: string | null) => (schoolId && majorsBySchool.get(schoolId)) || [];
+
+useBundledCatalog();
