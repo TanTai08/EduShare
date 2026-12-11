@@ -18,17 +18,17 @@ export function readingFileName(doc: { fileName?: string | null; fileFormat?: Do
 
 const pending = new Map<string, Promise<Buffer>>();
 
-export async function readingPdfBytes(doc: Document) {
+export async function readingPdfBytes(doc: Document, localWord?: Buffer) {
   const format = doc.fileFormat;
   if (!isWordFormat(format)) return documentBytes(doc);
   const current = pending.get(doc.id);
   if (current) return current;
 
   const task = (async () => {
-    const cached = (await models.convertedDocuments.findById(doc.id))?.pdf;
+    const cached = localWord ? undefined : (await models.convertedDocuments.findById(doc.id))?.pdf;
     const pdf = cached && cached.length <= convertedPdfMaxBytes && hasPdfHeader(cached)
       ? Buffer.from(cached)
-      : await convertWord(await documentBytes(doc), format);
+      : await convertWord(localWord ?? await documentBytes(doc), format);
     return mongoose.connection.transaction(async session => {
       const unchanged = { _id: doc.id, status: doc.status, updatedAt: doc.updatedAt };
       const saved = await models.docs.updateOne({ ...unchanged, fileFormat: format }, {

@@ -204,3 +204,5 @@ Tệp tải lên tối đa 10 MB. Sau khi chuyển đổi, bản PDF Word tối 
 ### Dọn tệp Word cũ khỏi Cloudinary
 
 Chạy `npm run db:purge-word-originals -w @edushare/api` để xem số bài Word còn phải chuyển và số tệp Cloudinary có thể dọn. Sau khi kiểm tra số lượng, thêm `-- --apply` để chuyển các bài Word còn lại và xóa bản Word cũ trên Cloudinary. Lệnh chỉ xử lý tệp Word do EduShare quản lý, đã có PDF trong MongoDB và không còn được bài nào tham chiếu.
+
+Có thể giới hạn lệnh ở một bài bằng `--id <ID bài>`. Nếu máy chạy API không tải được Word trên Cloudinary, dùng thêm `--word-file <đường dẫn Word gốc> --sha256 <SHA-256 của tệp gốc đã đối chiếu>` cùng `--apply`. EduShare kiểm tra tệp trùng khớp trước khi chuyển và dọn bản cũ.
