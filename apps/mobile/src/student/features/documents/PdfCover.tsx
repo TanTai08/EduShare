@@ -22,13 +22,16 @@ export function PdfCover({ doc, frame, compact }: { doc: PdfCoverData; frame: St
   const url = doc.id && doc.hasPdfThumbnail ? endpoint + '/documents/' + doc.id + '/pdf-cover' : undefined;
   const [failedUrl, setFailedUrl] = useState<string>();
   const theme = subjectTheme(doc.subject || doc.title);
+  if (url && url !== failedUrl) {
+    return <View style={[frame, s.paper, s.imageFrame]}>
+      <Image accessibilityLabel="Ảnh trang đầu PDF" source={{ uri: url }} resizeMode="contain"
+        onError={() => setFailedUrl(url)} style={s.thumbnail} />
+    </View>;
+  }
   return <View style={[frame, s.paper, { backgroundColor: theme.paper }, compact && s.compact]}>
-    {url && url !== failedUrl ? <Image accessibilityLabel="Ảnh trang đầu PDF" source={{ uri: url }} resizeMode="contain"
-      onError={() => setFailedUrl(url)} style={s.thumbnail} /> : <>
-      <Text style={[s.badge, { color: theme.ink }]}>{doc.fileFormat?.toUpperCase() || 'PDF'}</Text>
-      <Ionicons name={theme.icon} size={compact ? 17 : 23} color={theme.ink} />
-      {!compact && <Text numberOfLines={2} style={[s.subject, { color: theme.ink }]}>{doc.subject || doc.title}</Text>}
-    </>}
+    <Text style={[s.badge, { color: theme.ink }]}>{doc.fileFormat?.toUpperCase() || 'PDF'}</Text>
+    <Ionicons name={theme.icon} size={compact ? 17 : 23} color={theme.ink} />
+    {!compact && <Text numberOfLines={2} style={[s.subject, { color: theme.ink }]}>{doc.subject || doc.title}</Text>}
   </View>;
 }
 
@@ -59,7 +62,8 @@ const s = StyleSheet.create({
   paper: { padding: 6, paddingLeft: 6, alignItems: 'center', justifyContent: 'center', gap: 4,
     overflow: 'hidden', borderWidth: 1, borderColor: '#D6E5E8' },
   compact: { padding: 3, paddingLeft: 3, gap: 1 },
-  thumbnail: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: '#fff' },
+  imageFrame: { padding: 0, paddingLeft: 0, backgroundColor: '#fff' },
+  thumbnail: { width: '100%', height: '100%' },
   badge: { fontSize: 9, fontWeight: '800' },
   subject: { fontWeight: '700', textAlign: 'center', fontSize: 9, lineHeight: 11 },
   overlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#10241B99' },

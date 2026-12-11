@@ -190,7 +190,7 @@ Các bài bán mẫu mới có ảnh bìa sách thật theo môn, kèm liên k�
 
 Chạy `npm run db:update` để bỏ tiền tố `[Mẫu]` và mã số cuối khỏi tiêu đề gốc, bỏ hậu tố `(Mẫu)` khỏi tên hiển thị và cập nhật ảnh cho dữ liệu demo. App hiển thị ảnh minh họa phù hợp cho bài đổi điểm cũ thiếu ảnh ngay cả trước khi chạy cập nhật MongoDB.
 
-Lệnh `npm run db:update` cũng chuẩn bị ảnh trang đầu và số trang cho PDF đã tải lên. PDF mới được xử lý khi đăng bài. PDF chỉ có ảnh quét hoặc liên kết ngoài hiển thị bìa theo môn nếu bài chưa có ảnh bìa riêng.
+Ảnh bìa của PDF tải lên được tạo từ trang đầu, kể cả trang chỉ chứa hình. Tệp Word được chuyển sang PDF trước khi tạo ảnh bìa. Để bổ sung ảnh cho các PDF đã có trên EduShare, chạy `npm run db:update -w @edushare/api -- --pdf-covers-only`. Thêm `--source-docx` nếu chỉ muốn bổ sung ảnh cho các bài có nguồn là DOCX.
 
 
 ### Bộ chuyển đổi Word trên máy chạy API

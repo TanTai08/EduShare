@@ -4,6 +4,7 @@ import { fail } from '../../middlewares/errors.js';
 import { models } from '../../models.js';
 import { documentBytes } from '../media/storage.js';
 import { convertWord, convertedPdfMaxBytes } from './convert-word.js';
+import { buildPdfCover } from './pdf-cover.js';
 
 type Document = InstanceType<typeof models.docs>;
 
@@ -29,10 +30,11 @@ export async function readingPdfBytes(doc: Document, localWord?: Buffer) {
     const pdf = cached && cached.length <= convertedPdfMaxBytes && hasPdfHeader(cached)
       ? Buffer.from(cached)
       : await convertWord(localWord ?? await documentBytes(doc), format);
+    const preview = await buildPdfCover(pdf);
     return mongoose.connection.transaction(async session => {
       const unchanged = { _id: doc.id, status: doc.status, updatedAt: doc.updatedAt };
       const saved = await models.docs.updateOne({ ...unchanged, fileFormat: format }, {
-        $set: { pdf, fileFormat: 'pdf', sourceFileFormat: format, fileName: readingFileName(doc),
+        $set: { ...preview, pdf, fileFormat: 'pdf', sourceFileFormat: format, fileName: readingFileName(doc),
           ...(doc.storedPdfUrl && { obsoleteWordUrl: doc.storedPdfUrl }) },
         $unset: { storedPdfUrl: 1 },
       }, { session, timestamps: false });

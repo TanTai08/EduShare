@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { parseArgs } from 'node:util';
 import { connectDatabase } from './database.js';
 import { updateDemoCovers } from '../demo-covers.js';
 import { communityDemoId, communityDemoNumber, communityDemoRegions } from '../demo-fixtures.js';
@@ -42,6 +43,19 @@ async function updateDatabase() {
     throw new Error('MONGODB_URI phải chỉ định tên database sau hostname và trước tham số kết nối.');
   }
 
+  const { values } = parseArgs({
+    options: { 'pdf-covers-only': { type: 'boolean' }, 'source-docx': { type: 'boolean' } },
+  });
+  if (values['source-docx'] && !values['pdf-covers-only']) {
+    throw new Error('Dùng --source-docx cùng --pdf-covers-only.');
+  }
+  if (values['pdf-covers-only']) {
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 6000 });
+    const { updated, skipped } = await updatePdfCovers(values['source-docx'] ? 'docx' : undefined);
+    console.log('Đã bổ sung ảnh bìa cho ' + updated + ' PDF, bỏ qua ' + skipped + ' tệp chưa tạo được bìa.');
+    return;
+  }
+
   await connectDatabase(uri, { strictCatalog: true });
   console.log('Đã cập nhật collection, chỉ mục và danh mục trường cho MongoDB: ' + mongoose.connection.name);
   console.log('Đã làm sạch tiêu đề của ' + await updateDemoTitles() + ' bài học liệu mẫu.');
@@ -49,7 +63,7 @@ async function updateDatabase() {
   const { updated, created } = await updateDemoCovers();
   console.log('Đã bổ sung ảnh cho ' + updated + ' bài mẫu và tạo ' + created + ' bài đổi điểm mẫu.');
   const pdf = await updatePdfCovers();
-  console.log('Đã xử lý bìa và số trang cho ' + pdf.updated + ' PDF, bỏ qua ' + pdf.skipped + ' tệp chưa tải được.');
+  console.log('Đã bổ sung ảnh bìa cho ' + pdf.updated + ' PDF, bỏ qua ' + pdf.skipped + ' tệp chưa tạo được bìa.');
 }
 
 try {

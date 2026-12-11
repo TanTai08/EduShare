@@ -6,11 +6,36 @@ import { readingFileName } from '../src/modules/documents/reading-pdf.js';
 import { pdfPageFingerprint } from '../src/modules/documents/approval-reward.js';
 import { destroyManagedWordAsset, documentBytes, pdfBytes, storeMedia } from '../src/modules/media/storage.js';
 import { listing } from '../src/modules/documents/validation.js';
+import { buildPdfCover } from '../src/modules/documents/pdf-cover.js';
 
 const textbook = {
   title: 'Giáo trình', subject: 'Lập trình WEB', category: 'Công nghệ thông tin',
   description: 'Giáo trình bản in có ghi chú.', type: 'sale', price: 25_000,
 };
+
+test('the PDF cover uses page one even when it contains no searchable text', async () => {
+  const drawing = '0 0.5 0 rg 0 0 600 340 re f\n';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 340] /Resources << >> /Contents 4 0 R >>',
+    '<< /Length ' + drawing.length + ' >>\nstream\n' + drawing + 'endstream',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length;
+    pdf += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
+    return String(offset).padStart(10, '0') + ' 00000 n \n';
+  });
+  const xref = pdf.length;
+  pdf += 'xref\n0 5\n0000000000 65535 f \n' + offsets.join('') +
+    'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+
+  const cover = await buildPdfCover(Buffer.from(pdf));
+  assert.equal(cover?.pdfPageCount, 1);
+  assert.ok(cover?.hasPdfThumbnail && cover.pdfThumbnail?.length);
+  assert.equal(cover.pdfThumbnail.subarray(1, 4).toString(), 'PNG');
+});
 
 test('publishing with a blank description identifies the field in Vietnamese', () => {
   const result = listing.safeParse({ ...textbook, description: '   ' });
