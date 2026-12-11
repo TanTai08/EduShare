@@ -4,7 +4,7 @@ import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { pdfApprovalPoints, pdfUploadMaxBytes } from '../../../packages/contracts/index.js';
 import { pdfPageFingerprint } from '../src/modules/documents/approval-reward.js';
-import { pdfBytes, storeMedia } from '../src/modules/media/storage.js';
+import { documentBytes, pdfBytes, storeMedia } from '../src/modules/media/storage.js';
 import { listing } from '../src/modules/documents/validation.js';
 
 const textbook = {
@@ -186,4 +186,32 @@ test('DOCX pagination respects explicit breaks and splits long sections at word 
   assert.deepEqual(pages.at(-1), { page: pageCount, text: after });
   assert.ok(pages.every(({ text }) => text.length <= 2200));
   assert.equal(pages.slice(1, -1).map(page => page.text).join(' '), long);
+});
+
+test('private document downloads accept Cloudinary redirects and retry via signed CDN', async (t) => {
+  const settings = { CLOUDINARY_CLOUD_NAME: 'test-cloud', CLOUDINARY_API_KEY: 'test-key', CLOUDINARY_API_SECRET: 'test-secret' };
+  const previous = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
+  Object.assign(process.env, settings);
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  const publicId = 'edushare/4fcc2e72-9650-474a-bb0c-a868d71dce2f.docx';
+  const storedPdfUrl = 'https://res.cloudinary.com/test-cloud/raw/private/' + publicId;
+  const redirect = 'https://res.cloudinary.com/test-cloud/raw/private/v2/' + publicId;
+  const data = Buffer.from('sample');
+  let tries = 0;
+  t.mock.method(globalThis, 'fetch', async (address: string | URL) => {
+    const url = new URL(address);
+    tries++;
+    if (tries === 1) return new Response(null, { status: 302, headers: { location: redirect } });
+    if (tries === 2) { assert.equal(url.href, redirect); return new Response(null, { status: 403 }); }
+    const hash = createHash('sha256').update(publicId + settings.CLOUDINARY_API_SECRET).digest('base64url').slice(0, 32);
+    assert.equal(url.href, `https://res.cloudinary.com/test-cloud/raw/private/s--${hash}--/v1/${publicId}`);
+    return new Response(new Uint8Array(data));
+  });
+  assert.deepEqual(await documentBytes({ storedPdfUrl, fileFormat: 'docx' }), data);
+  assert.equal(tries, 3);
 });

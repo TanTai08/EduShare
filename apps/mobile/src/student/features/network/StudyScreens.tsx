@@ -11,6 +11,7 @@ import { styles } from '../../styles';
 import { money } from '../../models';
 import { useAction, useFeature } from './useFeature';
 import { PdfPreview } from './PdfPreview';
+import { WordLayout } from './WordLayout';
 
 type TextDocument = { pageCount: number; pages: { page: number; text: string }[] };
 type Study = { summary: string[]; mode: string; pageCount: number; quiz: { question: string; options: string[] }[] };
@@ -23,6 +24,7 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport,
   const action = useAction();
   const [tab, setTab] = useState<'reader' | 'summary' | 'quiz' | 'ask'>('reader');
   const [page, setPage] = useState(1);
+  const [originalLayout, setOriginalLayout] = useState(true);
   const [requestedPage, setRequestedPage] = useState('');
   const fullScroll = useRef<ScrollViewInstance>(null);
   const wordTarget = useRef<number | null>(null);
@@ -33,10 +35,10 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport,
   const supported = !!doc.studyAvailable && doc.status === 'approved';
   const studyPath = '/study/' + doc.id;
   const docx = doc.fileFormat === 'docx';
-  const word = useFeature<TextDocument>(api, supported && docx ? studyPath + '/text-pages' : '');
+  const word = useFeature<TextDocument>(api, supported && docx && !originalLayout ? studyPath + '/text-pages' : '');
   const info = useFeature<{ pageCount: number }>(api, supported && !docx && !doc.pdfPageCount ? studyPath + '/page-count' : '');
   const study = useFeature<Study>(api, supported && signedIn && (tab === 'summary' || tab === 'quiz') ? studyPath : '');
-  const pageCount = docx ? word.data?.pageCount : doc.pdfPageCount || info.data?.pageCount;
+  const pageCount = docx ? word.data?.pageCount || study.data?.pageCount : doc.pdfPageCount || info.data?.pageCount;
   const lastPage = Math.min(150, pageCount || 1);
   const jumpPage = Number(requestedPage);
   const canJump = /^\d+$/.test(requestedPage) && jumpPage >= 1 && jumpPage <= lastPage;
@@ -45,6 +47,7 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport,
     setRequestedPage('');
     setTab('reader');
     if (docx) {
+      setOriginalLayout(false);
       wordTarget.current = number;
       onFullReader(true);
     }
@@ -96,10 +99,16 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport,
     </View>)}
   </>;
   const reader = docx ? wordReader : pdfReader;
+  const showWordLayout = docx && originalLayout;
+  const wordMode = docx && <View style={studyStyles.modeRow}>
+    <Button caption={originalLayout ? 'Đọc văn bản' : 'Xem bố cục Word'} alt
+      onPress={() => setOriginalLayout(value => !value)} />
+  </View>;
+  const wordUrl = endpoint + studyPath + '/word-view';
   return <>
     <View style={studyStyles.header}>
       {supported ? <Pressable accessibilityRole="button" accessibilityLabel="Xem trang đầu tài liệu"
-        onPress={() => { openPage(1); onFullReader(true); }}>
+        onPress={() => { if (docx) setOriginalLayout(true); else openPage(1); onFullReader(true); }}>
         <BookCover doc={doc} />
       </Pressable> : <BookCover doc={doc} />}
       <View style={styles.flex}>
@@ -132,14 +141,19 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport,
       <Text style={styles.body}>Đăng nhập để sử dụng AI học tập trên tài liệu này.</Text>
       <Button caption="Đăng nhập" onPress={onSignIn} />
     </View>}
-    {tab === 'reader' && !fullReader && reader}
+    {tab === 'reader' && !fullReader && <>
+      {wordMode}
+      {showWordLayout ? <WordLayout url={wordUrl} expanded={false} /> : reader}
+    </>}
     {fullReader && <Modal visible animationType="fade" onRequestClose={() => onFullReader(false)}>
       <SafeAreaView style={studyStyles.fullReader}>
         <View style={studyStyles.fullHeader}>
           <Text numberOfLines={1} style={[studyStyles.title, styles.flex]}>{doc.title}</Text>
+          {wordMode}
           <Button caption="Đóng" alt onPress={() => { setTab('reader'); onFullReader(false); }} />
         </View>
-        <ScrollView ref={fullScroll} contentContainerStyle={studyStyles.fullContent} keyboardShouldPersistTaps="handled">{reader}</ScrollView>
+        {showWordLayout ? <WordLayout url={wordUrl} expanded /> :
+          <ScrollView ref={fullScroll} contentContainerStyle={studyStyles.fullContent} keyboardShouldPersistTaps="handled">{reader}</ScrollView>}
       </SafeAreaView>
     </Modal>}
     {(tab === 'summary' || tab === 'quiz') && study.loading && <Text>Đang chuẩn bị nội dung học tập…</Text>}
@@ -226,6 +240,7 @@ const studyStyles = StyleSheet.create({
   expand: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 7 },
   expandText: { fontWeight: '700', fontSize: 12, color: '#135B48' },
   fullReader: { flex: 1, backgroundColor: '#F2F7F5' },
+  modeRow: { alignSelf: 'flex-end' },
   readerState: { padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   wordPage: { width: '100%', maxWidth: 820, alignSelf: 'center', backgroundColor: '#fff', gap: 10,
     borderWidth: 1, borderColor: '#DCE9E4', borderRadius: 12, paddingHorizontal: 17, paddingVertical: 15 },

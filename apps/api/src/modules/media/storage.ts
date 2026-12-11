@@ -98,6 +98,20 @@ export function pdfBytes(doc: StoredDocument) {
   return documentBytes(doc);
 }
 
+async function requestCloudinaryFile(url: string, cloud: string, signal: AbortSignal) {
+  const options = { redirect: 'manual', signal } as const;
+  const response = await fetch(url, options).catch(() => undefined);
+  if (!response || response.status < 300 || response.status >= 400) return response;
+  const location = response.headers.get('location');
+  const next = location && URL.parse(location, url);
+  if (!next || next.origin !== 'https://res.cloudinary.com' || !next.pathname.startsWith(`/${cloud}/raw/`)) {
+    await response.body?.cancel().catch(() => undefined);
+    return;
+  }
+  await response.body?.cancel().catch(() => undefined);
+  return fetch(next, { redirect: 'error', signal }).catch(() => undefined);
+}
+
 export async function documentBytes(doc: StoredDocument) {
   if (doc.pdf) return Buffer.from(doc.pdf);
   const config = configuration();
@@ -115,9 +129,19 @@ export async function documentBytes(doc: StoredDocument) {
     return fail(422, 'Không tìm thấy tệp được lưu trên EduShare.');
   }
   const unavailable = 'Không thể đọc tệp từ kho lưu trữ.';
-  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(30000) })
-    .catch(() => fail(502, unavailable));
-  if (!response.ok || !response.body) return fail(502, unavailable);
+  const signal = AbortSignal.timeout(30000);
+  let response = await requestCloudinaryFile(url, config.cloud, signal);
+  if (publicId && !response?.ok && !signal.aborted) {
+    await response?.body?.cancel().catch(() => undefined);
+    const signature = createHash('sha256').update(publicId + config.secret).digest('base64url').slice(0, 32);
+    const cdn = `https://res.cloudinary.com/${config.cloud}/raw/private/s--${signature}--/v1/${publicId}`;
+    response = await requestCloudinaryFile(cdn, config.cloud, signal);
+  }
+  if (!response?.ok || !response.body) {
+    console.warn('Cloudinary document read failed', { status: response?.status, format: doc.fileFormat ?? 'pdf' });
+    await response?.body?.cancel().catch(() => undefined);
+    return fail(502, unavailable);
+  }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;

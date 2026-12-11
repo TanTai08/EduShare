@@ -8,7 +8,16 @@ import { objectId, text } from '../../validation.js';
 import { delta } from '../points/service.js';
 import { answerPdf, approvedStudyDocument, excerpt, indexPdf, pdfPageCount, prepareStudy, quizSchema, readDocx, renderPdfPage } from './content.js';
 
+import { sendWordView, sendWordViewScript } from './word-view.js';
+
 const router = Router();
+router.get('/study/word-view-assets/:script', sendWordViewScript);
+router.get('/study/:id/word-view', async (req, res) => {
+  const id = objectId.parse(req.params.id);
+  const approved = await models.docs.exists({ _id: id, type: 'digital', status: 'approved', fileFormat: 'docx' });
+  if (!approved) return fail(404, 'Không tìm thấy tài liệu DOCX đã duyệt.');
+  sendWordView(res, id);
+});
 router.get('/study/:id/pages/:page', async (req, res) => {
   const doc = objectId.parse(req.params.id);
   const page = z.coerce.number().int().min(1).max(150).parse(req.params.page);
