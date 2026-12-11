@@ -6,7 +6,7 @@ import { requireStudent, checkParticipation } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
 import { objectId, text } from '../../validation.js';
 import { delta } from '../points/service.js';
-import { answerPdf, approvedPdf, excerpt, indexPdf, prepareStudy, quizSchema, renderPdfPage } from './content.js';
+import { answerPdf, approvedPdf, excerpt, indexPdf, pdfPageCount, prepareStudy, quizSchema, renderPdfPage } from './content.js';
 
 const router = Router();
 router.get('/study/:id/pages/:page', async (req, res) => {
@@ -14,6 +14,9 @@ router.get('/study/:id/pages/:page', async (req, res) => {
   const page = z.coerce.number().int().min(1).max(150).parse(req.params.page);
   const bytes = await renderPdfPage(doc, page);
   res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=60', 'X-Content-Type-Options': 'nosniff' }).send(bytes);
+});
+router.get('/study/:id/page-count', async (req, res) => {
+  res.json({ pageCount: await pdfPageCount(objectId.parse(req.params.id)) });
 });
 router.get('/study/:id/info', async (req, res) => {
   await requireStudent(req);

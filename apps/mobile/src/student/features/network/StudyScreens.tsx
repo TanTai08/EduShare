@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import QRCode from 'react-native-qrcode-svg';
@@ -12,32 +12,32 @@ import { useAction, useFeature } from './useFeature';
 import { PdfPreview } from './PdfPreview';
 import { PdfPageCoverPreview } from '../documents/PdfCover';
 
-type ReaderInfo = { pageCount: number; pages?: { page: number; excerpt: string }[] };
 type Study = { summary: string[]; mode: string; pageCount: number; quiz: { question: string; options: string[] }[] };
 type Answer = { mode: string; answer: string; sources: { page: number; excerpt: string }[] };
 type Grade = { score: number; awarded: boolean; results: { correct: boolean; answer: number; explanation: string; page: number }[] };
-const pdfUrl = (doc: Listing, page?: number) => endpoint + '/documents/' + doc.id + '/pdf' + (page ? '#page=' + page : '');
 export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport }: {
   api: Api; doc: Listing; signedIn: boolean; onSignIn: () => void; onProfile: (owner: PublicUser) => void; onReport: () => void;
 }) {
   const action = useAction();
   const [tab, setTab] = useState<'reader' | 'summary' | 'quiz' | 'ask'>('reader');
-  const [page, setPage] = useState<number>();
+  const [page, setPage] = useState(1);
+  const [requestedPage, setRequestedPage] = useState('');
   const [coverOpen, setCoverOpen] = useState(false);
-  const [visiblePages, setVisiblePages] = useState(3);
   const [question, ask] = useState('');
   const [answer, setAnswer] = useState<Answer>();
   const [answers, choose] = useState<Record<number, number>>({});
   const [grade, setGrade] = useState<Grade>();
   const supported = !!doc.studyAvailable && doc.status === 'approved';
   const studyPath = '/study/' + doc.id;
-  const info = useFeature<ReaderInfo>(api, supported && signedIn ? studyPath + '/info' : '');
+  const info = useFeature<{ pageCount: number }>(api, supported && !doc.pdfPageCount ? studyPath + '/page-count' : '');
   const study = useFeature<Study>(api, supported && signedIn && (tab === 'summary' || tab === 'quiz') ? studyPath : '');
-  const pages = info.data?.pages ?? [];
-  const pageCount = doc.pdfPageCount ?? info.data?.pageCount;
-  const previewPage = page ?? 1;
+  const pageCount = doc.pdfPageCount || info.data?.pageCount;
+  const lastPage = Math.min(150, pageCount || 1);
+  const jumpPage = Number(requestedPage);
+  const canJump = /^\d+$/.test(requestedPage) && jumpPage >= 1 && jumpPage <= lastPage;
   function openPage(number: number) {
     setPage(number);
+    setRequestedPage('');
     setTab('reader');
   }
   return <>
@@ -76,34 +76,21 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
       <Button caption="Đăng nhập" onPress={onSignIn} />
     </View>}
     {tab === 'reader' && <>
-      {!!info.data && <View style={studyStyles.readerNotice}>
-        <Text style={[studyStyles.readerText, styles.flex]}>Tài liệu PDF có {info.data.pageCount} trang.</Text>
-        <Pressable accessibilityRole="button" onPress={() => setTab('summary')}><Text style={studyStyles.readerLink}>Xem tóm tắt TL;DR →</Text></Pressable>
-      </View>}
-      {info.loading && <Text style={styles.small}>Đang tải các trang PDF…</Text>}
-      {!!info.error && <View style={studyStyles.panel}><Text style={styles.notice}>{info.error}</Text>
-        <Button caption="Tải lại trang PDF" alt onPress={info.refresh} /></View>}
-      {page === undefined && pages.slice(0, visiblePages).map(item => <Pressable key={item.page} accessibilityRole="button"
-        accessibilityLabel={'Mở trang PDF ' + item.page} onPress={() => openPage(item.page)} style={studyStyles.excerptCard}>
-        <View style={styles.row}>
-          <Text style={[studyStyles.readerLink, styles.flex]}>Trích đoạn tài liệu</Text>
-          <Text style={studyStyles.pageBadge}>Trang {item.page}</Text>
-        </View>
-        <Text style={studyStyles.excerptText} numberOfLines={4}>{item.excerpt}</Text>
-      </Pressable>)}
-      {page === undefined && pages.length > visiblePages &&
-        <Button caption="Xem thêm trang" alt onPress={() => setVisiblePages(visiblePages + 8)} />}
-      {page === undefined && !pages.length && !info.loading &&
-        <Button caption="Xem trang PDF" alt onPress={() => openPage(1)} />}
-      {page !== undefined && <>
-        {!!pages.length && <Button caption="Về danh sách trang" alt onPress={() => setPage(undefined)} />}
-        <PdfPreview key={previewPage} page={previewPage} url={pdfUrl(doc, previewPage)} image={endpoint + studyPath + '/pages/' + previewPage} />
+      <View style={studyStyles.readerToolbar}>
         <View style={studyStyles.pageControls}>
           <Button caption="Trang trước" alt disabled={page <= 1} onPress={() => openPage(page - 1)} />
-          <Text style={styles.body}>Trang {page}{info.data?.pageCount ? ' / ' + info.data.pageCount : ''}</Text>
-          <Button caption="Trang sau" alt disabled={!info.data || page >= info.data.pageCount} onPress={() => openPage(page + 1)} />
+          <Text accessibilityLiveRegion="polite" style={studyStyles.readerText}>Trang {page}{pageCount ? ' / ' + pageCount : ''}</Text>
+          <Button caption="Trang sau" alt disabled={page >= lastPage} onPress={() => openPage(page + 1)} />
         </View>
-      </>}
+        {lastPage > 1 && <View style={studyStyles.jumpControls}>
+          <TextInput accessibilityLabel="Số trang cần mở" placeholder="Số trang" keyboardType="number-pad" returnKeyType="go"
+            value={requestedPage} onChangeText={setRequestedPage} maxLength={3} onSubmitEditing={() => { if (canJump) openPage(jumpPage); }}
+            style={studyStyles.pageInput} />
+          <Button caption="Đến trang" alt disabled={!canJump} onPress={() => openPage(jumpPage)} />
+        </View>}
+        {info.error && <Button caption="Thử lại số trang" alt onPress={info.refresh} />}
+      </View>
+      <PdfPreview key={page} page={page} image={endpoint + studyPath + '/pages/' + page} />
     </>}
     {(tab === 'summary' || tab === 'quiz') && study.loading && <Text>Đang chuẩn bị nội dung học tập…</Text>}
     {(tab === 'summary' || tab === 'quiz') && study.error && <View style={styles.panel}>
@@ -173,12 +160,12 @@ const studyStyles = StyleSheet.create({
   title: { fontSize: 17, lineHeight: 22, fontWeight: '800', color: '#10241B' },
   author: { marginTop: 9, borderTopWidth: 1, borderColor: '#E2ECE7', paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
   owner: { color: '#0F3D2E', fontWeight: '800' },
-  readerNotice: { padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#BAE6FD', backgroundColor: '#F0F9FF', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  readerText: { color: '#0C4A6E', fontSize: 12, lineHeight: 17 },
-  readerLink: { color: '#0D7490', fontSize: 12, fontWeight: '800' },
+  readerToolbar: { gap: 8, padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#BAE6FD', backgroundColor: '#F0F9FF' },
+  readerText: { color: '#0C4A6E', fontSize: 13, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
+  jumpControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  pageInput: { minWidth: 88, minHeight: 44, paddingHorizontal: 8, textAlign: 'center', backgroundColor: '#fff',
+    color: '#10241B', borderColor: '#D6E5E8', borderWidth: 1, borderRadius: 9 },
   excerptCard: { borderRadius: 15, gap: 7, padding: 13, borderWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff', boxShadow: '0px 1px 2px #10241b0b' },
-  excerptText: { color: '#10241B', fontSize: 14, lineHeight: 21 },
-  pageBadge: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#EFF5F1', color: '#526B5F', fontSize: 11, fontWeight: '700' },
   report: { paddingVertical: 7, alignSelf: 'flex-start' },
   tabs: { flexDirection: 'row', gap: 4, padding: 4, backgroundColor: '#E0F2FE', borderWidth: 1, borderColor: '#BAE6FD', borderRadius: 12 },
   tab: { flex: 1, minWidth: 0, minHeight: 41, paddingHorizontal: 3, justifyContent: 'center', borderRadius: 9 },

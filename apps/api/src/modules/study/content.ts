@@ -35,6 +35,20 @@ export async function approvedPdf(id: string) {
     || fail(404, 'Không tìm thấy PDF đã duyệt.');
 }
 
+export async function pdfPageCount(id: string) {
+  const doc = await approvedPdf(id);
+  if (doc.pdfPageCount) return doc.pdfPageCount;
+  const indexed = await models.study.findOne({ doc: id }).select('pageCount');
+  if (indexed?.pageCount) return indexed.pageCount;
+  const bytes = await pdfBytes(doc);
+  const parser = new PDFParse({ data: new Uint8Array(bytes), isEvalSupported: false });
+  try {
+    return (await parser.getInfo()).total;
+  } finally {
+    await parser.destroy();
+  }
+}
+
 let activeRenders = 0;
 export async function renderPdfPage(id: string, page: number) {
   if (activeRenders >= 3) return fail(503, 'Trình đọc đang bận. Hãy thử lại.');

@@ -639,8 +639,8 @@ export default function EduShare() {
       </>}
     </ScrollView>
     {page === 'detail' && digital && <DocumentActions>
-      {!!doc.studyAvailable && doc.status === 'approved' && <DocumentAction label="In PDF nội vùng" icon="print-outline" blue outline
-        onPress={() => secured('printing')} disabled={busy} />}
+      {!!doc.studyAvailable && doc.status === 'approved' && <DocumentAction label="Mở tệp PDF" icon="open-outline" blue outline
+        onPress={() => openDocumentFile()} disabled={busy} />}
       <DocumentAction label={wordFile ? 'Tải tệp Word' : doc.studyAvailable ? 'Tải PDF toàn quốc' : 'Mở PDF miễn phí'}
         icon={wordFile || doc.studyAvailable ? 'download-outline' : 'open-outline'}
         blue wide disabled={busy || doc.status !== 'approved'} onPress={() => openDocumentFile(wordFile || !!doc.studyAvailable)} />
