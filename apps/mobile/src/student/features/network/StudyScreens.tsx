@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import QRCode from 'react-native-qrcode-svg';
@@ -10,19 +11,18 @@ import { styles } from '../../styles';
 import { money } from '../../models';
 import { useAction, useFeature } from './useFeature';
 import { PdfPreview } from './PdfPreview';
-import { PdfPageCoverPreview } from '../documents/PdfCover';
 
 type Study = { summary: string[]; mode: string; pageCount: number; quiz: { question: string; options: string[] }[] };
 type Answer = { mode: string; answer: string; sources: { page: number; excerpt: string }[] };
 type Grade = { score: number; awarded: boolean; results: { correct: boolean; answer: number; explanation: string; page: number }[] };
-export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport }: {
+export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport, fullReader, onFullReader }: {
   api: Api; doc: Listing; signedIn: boolean; onSignIn: () => void; onProfile: (owner: PublicUser) => void; onReport: () => void;
+  fullReader: boolean; onFullReader: (open: boolean) => void;
 }) {
   const action = useAction();
   const [tab, setTab] = useState<'reader' | 'summary' | 'quiz' | 'ask'>('reader');
   const [page, setPage] = useState(1);
   const [requestedPage, setRequestedPage] = useState('');
-  const [coverOpen, setCoverOpen] = useState(false);
   const [question, ask] = useState('');
   const [answer, setAnswer] = useState<Answer>();
   const [answers, choose] = useState<Record<number, number>>({});
@@ -40,14 +40,41 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
     setRequestedPage('');
     setTab('reader');
   }
+  const reader = <>
+    <View style={studyStyles.readerToolbar}>
+      <View style={studyStyles.pageControls}>
+        <Button caption="Trang trước" alt disabled={page <= 1} onPress={() => openPage(page - 1)} />
+        <Text accessibilityLiveRegion="polite" style={studyStyles.readerText}>Trang {page}{pageCount ? ' / ' + pageCount : ''}</Text>
+        <Button caption="Trang sau" alt disabled={page >= lastPage} onPress={() => openPage(page + 1)} />
+      </View>
+      <View style={studyStyles.jumpControls}>
+        {lastPage > 1 && <>
+          <TextInput accessibilityLabel="Số trang cần mở" placeholder="Số trang" keyboardType="number-pad" returnKeyType="go"
+            value={requestedPage} onChangeText={setRequestedPage} maxLength={3} onSubmitEditing={() => { if (canJump) openPage(jumpPage); }}
+            style={studyStyles.pageInput} />
+          <Button caption="Đến trang" alt disabled={!canJump} onPress={() => openPage(jumpPage)} />
+        </>}
+        {!fullReader && <Pressable accessibilityRole="button" accessibilityLabel="Toàn màn hình" style={studyStyles.expand}
+          onPress={() => onFullReader(true)}>
+          <Ionicons name="expand-outline" size={15} color="#135B48" />
+          <Text style={studyStyles.expandText}>Toàn màn hình</Text>
+        </Pressable>}
+      </View>
+      {!!info.error && <View style={studyStyles.panel}>
+        <Text accessibilityRole="alert" style={styles.notice}>{info.error}</Text>
+        <Button caption="Thử lại số trang" alt onPress={info.refresh} />
+      </View>}
+    </View>
+    <PdfPreview key={page} page={page} image={endpoint + studyPath + '/pages/' + page} />
+  </>;
   return <>
     <View style={studyStyles.header}>
-      {supported ? <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh trang đầu PDF"
-        onPress={() => setCoverOpen(true)}>
+      {supported ? <Pressable accessibilityRole="button" accessibilityLabel="Xem trang đầu tài liệu"
+        onPress={() => { openPage(1); onFullReader(true); }}>
         <BookCover doc={doc} />
       </Pressable> : <BookCover doc={doc} />}
       <View style={styles.flex}>
-        <Text style={studyStyles.pdfLabel}>{doc.fileFormat?.toUpperCase() || 'PDF'} toàn quốc{pageCount ? ' · ' + pageCount + ' trang' : ''}</Text>
+        <Text style={studyStyles.pdfLabel}>Tài liệu số{pageCount ? ' · ' + pageCount + ' trang' : ''} · Miễn phí</Text>
         <Text accessibilityRole="header" style={studyStyles.title}>{doc.title}</Text>
         {doc.owner && <Pressable accessibilityRole="button" accessibilityLabel={'Xem hồ sơ ' + doc.owner.name}
           style={studyStyles.author} onPress={() => onProfile(doc.owner)}>
@@ -56,7 +83,6 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
         </Pressable>}
       </View>
     </View>
-    {coverOpen && <PdfPageCoverPreview id={doc.id} onClose={() => setCoverOpen(false)} />}
     {!supported && <View style={studyStyles.excerptCard}>
       <Text style={styles.bold}>Nội dung tài liệu</Text>
       <Text style={styles.body}>{doc.description}</Text>
@@ -64,10 +90,12 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
     {supported && <>
     <View accessibilityRole="tablist" style={studyStyles.tabs}>
       {([
-        ['reader', 'Đọc PDF'], ['summary', 'Tóm tắt TL;DR'], ['quiz', 'Quiz 3 câu'], ['ask', 'Hỏi đáp PDF'],
-      ] as const).map(([item, label]) => <Pressable key={item} accessibilityRole="tab" accessibilityLabel={label}
+        ['reader', 'Đọc tài liệu', 'book-outline'], ['summary', 'Tóm tắt AI', 'sparkles-outline'],
+        ['quiz', 'Ôn Quiz AI', 'create-outline'], ['ask', 'Hỏi đáp AI', 'chatbubble-outline'],
+      ] as const).map(([item, label, icon]) => <Pressable key={item} accessibilityRole="tab" accessibilityLabel={label}
         accessibilityState={{ selected: tab === item }} aria-selected={tab === item} onPress={() => setTab(item)}
         style={[studyStyles.tab, tab === item && studyStyles.tabActive]}>
+        <Ionicons name={icon} size={14} color={tab === item ? '#fff' : '#135B48'} />
         <Text style={[studyStyles.tabText, tab === item && studyStyles.tabTextActive]}>{label}</Text>
       </Pressable>)}
     </View>
@@ -75,35 +103,28 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
       <Text style={styles.body}>Đăng nhập để sử dụng AI học tập trên tài liệu này.</Text>
       <Button caption="Đăng nhập" onPress={onSignIn} />
     </View>}
-    {tab === 'reader' && <>
-      <View style={studyStyles.readerToolbar}>
-        <View style={studyStyles.pageControls}>
-          <Button caption="Trang trước" alt disabled={page <= 1} onPress={() => openPage(page - 1)} />
-          <Text accessibilityLiveRegion="polite" style={studyStyles.readerText}>Trang {page}{pageCount ? ' / ' + pageCount : ''}</Text>
-          <Button caption="Trang sau" alt disabled={page >= lastPage} onPress={() => openPage(page + 1)} />
+    {tab === 'reader' && !fullReader && reader}
+    {fullReader && <Modal visible animationType="fade" onRequestClose={() => onFullReader(false)}>
+      <SafeAreaView style={studyStyles.fullReader}>
+        <View style={studyStyles.fullHeader}>
+          <Text numberOfLines={1} style={[studyStyles.title, styles.flex]}>{doc.title}</Text>
+          <Button caption="Đóng" alt onPress={() => { setTab('reader'); onFullReader(false); }} />
         </View>
-        {lastPage > 1 && <View style={studyStyles.jumpControls}>
-          <TextInput accessibilityLabel="Số trang cần mở" placeholder="Số trang" keyboardType="number-pad" returnKeyType="go"
-            value={requestedPage} onChangeText={setRequestedPage} maxLength={3} onSubmitEditing={() => { if (canJump) openPage(jumpPage); }}
-            style={studyStyles.pageInput} />
-          <Button caption="Đến trang" alt disabled={!canJump} onPress={() => openPage(jumpPage)} />
-        </View>}
-        {info.error && <Button caption="Thử lại số trang" alt onPress={info.refresh} />}
-      </View>
-      <PdfPreview key={page} page={page} image={endpoint + studyPath + '/pages/' + page} />
-    </>}
+        <ScrollView contentContainerStyle={studyStyles.fullContent} keyboardShouldPersistTaps="handled">{reader}</ScrollView>
+      </SafeAreaView>
+    </Modal>}
     {(tab === 'summary' || tab === 'quiz') && study.loading && <Text>Đang chuẩn bị nội dung học tập…</Text>}
     {(tab === 'summary' || tab === 'quiz') && study.error && <View style={styles.panel}>
       <Text style={styles.notice}>{study.error}</Text><Button caption="Thử lại" alt onPress={study.refresh} />
     </View>}
     {signedIn && <>
       {tab === 'summary' && study.data && <View style={studyStyles.panel}>
-        <Text style={styles.heading}>{study.data.mode === 'gemini' ? 'Tóm tắt TL;DR' : 'Trích đoạn PDF'}</Text>
+        <Text style={styles.heading}>{study.data.mode === 'gemini' ? 'Tóm tắt TL;DR' : 'Trích đoạn tài liệu'}</Text>
         {study.data.summary.map((line, index) => <Text key={index} style={styles.body}>• {line}</Text>)}
       </View>}
       {tab === 'ask' && <View style={studyStyles.panel}>
         <Text style={styles.heading}>Hỏi đáp theo trang</Text>
-        <Field label="Câu hỏi trên PDF" value={question} change={ask} maxLength={1000} />
+        <Field label="Câu hỏi về tài liệu" value={question} change={ask} maxLength={1000} />
         <Button caption={action.busy ? 'Đang xử lý…' : 'Hỏi Study Copilot'} disabled={action.busy || !question.trim()}
           onPress={() => void action.run(async () => setAnswer(await api<Answer>('/study/' + doc.id + '/ask', 'POST', { question })))} />
         {answer && <><Text style={styles.body}>{answer.answer}</Text>
@@ -116,7 +137,7 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
       </View>}
       {tab === 'quiz' && study.data && <View style={studyStyles.panel}>
         <Text style={styles.heading}>Quiz ôn thi · 3 câu</Text>
-        {!study.data.quiz.length && <Text style={styles.body}>Quiz sẽ có khi Gemini được cấu hình và xử lý PDF này.</Text>}
+        {!study.data.quiz.length && <Text style={styles.body}>Quiz sẽ có khi Gemini được cấu hình và xử lý tài liệu này.</Text>}
         {study.data.quiz.map((item, index) => <View key={index} style={styles.panel}>
           <Text style={styles.bold}>{index + 1}. {item.question}</Text>
           {item.options.map((option, optionIndex) => <Button key={optionIndex} caption={option} alt={answers[index] !== optionIndex}
@@ -140,7 +161,7 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport 
 
 export function PrintCatalog({ api, onSelect }: { api: Api; onSelect: (item: Listing) => void }) {
   const listings = useFeature<Listing[]>(api, '/documents?scope=national&type=digital');
-  const eligible = listings.data?.filter(item => item.studyAvailable);
+  const eligible = listings.data?.filter(item => item.studyAvailable && (!item.fileFormat || item.fileFormat === 'pdf'));
   return <>
     {listings.loading && <Text style={styles.body}>Đang tải PDF có thể in…</Text>}
     {listings.error && <View style={styles.panel}><Text style={styles.notice}>{listings.error}</Text><Button caption="Thử lại" alt onPress={listings.refresh} /></View>}
@@ -160,19 +181,24 @@ const studyStyles = StyleSheet.create({
   title: { fontSize: 17, lineHeight: 22, fontWeight: '800', color: '#10241B' },
   author: { marginTop: 9, borderTopWidth: 1, borderColor: '#E2ECE7', paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
   owner: { color: '#0F3D2E', fontWeight: '800' },
-  readerToolbar: { gap: 8, padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#BAE6FD', backgroundColor: '#F0F9FF' },
+  readerToolbar: { gap: 8, padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#DCE9E4', backgroundColor: '#F2F7F5' },
   readerText: { color: '#0C4A6E', fontSize: 13, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
   jumpControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   pageInput: { minWidth: 88, minHeight: 44, paddingHorizontal: 8, textAlign: 'center', backgroundColor: '#fff',
     color: '#10241B', borderColor: '#D6E5E8', borderWidth: 1, borderRadius: 9 },
   excerptCard: { borderRadius: 15, gap: 7, padding: 13, borderWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff', boxShadow: '0px 1px 2px #10241b0b' },
   report: { paddingVertical: 7, alignSelf: 'flex-start' },
-  tabs: { flexDirection: 'row', gap: 4, padding: 4, backgroundColor: '#E0F2FE', borderWidth: 1, borderColor: '#BAE6FD', borderRadius: 12 },
+  tabs: { flexDirection: 'row', gap: 4, padding: 4, backgroundColor: '#E9F4EF', borderWidth: 1, borderColor: '#D0E6DB', borderRadius: 12 },
   tab: { flex: 1, minWidth: 0, minHeight: 41, paddingHorizontal: 3, justifyContent: 'center', borderRadius: 9 },
-  tabActive: { backgroundColor: '#0D7490' },
+  tabActive: { backgroundColor: '#177B5F' },
   tabText: { color: '#0C4A6E', fontSize: 11, textAlign: 'center', fontWeight: '800' },
   tabTextActive: { color: '#fff' },
   panel: { gap: 10, borderRadius: 15, padding: 14, borderColor: '#BAE6FD', borderWidth: 1, backgroundColor: '#F0F9FF' },
+  expand: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 7 },
+  expandText: { fontWeight: '700', fontSize: 12, color: '#135B48' },
+  fullReader: { flex: 1, backgroundColor: '#F2F7F5' },
+  fullHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: '#fff' },
+  fullContent: { width: '100%', maxWidth: 1100, alignSelf: 'center', padding: 12, gap: 12 },
   pageControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
 });
 

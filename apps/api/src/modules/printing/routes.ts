@@ -30,6 +30,7 @@ router.post('/print/orders', async (req, res) => {
   const existing = await prior();
   if (existing) { res.status(200).json(existing); return; }
   const region = userRegion(user) || fail(400, 'Hãy cập nhật khu vực trước khi đặt in.');
+  await approvedPdf(input.doc);
   const indexed = await indexPdf(input.doc);
   const pages = indexed.pageCount || fail(422, 'Không đọc được số trang.');
   try {

@@ -6,7 +6,7 @@ import { requireStudent, checkParticipation } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
 import { objectId, text } from '../../validation.js';
 import { delta } from '../points/service.js';
-import { answerPdf, approvedPdf, excerpt, indexPdf, pdfPageCount, prepareStudy, quizSchema, renderPdfPage } from './content.js';
+import { answerPdf, approvedStudyDocument, excerpt, indexPdf, pdfPageCount, prepareStudy, quizSchema, renderPdfPage } from './content.js';
 
 const router = Router();
 router.get('/study/:id/pages/:page', async (req, res) => {
@@ -40,7 +40,7 @@ router.post('/study/:id/quiz', async (req, res) => {
   checkParticipation(user);
   const id = objectId.parse(req.params.id);
   const { answers } = z.object({ answers: z.array(z.number().int().min(0).max(3)).length(3) }).parse(req.body);
-  await approvedPdf(id);
+  await approvedStudyDocument(id);
   const indexed = await models.study.findOne({ doc: id });
   const quiz = quizSchema.safeParse(indexed?.quiz);
   if (!quiz.success) return fail(409, 'Quiz chưa sẵn sàng.');

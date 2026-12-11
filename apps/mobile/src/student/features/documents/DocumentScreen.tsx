@@ -2,7 +2,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { type Listing, type PublicUser, isPublishedListingType, listingLabels } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
-import { Avatar, BookCover, Button } from '../../ui';
+import { Avatar, BookCover } from '../../ui';
 import { styles } from '../../styles';
 import { price } from '../../models';
 import { useFeature } from '../network/useFeature';
@@ -13,7 +13,7 @@ type Icon = React.ComponentProps<typeof Ionicons>['name'];
 export function DocumentHeader({ doc, saved, onBack, onSave, busy }: {
   doc: Listing; saved: boolean; onBack: () => void; onSave: () => void; busy: boolean;
 }) {
-  const titles = { digital: doc.fileFormat === 'doc' || doc.fileFormat === 'docx' ? 'Tài liệu Word' : 'Tài liệu PDF & AI Học tập', sale: 'Chi tiết tài liệu bán', points: 'Chi tiết bản in đổi điểm',
+  const titles = { digital: 'Tài liệu & AI Học tập', sale: 'Chi tiết tài liệu bán', points: 'Chi tiết bản in đổi điểm',
     barter: 'Chi tiết sách đổi 1-1', gift: 'Chi tiết tài liệu tặng' };
   const title = titles[doc.type];
   return <View style={[styles.siteHeading, detail.navigation]}>
@@ -89,15 +89,6 @@ export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: 
       </View>
     </View>}
     <Pressable accessibilityRole="button" onPress={onReport} style={detail.report}><Text style={detail.meta}>Báo cáo tài liệu</Text></Pressable>
-  </>;
-}
-
-export function OpenedPdf({ doc, onBack, onHome }: { doc: Listing; onBack: () => void; onHome: () => void }) {
-  return <>
-    <View style={styles.hero}><Ionicons name="document-text-outline" size={44} color="#0D7490" />
-      <Text style={styles.heading}>{doc.title}</Text><Text style={styles.small}>Tệp đã được mở hoặc chuyển tới trình tải tệp của thiết bị.</Text></View>
-    <Button caption="Về chi tiết tài liệu" onPress={onBack} />
-    <Button caption="Tiếp tục khám phá" onPress={onHome} alt />
   </>;
 }
 

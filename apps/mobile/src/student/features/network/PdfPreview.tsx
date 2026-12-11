@@ -12,10 +12,10 @@ export function PdfPreview({ image, page }: { image: string; page: number }) {
   };
   return <View style={s.sheet}>
     {status === 'error' ? <View style={s.message}>
-      <Text accessibilityRole="alert" style={s.copy}>Chưa tải được trang {page}. Bạn có thể thử lại hoặc mở tệp PDF.</Text>
+      <Text accessibilityRole="alert" style={s.copy}>Chưa tải được trang {page}. Bạn có thể thử lại hoặc tải tệp gốc.</Text>
       <Button caption="Tải lại trang" alt onPress={() => { setStatus('loading'); setAttempt(value => value + 1); }} />
     </View> : <>
-      <Image accessibilityLabel={'Trang PDF ' + page} resizeMode="contain"
+      <Image accessibilityLabel={'Trang tài liệu ' + page} resizeMode="contain"
         source={{ uri }}
         onLoad={({ nativeEvent: { source } }) => {
           if (source) resize(source.width, source.height);

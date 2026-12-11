@@ -21,7 +21,8 @@ import { DealProgress, DealProgressActions, DealSummary, DealsScreen, ReviewScre
 import { appointmentTimestamp, formatAppointment, pastAppointmentMessage, type Appointment } from '../../../../packages/contracts/appointment';
 import { AuthScreen } from './features/auth/AuthScreen';
 import { DiscoveryHome } from './features/catalog/DiscoveryHome';
-import { DocumentAction, DocumentActions, DocumentHeader, DocumentScreen, OpenedPdf } from './features/documents/DocumentScreen';
+import { DocumentAction, DocumentActions, DocumentHeader, DocumentScreen } from './features/documents/DocumentScreen';
+import { downloadDocument } from './features/documents/downloadDocument';
 import { PublishPreviewButton, PublishScreen } from './features/publish/PublishScreen';
 import { validatePublish } from './features/publish/validation';
 import { readDocumentFile } from './features/publish/readDocumentFile';
@@ -98,6 +99,7 @@ export default function EduShare() {
   const [points, setPoints] = useState<{ balance: number; entries: Point[] }>({ balance: 0, entries: [] });
   const [message, setMessage] = useState('');
   const [turns, setTurns] = useState<AiTurn[]>([]);
+  const [fullReader, setFullReader] = useState(false);
   const [question, setQuestion] = useState('');
   const [reason, setReason] = useState('');
   const [evidence, setEvidence] = useState('');
@@ -315,7 +317,7 @@ export default function EduShare() {
     });
   }
   function reportListing() { setReason(''); setEvidence(''); secured('report'); }
-  function showListing(value: Listing) { setDoc(value); open('detail'); }
+  function showListing(value: Listing) { setFullReader(false); setDoc(value); open('detail'); }
   function clearCatalog() { setQ(''); setFilter(''); setCategory(''); }
   function submitSearch() {
     setFilter(''); setCategory('');
@@ -329,17 +331,15 @@ export default function EduShare() {
       try {
         const target = doc.id.startsWith('sample') ? { url: doc.fileUrl } :
           await api<{ url?: string; path?: string }>('/documents/' + doc.id + '/open', 'POST', { download });
-        const url = target.url || (target.path ? endpoint + target.path + (download && !target.path.includes('?') ? '?download=1' : '') : '');
+        const url = target.url || (target.path && endpoint + target.path);
         if (!url) throw new Error('Chưa có tệp tài liệu.');
         if (me) libraryDirty.current = true;
-        if (Platform.OS === 'web' && download) {
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = doc.fileName || '';
-          link.click();
+        if (download) {
+          const format = doc.fileFormat || 'pdf';
+          const filename = doc.fileName?.split(/[\\/]/).pop() || 'tai-lieu.' + format;
+          await downloadDocument(url, filename, doc.id, format, !!target.path);
         } else if (popup) popup.location.replace(url);
         else await Linking.openURL(url);
-        open('pdfOpened');
       } catch (error) {
         popup?.close();
         throw error;
@@ -458,7 +458,7 @@ export default function EduShare() {
     open(destination);
   }
   const printCatalog = () => secured('printCatalog');
-  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý học liệu', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', pdfOpened: 'Tệp tài liệu', reportSent: 'Đã gửi báo cáo', printing: 'Trạm in nội vùng', printCatalog: 'Chọn PDF để in', community: 'Cộng đồng' };
+  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý học liệu', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', reportSent: 'Đã gửi báo cáo', printing: 'Trạm in nội vùng', printCatalog: 'Chọn PDF để in', community: 'Cộng đồng' };
   const destinations: Destination[] = [
     { key: 'home', label: 'Trang chủ', icon: 'home-outline', open: () => { clearCatalog(); open('home'); scroll.current?.scrollTo({ y: 0 }); } },
     { key: 'saved', label: 'Thư viện', icon: 'bookmark-outline', open: () => { setLibraryFilter(''); setLibraryQuery(''); openWorkspacePage('saved'); } },
@@ -508,7 +508,6 @@ export default function EduShare() {
   const detailDocument = withAvailability(doc);
   const outsideRegion = !!doc.owner?.region && doc.owner.region !== viewerRegion;
   const digital = doc.type === 'digital';
-  const wordFile = doc.fileFormat === 'doc' || doc.fileFormat === 'docx';
   const bookable = chatListing && chatListing.owner?.id === peer.id && (chatListing.type === 'sale' || chatListing.type === 'points') &&
     chatListing.status === 'approved' && chatListing.owner.region === viewerRegion;
 
@@ -562,9 +561,9 @@ export default function EduShare() {
         <Text style={styles.bold}>{status[deal.status]}</Text><Text>{deal.document?.title || 'Tài liệu'}</Text><Text style={styles.small}>{deal.counterparty?.name} · {deal.time}</Text>
       </Pressable>) : !moderationNotices.length && <Text>Chưa có thông báo.</Text>)}
       {page === 'detail' && (digital
-        ? <StudyScreen key={doc.id} doc={doc} api={api} signedIn={!!me} onSignIn={() => secured('detail')} onProfile={showPeer} onReport={reportListing} />
+        ? <StudyScreen key={doc.id} doc={doc} api={api} signedIn={!!me} onSignIn={() => secured('detail')} onProfile={showPeer} onReport={reportListing}
+          fullReader={fullReader} onFullReader={setFullReader} />
         : <DocumentScreen doc={detailDocument} api={api} viewerRegion={viewerRegion} onReport={reportListing} onProfile={showPeer} />)}
-      {page === 'pdfOpened' && <OpenedPdf doc={doc} onBack={() => { if (!back()) open('detail'); }} onHome={() => open('home')} />}
       {page === 'appointment' && <AppointmentForm doc={doc} api={api} place={place} pickup={pickup} appointment={appointment}
         onPlace={(value, pickupId) => { setPlace(value); setPickup(pickupId || ''); setNotice(''); }}
         onTime={value => { setAppointment(value); setNotice(''); }} />}
@@ -639,11 +638,11 @@ export default function EduShare() {
       </>}
     </ScrollView>
     {page === 'detail' && digital && <DocumentActions>
-      {!!doc.studyAvailable && doc.status === 'approved' && <DocumentAction label="Mở tệp PDF" icon="open-outline" blue outline
-        onPress={() => openDocumentFile()} disabled={busy} />}
-      <DocumentAction label={wordFile ? 'Tải tệp Word' : doc.studyAvailable ? 'Tải PDF toàn quốc' : 'Mở PDF miễn phí'}
-        icon={wordFile || doc.studyAvailable ? 'download-outline' : 'open-outline'}
-        blue wide disabled={busy || doc.status !== 'approved'} onPress={() => openDocumentFile(wordFile || !!doc.studyAvailable)} />
+      <DocumentAction label={doc.studyAvailable ? 'Đọc toàn màn hình' : 'Mở tệp'}
+        icon={doc.studyAvailable ? 'expand-outline' : 'open-outline'} outline
+        onPress={() => doc.studyAvailable ? setFullReader(true) : openDocumentFile()} disabled={busy || doc.status !== 'approved'} />
+      <DocumentAction label="Tải xuống miễn phí" icon="download-outline"
+        wide disabled={busy || doc.status !== 'approved'} onPress={() => openDocumentFile(true)} />
     </DocumentActions>}
     {page === 'detail' && (doc.type === 'sale' || doc.type === 'points') && doc.owner && doc.owner.id !== me?.id && doc.status === 'approved' && <DocumentActions>
       <DocumentAction label="Chat riêng 1-1" icon="chatbubble-outline" outline onPress={() => startChat(doc.owner, doc)} />
