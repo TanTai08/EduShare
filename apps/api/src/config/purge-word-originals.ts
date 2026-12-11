@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { hasPdfHeader } from '../../../../packages/contracts/index.js';
+import { HttpError } from '../middlewares/errors.js';
 import { models } from '../models.js';
 import { isWordFormat, readingPdfBytes } from '../modules/documents/reading-pdf.js';
 import { destroyManagedWordAsset, managedWordAsset } from '../modules/media/storage.js';
@@ -23,8 +24,10 @@ try {
       try {
         await readingPdfBytes(doc);
         totals.converted++;
-      } catch {
+      } catch (error) {
         totals.failed++;
+        const reason = error instanceof HttpError ? error.message : 'Lỗi nội bộ khi chuyển đổi hoặc lưu PDF.';
+        console.error('Chuyển Word thất bại', { id: doc.id, title: doc.title, reason });
       }
     }
   }
@@ -45,7 +48,11 @@ try {
     totals.eligible++;
     if (!apply) continue;
 
-    if (!await destroyManagedWordAsset(doc.obsoleteWordUrl!)) { totals.failed++; continue; }
+    if (!await destroyManagedWordAsset(doc.obsoleteWordUrl!)) {
+      totals.failed++;
+      console.error('Không thể xóa Word trên Cloudinary', { id: doc.id, title: doc.title });
+      continue;
+    }
     await models.docs.updateMany({ obsoleteWordUrl: doc.obsoleteWordUrl }, { $unset: { obsoleteWordUrl: 1 } }, { timestamps: false });
     totals.deleted++;
   }
