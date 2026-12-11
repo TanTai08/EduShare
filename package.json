@@ -15,7 +15,6 @@
     "seed:demo": "npm run seed:demo -w @edushare/api",
     "seed:community": "npm run seed:community -w @edushare/api",
     "test": "npm run test -w @edushare/api",
-    "catalog:sync": "npm run catalog:sync -w @edushare/api --",
-    "ai:train-cover": "npm run ai:train-cover -w @edushare/api"
+    "catalog:sync": "npm run catalog:sync -w @edushare/api --"
   }
 }

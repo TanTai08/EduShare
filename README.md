@@ -108,7 +108,7 @@ Các luồng giữ, hoàn và thưởng điểm dùng MongoDB transaction. Nếu
 
 ## Study Copilot, giao nhận và vận hành
 
-- **Đăng tài liệu.** File PDF, DOC và DOCX được tải miễn phí. PDF tải trực tiếp được thưởng một lần sau khi duyệt và kiểm tra trùng. Mức thưởng là +2 điểm cho 1–4 trang học liệu, +3 cho 5–14 trang, +5 từ 15 trang. Mỗi tài khoản được thưởng tối đa 2 PDF mỗi ngày theo giờ Việt Nam. Bài đăng mới có ba hình thức **File miễn phí**, **Đổi điểm (EduPoints)** và **Bán giá rẻ (VNĐ)**. Hai hình thức giao nhận nội vùng áp dụng cho sách giáo trình và tài liệu in. Sinh viên dùng EduPoints tích lũy để nhận tài liệu hoặc mua theo giá người đăng tự đặt. Bài Tặng và Đổi sách 1-1 cũ được giữ trong Bài đăng của tôi. Chủ bài có thể chọn hình thức mới nếu bài chưa giao nhận và chưa có giao dịch đang diễn ra. Tesseract đọc ảnh bìa ngay trên API và mô hình Naive Bayes gợi ý môn học.
+- **Đăng tài liệu.** File PDF, DOC và DOCX được tải miễn phí. PDF tải trực tiếp được thưởng một lần sau khi duyệt và kiểm tra trùng. Mức thưởng là +2 điểm cho 1–4 trang học liệu, +3 cho 5–14 trang, +5 từ 15 trang. Mỗi tài khoản được thưởng tối đa 2 PDF mỗi ngày theo giờ Việt Nam. Bài đăng mới có ba hình thức **File miễn phí**, **Đổi điểm (EduPoints)** và **Bán giá rẻ (VNĐ)**. Hai hình thức giao nhận nội vùng áp dụng cho sách giáo trình và tài liệu in. Sinh viên dùng EduPoints tích lũy để nhận tài liệu hoặc mua theo giá người đăng tự đặt. Bài Tặng và Đổi sách 1-1 cũ được giữ trong Bài đăng của tôi. Chủ bài có thể chọn hình thức mới nếu bài chưa giao nhận và chưa có giao dịch đang diễn ra. Gemini đọc ảnh bìa để gợi ý tên tài liệu, môn học, mô tả và loại học liệu.
 - **Điểm thưởng giao nhận bản in.** Người nhận được +2 EduPoints một lần sau khi quét QR hợp lệ cho giao dịch Bán, Tặng hoặc Đổi điểm. Trong Đổi điểm, người giao nhận đầy đủ điểm quy đổi. Ba lượt Đổi điểm được thưởng đầu tiên nhận thêm +10, các lượt sau nhận +5. Người giao khi Bán hoặc Tặng nhận +5. Người giao nhận tối đa 2 lượt thưởng giao nhận mỗi ngày theo giờ Việt Nam, và mỗi cặp người dùng nhận tối đa 1 lượt thưởng Đổi điểm trong 7 ngày.
 - **PDF toàn quốc và sách in nội vùng.** Danh mục có bộ lọc theo 63 vùng của đặc tả và cho nhập trường/ngành khi chưa có trong danh mục. Tỉnh/thành là dữ liệu nghiệp vụ của dự án theo danh sách trước sắp xếp hành chính, không đồng nghĩa với danh mục 34 đơn vị đang áp dụng. Giao dịch bản in kiểm tra vùng hồ sơ ở API.
 - **Study Copilot.** PDF tải trực tiếp lên EduShare được lập chỉ mục theo trang sau khi duyệt hoặc khi mở lần đầu. Cấu hình `GEMINI_API_KEY` để sinh TL;DR, quiz 3 câu và câu trả lời theo trang. Tóm tắt và quiz được lưu lại trong MongoDB. Khi thiếu khóa, app hiển thị trích đoạn và tìm trang theo từ khóa. Mỗi người nhận +5 EduPoints một lần trên mỗi PDF khi nộp quiz. Hiện hỗ trợ PDF có lớp chữ, tối đa 10 MB và 150 trang cho Copilot. PDF cũ dùng liên kết ngoài vẫn có thể mở qua liên kết, không đưa vào chỉ mục.
@@ -128,13 +128,9 @@ npm test
 
 `npm run check` kiểm tra kiểu TypeScript cho các workspace. `npm test` khởi động Express trên cổng tạm để kiểm tra danh mục trường, trạng thái API và phản hồi khi thiếu MongoDB.
 
-### Huấn luyện lại mô hình phân loại ảnh bìa
+## Quét ảnh bìa bằng Gemini
 
-```sh
-npm run ai:train-cover
-```
-
-Chỉnh dữ liệu gán nhãn trong `apps/api/assets/cover-model/titles.json`, rồi chạy lệnh để tạo lại `model.json` và in kết quả trên tập `validation`. API đọc model đã lưu khi khởi động. Bộ mẫu có 70 tiêu đề huấn luyện thuộc 7 nhóm và 21 tiêu đề kiểm tra do dự án soạn. Kết quả này đo bước phân loại tiêu đề, còn độ chính xác với ảnh chụp thực tế cần được đo riêng. Tesseract dùng dữ liệu tiếng Việt đã có, được cài qua npm. YOLO và phân loại tình trạng sách là các bước cần thêm dữ liệu ảnh gán nhãn.
+Đặt `GEMINI_API_KEY` trong `apps/api/.env` rồi khởi động lại API. Quét bìa gửi ảnh JPG, PNG hoặc WebP sang Gemini và dùng model từ `GEMINI_MODEL`. Trường Gemini chưa đọc rõ được để trống để người đăng tự điền. Người đăng cũng có thể nhập tay khi Gemini gặp lỗi hoặc chưa được cấu hình.
 
 ## Danh mục trường và ngành học
 

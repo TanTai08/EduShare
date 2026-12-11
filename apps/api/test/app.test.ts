@@ -5,6 +5,7 @@ import { after, before, test } from 'node:test';
 import { academicRegions } from '../../../packages/contracts/index.js';
 import { createApp } from '../src/app.js';
 import { assistantGuide, assistantSearch, assistantTermPattern } from '../src/modules/ai/assistant.js';
+import { scanCover } from '../src/modules/ai/cover/scan.js';
 
 const server = createApp().listen(0, '127.0.0.1');
 let baseUrl: string;
@@ -35,6 +36,33 @@ test('data endpoints return the existing unavailable response without MongoDB', 
     assert.equal(response.status, 503, path);
     assert.deepEqual(await response.json(), { error: 'MongoDB chưa kết nối.' });
   }
+});
+
+test('cover scanning sends a validated image to Gemini and keeps unreadable fields empty', async t => {
+  const key = process.env.GEMINI_API_KEY;
+  t.after(() => {
+    if (key === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = key;
+  });
+  const data = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==';
+  const image = 'data:image/png;base64,' + data;
+  const provider = t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.match(url, /^https:\/\/generativelanguage\.googleapis\.com\//);
+    const body = JSON.parse(String(init.body));
+    assert.deepEqual(body.contents[0].parts[1].inlineData, { mimeType: 'image/png', data });
+    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
+      title: 'Mạng máy tính', subject: 'Mạng máy tính', description: null,
+    }) }] } }] });
+  });
+  delete process.env.GEMINI_API_KEY;
+  await assert.rejects(scanCover(image), /chưa được cấu hình Gemini/);
+  process.env.GEMINI_API_KEY = 'test-provider-key';
+  await assert.rejects(scanCover('data:image/png;base64,AAAA'), /Không đọc được tệp ảnh/);
+  assert.equal(provider.mock.callCount(), 0);
+  assert.deepEqual(await scanCover(image), { title: 'Mạng máy tính', subject: 'Mạng máy tính', description: '', category: undefined });
+  assert.equal(provider.mock.callCount(), 1);
+  provider.mock.mockImplementationOnce(async () => Response.json({ error: { status: 'RESOURCE_EXHAUSTED' } }, { status: 429 }));
+  await assert.rejects(scanCover(image), /Gemini đã hết hạn mức/);
 });
 
 test('school endpoints return matching schools and their majors for every supported region', async () => {
