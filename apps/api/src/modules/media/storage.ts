@@ -92,6 +92,30 @@ function privateAssetId(path: string) {
   return /^(?:v\d+\/)?(edushare\/[a-f0-9-]{36}\.(?:pdf|docx?))$/i.exec(path)?.[1];
 }
 
+export function managedWordAsset(value: string) {
+  const config = configuration();
+  if (!config) return;
+  for (const type of ['private', 'upload'] as const) {
+    const path = officialAsset(value, config.cloud, 'raw', type);
+    const publicId = path && privateAssetId(path);
+    if (publicId && /\.docx?$/i.test(publicId)) return { publicId, type };
+  }
+}
+
+export async function destroyManagedWordAsset(value: string) {
+  const config = configuration();
+  const asset = managedWordAsset(value);
+  if (!config || !asset) return false;
+  const parameters = { public_id: asset.publicId, type: asset.type, invalidate: 'true',
+    timestamp: String(Math.floor(Date.now() / 1000)) };
+  const body = new URLSearchParams({ ...parameters, api_key: config.key, signature: sign(parameters, config.secret) });
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${config.cloud}/raw/destroy`, {
+    method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(15000),
+  }).catch(() => undefined);
+  const result = await response?.json().catch(() => undefined) as { result?: string } | undefined;
+  return !!response?.ok && (result?.result === 'ok' || result?.result === 'not found');
+}
+
 type StoredDocument = { pdf?: Buffer | null; storedPdfUrl?: string | null; fileFormat?: DocumentFileFormat | null; sourceFileFormat?: 'doc' | 'docx' | null };
 
 export function pdfBytes(doc: StoredDocument) {

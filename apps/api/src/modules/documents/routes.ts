@@ -180,7 +180,10 @@ router.patch('/documents/:id', async (req, res) => {
       },
         $inc: { revisions: 1 },
     }, { new: true, session }) || fail(409, 'Bài đăng đã đổi trạng thái.');
-    if (!keepFile && previous.type === 'digital') await models.study.deleteOne({ doc: id }).session(session);
+    if (!keepFile && previous.type === 'digital') {
+      await models.study.deleteOne({ doc: id }).session(session);
+      await models.convertedDocuments.deleteOne({ _id: id }, { session });
+    }
     return revised;
   });
   res.json(await serializeDoc(doc));

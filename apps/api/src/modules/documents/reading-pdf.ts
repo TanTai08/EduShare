@@ -1,7 +1,9 @@
-import type { DocumentFileFormat } from '../../../../../packages/contracts/index.js';
+import mongoose from 'mongoose';
+import { hasPdfHeader, type DocumentFileFormat } from '../../../../../packages/contracts/index.js';
+import { fail } from '../../middlewares/errors.js';
 import { models } from '../../models.js';
 import { documentBytes } from '../media/storage.js';
-import { convertWord } from './convert-word.js';
+import { convertWord, convertedPdfMaxBytes } from './convert-word.js';
 
 type Document = InstanceType<typeof models.docs>;
 
@@ -22,15 +24,27 @@ export async function readingPdfBytes(doc: Document) {
   const current = pending.get(doc.id);
   if (current) return current;
 
-  // Older listings still point at their original Word file. A separate record keeps
-  // one PDF for future reads without rewriting the approved listing or its original.
   const task = (async () => {
-    const cached = await models.convertedDocuments.findById(doc.id);
-    if (cached?.pdf) return Buffer.from(cached.pdf);
-    const pdf = await convertWord(await documentBytes(doc), format);
-    const saved = await models.convertedDocuments.findOneAndUpdate({ _id: doc.id }, { $setOnInsert: { pdf } },
-      { upsert: true, new: true }).orFail();
-    return Buffer.from(saved.pdf!);
+    const cached = (await models.convertedDocuments.findById(doc.id))?.pdf;
+    const pdf = cached && cached.length <= convertedPdfMaxBytes && hasPdfHeader(cached)
+      ? Buffer.from(cached)
+      : await convertWord(await documentBytes(doc), format);
+    return mongoose.connection.transaction(async session => {
+      const unchanged = { _id: doc.id, status: doc.status, updatedAt: doc.updatedAt };
+      const saved = await models.docs.updateOne({ ...unchanged, fileFormat: format }, {
+        $set: { pdf, fileFormat: 'pdf', sourceFileFormat: format, fileName: readingFileName(doc),
+          ...(doc.storedPdfUrl && { obsoleteWordUrl: doc.storedPdfUrl }) },
+        $unset: { storedPdfUrl: 1 },
+      }, { session, timestamps: false });
+      if (saved.modifiedCount) {
+        await models.convertedDocuments.deleteOne({ _id: doc.id }, { session });
+        return pdf;
+      }
+      const previousConversion = await models.docs.findOne({ ...unchanged, fileFormat: 'pdf', sourceFileFormat: format })
+        .select('+pdf').session(session);
+      if (previousConversion?.pdf) return Buffer.from(previousConversion.pdf);
+      return fail(409, 'Tài liệu vừa thay đổi. Hãy mở lại.');
+    });
   })();
   pending.set(doc.id, task);
   try {

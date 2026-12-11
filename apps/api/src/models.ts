@@ -14,6 +14,7 @@ export const models = {
     price: Number, cover: String, coverSource: String, coverIllustration: Boolean, condition: String,
     sourceFileFormat: { type: String, enum: ['doc', 'docx'] as const },
     fileUrl: String, fileName: String, fileFormat: { type: String, enum: ['pdf', 'doc', 'docx'] as const }, storedPdfUrl: { type: String, select: false },
+    obsoleteWordUrl: { type: String, select: false },
     pdf: { type: Buffer, select: false }, owner: String, status: String, feedback: String,
     pdfPageCount: Number, hasPdfThumbnail: Boolean, pdfThumbnail: { type: Buffer, select: false },
     approvedAt: Date, submittedAt: Date, revisions: Number, dealVersion: Number,

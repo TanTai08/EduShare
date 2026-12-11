@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { pdfApprovalPoints, pdfUploadMaxBytes } from '../../../packages/contracts/index.js';
 import { readingFileName } from '../src/modules/documents/reading-pdf.js';
 import { pdfPageFingerprint } from '../src/modules/documents/approval-reward.js';
-import { documentBytes, pdfBytes, storeMedia } from '../src/modules/media/storage.js';
+import { destroyManagedWordAsset, documentBytes, pdfBytes, storeMedia } from '../src/modules/media/storage.js';
 import { listing } from '../src/modules/documents/validation.js';
 
 const textbook = {
@@ -209,4 +209,34 @@ test('private document downloads accept Cloudinary redirects and retry via signe
   });
   assert.deepEqual(await documentBytes({ storedPdfUrl, fileFormat: 'docx' }), data);
   assert.equal(tries, 3);
+});
+
+
+test('Cloudinary cleanup signs only EduShare Word asset deletions and accepts retries', async (t) => {
+  const settings = { CLOUDINARY_CLOUD_NAME: 'test-cloud', CLOUDINARY_API_KEY: 'test-key', CLOUDINARY_API_SECRET: 'test-secret' };
+  const previous = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
+  Object.assign(process.env, settings);
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  const assetId = 'edushare/4fcc2e72-9650-474a-bb0c-a868d71dce2f';
+  const prefix = 'https://res.cloudinary.com/test-cloud/raw/private/v1/';
+  const cloudinary = t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+    assert.equal(url, 'https://api.cloudinary.com/v1_1/test-cloud/raw/destroy');
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.method, 'POST');
+    const parameters = options.body as URLSearchParams;
+    assert.equal(parameters.get('public_id'), assetId + '.docx');
+    const signed = ['invalidate', 'public_id', 'timestamp', 'type'].map(key => key + '=' + parameters.get(key)).join('&');
+    assert.equal(parameters.get('signature'), createHash('sha256').update(signed + 'test-secret').digest('hex'));
+    return Response.json({ result: 'not found' });
+  });
+  assert.equal(await destroyManagedWordAsset(prefix + assetId + '.pdf'), false);
+  assert.equal(await destroyManagedWordAsset(prefix.replace('test-cloud', 'another-cloud') + assetId + '.docx'), false);
+  assert.equal(await destroyManagedWordAsset(prefix + 'another-folder/report.docx'), false);
+  assert.equal(await destroyManagedWordAsset(prefix + assetId + '.docx'), true);
+  assert.equal(cloudinary.mock.calls.length, 1);
 });

@@ -25,7 +25,7 @@ export async function findAvailableDocuments(match: Record<string, unknown>, lim
   return models.docs.aggregate<StoredDocument>([
     { $match: { $and: [match, { type: { $in: publishedListingTypes } }] } },
     { $sort: { createdAt: -1 } },
-    { $project: { pdf: 0, storedPdfUrl: 0, pdfThumbnail: 0 } },
+    { $project: { pdf: 0, storedPdfUrl: 0, pdfThumbnail: 0, obsoleteWordUrl: 0 } },
     { $set: { listingId: { $toString: '$_id' } } },
     { $lookup: {
       from: models.deals.collection.name,
@@ -42,7 +42,7 @@ export async function findAvailableDocuments(match: Record<string, unknown>, lim
 
 async function serialize(item: Document, fulfilled?: boolean) {
   const user = await models.users.findById(item.owner);
-  const { pdf: _pdf, storedPdfUrl: _storedPdfUrl, pdfThumbnail: _pdfThumbnail, ...data } = item.toObject();
+  const { pdf: _pdf, storedPdfUrl: _storedPdfUrl, obsoleteWordUrl: _obsoleteWordUrl, pdfThumbnail: _pdfThumbnail, ...data } = item.toObject();
   const type = item.type;
   const category = listingTypes.some(value => value === type) ? listingCategory(type as ListingType, data.category) : data.category;
   const studyAvailable = type === 'digital' && !!item.fileName && !item.fileUrl;
