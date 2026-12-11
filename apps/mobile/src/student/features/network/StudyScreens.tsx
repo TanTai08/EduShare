@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
@@ -12,6 +12,7 @@ import { money } from '../../models';
 import { useAction, useFeature } from './useFeature';
 import { PdfPreview } from './PdfPreview';
 
+type TextDocument = { pageCount: number; pages: { page: number; text: string }[] };
 type Study = { summary: string[]; mode: string; pageCount: number; quiz: { question: string; options: string[] }[] };
 type Answer = { mode: string; answer: string; sources: { page: number; excerpt: string }[] };
 type Grade = { score: number; awarded: boolean; results: { correct: boolean; answer: number; explanation: string; page: number }[] };
@@ -23,15 +24,19 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport,
   const [tab, setTab] = useState<'reader' | 'summary' | 'quiz' | 'ask'>('reader');
   const [page, setPage] = useState(1);
   const [requestedPage, setRequestedPage] = useState('');
+  const fullScroll = useRef<ScrollViewInstance>(null);
+  const wordTarget = useRef<number | null>(null);
   const [question, ask] = useState('');
   const [answer, setAnswer] = useState<Answer>();
   const [answers, choose] = useState<Record<number, number>>({});
   const [grade, setGrade] = useState<Grade>();
   const supported = !!doc.studyAvailable && doc.status === 'approved';
   const studyPath = '/study/' + doc.id;
-  const info = useFeature<{ pageCount: number }>(api, supported && !doc.pdfPageCount ? studyPath + '/page-count' : '');
+  const docx = doc.fileFormat === 'docx';
+  const word = useFeature<TextDocument>(api, supported && docx ? studyPath + '/text-pages' : '');
+  const info = useFeature<{ pageCount: number }>(api, supported && !docx && !doc.pdfPageCount ? studyPath + '/page-count' : '');
   const study = useFeature<Study>(api, supported && signedIn && (tab === 'summary' || tab === 'quiz') ? studyPath : '');
-  const pageCount = doc.pdfPageCount || info.data?.pageCount;
+  const pageCount = docx ? word.data?.pageCount : doc.pdfPageCount || info.data?.pageCount;
   const lastPage = Math.min(150, pageCount || 1);
   const jumpPage = Number(requestedPage);
   const canJump = /^\d+$/.test(requestedPage) && jumpPage >= 1 && jumpPage <= lastPage;
@@ -39,8 +44,12 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport,
     setPage(number);
     setRequestedPage('');
     setTab('reader');
+    if (docx) {
+      wordTarget.current = number;
+      onFullReader(true);
+    }
   }
-  const reader = <>
+  const pdfReader = <>
     <View style={studyStyles.readerToolbar}>
       <View style={studyStyles.pageControls}>
         <Button caption="Trang trước" alt disabled={page <= 1} onPress={() => openPage(page - 1)} />
@@ -67,6 +76,26 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport,
     </View>
     <PdfPreview key={page} page={page} image={endpoint + studyPath + '/pages/' + page} />
   </>;
+  const wordReader = <>
+    {word.loading && <View style={studyStyles.readerState}>
+      <ActivityIndicator accessibilityLabel="Đang tải văn bản" color="#177B5F" />
+      <Text style={styles.small}>Đang tải văn bản…</Text>
+    </View>}
+    {!!word.error && <View style={studyStyles.panel}>
+      <Text accessibilityRole="alert" style={styles.notice}>{word.error}</Text>
+      <Button caption="Tải lại văn bản" alt onPress={word.refresh} />
+    </View>}
+    {word.data?.pages.map(section => <View key={section.page} style={studyStyles.wordPage} collapsable={false} onLayout={({ nativeEvent }) => {
+      if (!fullReader || section.page !== wordTarget.current) return;
+      wordTarget.current = null;
+      const offset = nativeEvent.layout.y;
+      requestAnimationFrame(() => fullScroll.current?.scrollTo({ y: offset, animated: false }));
+    }}>
+      <Text style={studyStyles.wordPageNumber}>Trang {section.page} / {word.data?.pageCount}</Text>
+      {!!section.text && <Text selectable style={studyStyles.wordText}>{section.text}</Text>}
+    </View>)}
+  </>;
+  const reader = docx ? wordReader : pdfReader;
   return <>
     <View style={studyStyles.header}>
       {supported ? <Pressable accessibilityRole="button" accessibilityLabel="Xem trang đầu tài liệu"
@@ -110,7 +139,7 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, onReport,
           <Text numberOfLines={1} style={[studyStyles.title, styles.flex]}>{doc.title}</Text>
           <Button caption="Đóng" alt onPress={() => { setTab('reader'); onFullReader(false); }} />
         </View>
-        <ScrollView contentContainerStyle={studyStyles.fullContent} keyboardShouldPersistTaps="handled">{reader}</ScrollView>
+        <ScrollView ref={fullScroll} contentContainerStyle={studyStyles.fullContent} keyboardShouldPersistTaps="handled">{reader}</ScrollView>
       </SafeAreaView>
     </Modal>}
     {(tab === 'summary' || tab === 'quiz') && study.loading && <Text>Đang chuẩn bị nội dung học tập…</Text>}
@@ -197,6 +226,11 @@ const studyStyles = StyleSheet.create({
   expand: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 7 },
   expandText: { fontWeight: '700', fontSize: 12, color: '#135B48' },
   fullReader: { flex: 1, backgroundColor: '#F2F7F5' },
+  readerState: { padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  wordPage: { width: '100%', maxWidth: 820, alignSelf: 'center', backgroundColor: '#fff', gap: 10,
+    borderWidth: 1, borderColor: '#DCE9E4', borderRadius: 12, paddingHorizontal: 17, paddingVertical: 15 },
+  wordPageNumber: { alignSelf: 'flex-end', color: '#526B5F', fontSize: 12 },
+  wordText: { color: '#12291F', lineHeight: 26, fontSize: 16 },
   fullHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: '#fff' },
   fullContent: { width: '100%', maxWidth: 1100, alignSelf: 'center', padding: 12, gap: 12 },
   pageControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },

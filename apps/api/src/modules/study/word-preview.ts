@@ -34,7 +34,7 @@ function executable() {
   return 'soffice';
 }
 
-async function convertWord(bytes: Buffer, format: 'doc' | 'docx') {
+async function convertWord(bytes: Buffer, format: 'doc') {
   const directory = await mkdtemp(join(tmpdir(), 'edushare-word-'));
   try {
     const input = join(directory, 'document.' + format);
@@ -65,7 +65,7 @@ async function convertWord(bytes: Buffer, format: 'doc' | 'docx') {
 const previews = new Map<string, { bytes: Buffer; expires: number }>();
 const pending = new Map<string, Promise<Buffer>>();
 
-export async function wordPreview(key: string, format: 'doc' | 'docx', read: () => Promise<Buffer>) {
+export async function wordPreview(key: string, format: 'doc', read: () => Promise<Buffer>) {
   const cached = previews.get(key);
   if (cached && cached.expires > Date.now()) return cached.bytes;
   previews.delete(key);

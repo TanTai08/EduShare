@@ -1,3 +1,4 @@
+import { paginateDocxText } from '../src/modules/study/docx-pages.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
@@ -173,4 +174,16 @@ test('a Cloudinary document rejection allows MongoDB fallback and logs only sani
     reason: 'private-asset-metadata', fallback: 'MongoDB',
   }]);
   assert.doesNotMatch(JSON.stringify(warn.mock.calls.map(call => call.arguments)), /sensitive|test-secret|test-key/);
+});
+
+test('DOCX pagination respects explicit breaks and splits long sections at word boundaries', () => {
+  const before = 'Trang bìa';
+  const long = Array(500).fill('học liệu').join(' ');
+  const after = 'Phần kết';
+  const { pages, pageCount } = paginateDocxText(before + '\f' + long + '\f' + after);
+  assert.ok(pageCount > 3);
+  assert.deepEqual(pages[0], { page: 1, text: before });
+  assert.deepEqual(pages.at(-1), { page: pageCount, text: after });
+  assert.ok(pages.every(({ text }) => text.length <= 2200));
+  assert.equal(pages.slice(1, -1).map(page => page.text).join(' '), long);
 });

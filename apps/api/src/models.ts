@@ -35,7 +35,7 @@ export const models = {
   }, { timestamps: true }).index({ from: 1, createdAt: -1, _id: -1 }).index({ to: 1, createdAt: -1, _id: -1 })),
   study: mongoose.model('StudyMaterial', new Schema({
     doc: { type: String, unique: true }, pages: [{ _id: false, page: Number, text: String }],
-    pageCount: Number, summary: [String], quiz: Schema.Types.Mixed,
+    pageCount: Number, paginationVersion: Number, summary: [String], quiz: Schema.Types.Mixed,
   }, { timestamps: true })),
   pickupPlaces: mongoose.model('PickupPlace', new Schema({
     name: String, address: String, region: String, kind: String, active: Boolean, demo: Boolean,
