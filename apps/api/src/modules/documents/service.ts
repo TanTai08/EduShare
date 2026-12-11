@@ -44,7 +44,7 @@ async function serialize(item: Document, fulfilled?: boolean) {
   const { pdf: _pdf, storedPdfUrl: _storedPdfUrl, pdfThumbnail: _pdfThumbnail, ...data } = item.toObject();
   const type = item.type;
   const category = listingTypes.some(value => value === type) ? listingCategory(type as ListingType, data.category) : data.category;
-  return { ...data, category, studyAvailable: type === 'digital' && !!item.fileName && !item.fileUrl, id: item.id, owner: user ? publicUser(user) : null, fulfilled };
+  return { ...data, category, studyAvailable: type === 'digital' && !!item.fileName && !item.fileUrl && item.fileFormat !== 'doc', id: item.id, owner: user ? publicUser(user) : null, fulfilled };
 }
 
 export function serializeDoc(item: Document) {

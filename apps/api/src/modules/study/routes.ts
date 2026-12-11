@@ -8,15 +8,19 @@ import { objectId, text } from '../../validation.js';
 import { delta } from '../points/service.js';
 import { answerPdf, approvedStudyDocument, excerpt, indexPdf, pdfPageCount, prepareStudy, quizSchema, readDocx, renderPdfPage } from './content.js';
 
-import { sendWordView, sendWordViewScript } from './word-view.js';
+import { sendDocumentView, sendViewerAsset } from './document-view.js';
 
 const router = Router();
-router.get('/study/word-view-assets/:script', sendWordViewScript);
-router.get('/study/:id/word-view', async (req, res) => {
+router.get('/study/viewer-assets/:name', sendViewerAsset);
+router.get('/study/viewer-assets/:directory/:name', sendViewerAsset);
+router.get(['/study/:id/view', '/study/:id/word-view'], async (req, res) => {
   const id = objectId.parse(req.params.id);
-  const approved = await models.docs.exists({ _id: id, type: 'digital', status: 'approved', fileFormat: 'docx' });
-  if (!approved) return fail(404, 'Không tìm thấy tài liệu DOCX đã duyệt.');
-  sendWordView(res, id);
+  const page = z.coerce.number().int().min(1).max(150).optional().parse(req.query.page);
+  const doc = await models.docs.findOne({
+    _id: id, type: 'digital', status: 'approved', fileFormat: { $ne: 'doc' },
+  }).select('fileFormat fileName fileUrl');
+  if (!doc?.fileName || doc.fileUrl) return fail(404, 'Không tìm thấy tệp đã duyệt.');
+  sendDocumentView(res, id, doc.fileFormat === 'docx' ? 'docx' : 'pdf', page ?? 1);
 });
 router.get('/study/:id/pages/:page', async (req, res) => {
   const doc = objectId.parse(req.params.id);

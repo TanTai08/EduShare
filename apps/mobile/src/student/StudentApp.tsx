@@ -638,7 +638,7 @@ export default function EduShare() {
       </>}
     </ScrollView>
     {page === 'detail' && digital && <DocumentActions>
-      <DocumentAction label={doc.studyAvailable ? 'Đọc toàn màn hình' : 'Mở tệp'}
+      <DocumentAction label={doc.studyAvailable ? 'Đọc toàn văn tài liệu' : 'Mở tệp'}
         icon={doc.studyAvailable ? 'expand-outline' : 'open-outline'} outline
         onPress={() => doc.studyAvailable ? setFullReader(true) : openDocumentFile()} disabled={busy || doc.status !== 'approved'} />
       <DocumentAction label="Tải xuống miễn phí" icon="download-outline"

@@ -5,7 +5,6 @@ import { fail } from '../../middlewares/errors.js';
 import { gemini } from '../ai/gemini.js';
 import { documentBytes } from '../media/storage.js';
 import { docxPaginationVersion, extractDocxPages } from './docx-pages.js';
-import { wordPreview } from './word-preview.js';
 
 type Page = { page: number; text: string };
 export const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
@@ -38,15 +37,8 @@ export async function approvedPdf(id: string) {
 }
 
 export async function approvedStudyDocument(id: string) {
-  return await models.docs.findOne({ _id: id, type: 'digital', status: 'approved' }).select('+pdf +storedPdfUrl')
+  return await models.docs.findOne({ _id: id, type: 'digital', status: 'approved', fileFormat: { $ne: 'doc' } }).select('+pdf +storedPdfUrl')
     || fail(404, 'Không tìm thấy tài liệu đã duyệt.');
-}
-
-function readerBytes(doc: Awaited<ReturnType<typeof approvedStudyDocument>>) {
-  if (doc.fileFormat === 'doc') {
-    return wordPreview(doc.id + ':' + doc.updatedAt?.getTime(), doc.fileFormat, () => documentBytes(doc));
-  }
-  return documentBytes(doc);
 }
 
 export async function pdfPageCount(id: string) {
@@ -55,7 +47,7 @@ export async function pdfPageCount(id: string) {
   if (doc.pdfPageCount) return doc.pdfPageCount;
   const indexed = await models.study.findOne({ doc: id }).select('pageCount');
   if (indexed?.pageCount) return indexed.pageCount;
-  const bytes = await readerBytes(doc);
+  const bytes = await documentBytes(doc);
   const parser = new PDFParse({ data: new Uint8Array(bytes), isEvalSupported: false });
   try {
     return (await parser.getInfo()).total;
@@ -71,7 +63,7 @@ export async function renderPdfPage(id: string, page: number) {
   try {
     const doc = await approvedStudyDocument(id);
     if (doc.fileFormat === 'docx') return fail(422, 'DOCX được hiển thị dưới dạng văn bản.');
-    const bytes = await readerBytes(doc);
+    const bytes = await documentBytes(doc);
     const parser = new PDFParse({ data: new Uint8Array(bytes), isEvalSupported: false, maxImageSize: 16_000_000 });
     try {
       const info = await parser.getInfo({ partial: [page], parsePageInfo: true });
@@ -123,7 +115,7 @@ export async function indexPdf(id: string) {
   if (doc.fileFormat === 'docx') return indexDocx(doc);
   const existing = await models.study.findOne({ doc: id });
   if (existing) return existing;
-  const bytes = await readerBytes(doc);
+  const bytes = await documentBytes(doc);
   const indexed = await extract(bytes).catch(error => {
     if (error instanceof Error && 'status' in error) throw error;
     return fail(422, 'EduShare không đọc được nội dung tài liệu này.');
