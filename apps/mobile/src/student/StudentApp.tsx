@@ -491,7 +491,7 @@ export default function EduShare() {
   }
   const available = (item: Listing) => !item.fulfilled && !fulfilledIds.has(item.id);
   const matches = items.filter(available);
-  if (me?.role === 'admin') return <AdminConsole api={api} endpoint={endpoint} token={token} me={me} logout={logout} logoutBusy={busy} logoutError={notice} />;
+  if (me?.role === 'admin') return <AdminConsole api={api} endpoint={endpoint} me={me} logout={logout} logoutBusy={busy} logoutError={notice} />;
   if (page === 'welcome' || page === 'login' || page === 'register') {
     const leaveAuth = () => {
       if (page === 'register' && registrationStep === 2) { back(); return; }

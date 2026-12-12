@@ -67,10 +67,6 @@ async function seed() {
       await models.docs.updateOne({ _id: demoId(key) }, { $setOnInsert: { ...listing, ...file, ...demoCoverFor(listing), owner: String(demoId(accounts[owner].email)), createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, session, timestamps: false });
     }
   });
-  await Promise.all(['Đà Nẵng', 'Huế'].map(region => models.printStations.updateOne({ _id: demoId('print:' + region) }, {
-    $setOnInsert: { name: 'Trạm in demo · ' + region, region, address: 'Môi trường thử nghiệm',
-      pagePrice: 350, duplexPrice: 250, bindingPrice: 5000, active: true, demo: true },
-  }, { upsert: true })));
   console.log('Đã chuẩn bị dữ liệu mẫu trong database ' + mongoose.connection.name + '.');
   for (const { email } of accounts) console.log(email);
   console.log('Dùng DEMO_PASSWORD đã đặt lúc chạy seed lần đầu.');

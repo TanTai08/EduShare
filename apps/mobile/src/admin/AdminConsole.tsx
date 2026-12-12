@@ -14,13 +14,13 @@ import { OverviewScreen } from './OverviewScreen';
 import { ModerationScreen,PostDetail } from './ModerationScreen';
 import { UsersScreen,UserDetail } from './UsersScreen';
 import { ReportsScreen,ReportDetail } from './ReportsScreen';
-import { PrintOperations } from './PrintOperations';
+import { HandoffPlaces } from './HandoffPlaces';
 import { StatsScreen } from './StatsScreen';
 
 const memberBlank = { name: '', email: '', password: '', schoolId: legacySchools[0].id as string };
 const limit = 6;
-export default function AdminConsole({ api, endpoint, token, me, logout, logoutBusy, logoutError }: {
-  api: Api; endpoint: string; token: string; me: { name: string; avatar?: string }; logout: () => void; logoutBusy: boolean; logoutError: string;
+export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, logoutError }: {
+  api: Api; endpoint: string; me: { name: string; avatar?: string }; logout: () => void; logoutBusy: boolean; logoutError: string;
 }) {
   const { width } = useWindowDimensions();
   const desktop = Platform.OS === 'web' && width >= 900;
@@ -297,7 +297,7 @@ export default function AdminConsole({ api, endpoint, token, me, logout, logoutB
           {tab === 'settings' && <>{heading(header, headings.settings.subtitle)}<Panel title="Tài khoản quản trị">
             <View style={s.row}><Avatar person={me} size={48} /><View><Text style={s.bold}>{me.name}</Text><Text style={s.muted}>Quản trị viên</Text></View></View>
             <View style={s.wrap}><Action label="Cập nhật dữ liệu" icon="refresh" onPress={update} /><Action label="Đăng xuất" icon="log-out-outline" disabled={logoutBusy} onPress={logout} /></View>
-          </Panel><PrintOperations api={api} endpoint={endpoint} token={token} /></>}
+          </Panel><HandoffPlaces api={api} /></>}
         </ScrollView>
         {!desktop && <View style={layout.bottom}>{nav.map(navItem)}</View>}
       </View>

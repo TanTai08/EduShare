@@ -45,14 +45,6 @@ export const models = {
   pickupPlaces: mongoose.model('PickupPlace', new Schema({
     name: String, address: String, region: String, kind: String, active: Boolean, demo: Boolean,
   }).index({ region: 1, active: 1 })),
-  printStations: mongoose.model('PrintStation', new Schema({
-    name: String, address: String, region: String, pagePrice: Number, duplexPrice: Number, bindingPrice: Number,
-    active: Boolean, demo: Boolean,
-  }).index({ region: 1, active: 1 })),
-  printOrders: mongoose.model('PrintOrder', new Schema({
-    user: String, doc: String, station: String, pages: Number, duplex: Boolean, binding: Boolean, points: Number,
-    total: Number, pickupCode: String, status: String, requestId: String,
-  }, { timestamps: true }).index({ user: 1, requestId: 1 }, { unique: true })),
   swapPreferences: mongoose.model('SwapPreference', new Schema({
     user: { type: String, unique: true }, have: String, want: String, wants: [String],
   }, { timestamps: true })),
