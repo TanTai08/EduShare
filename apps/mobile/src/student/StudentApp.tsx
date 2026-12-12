@@ -17,7 +17,7 @@ import { AccountScreen, EditProfileScreen, ProfileSaveButton, WalletCard } from 
 import { RegionScreen } from './features/account/RegionScreen';
 import { PublicProfileScreen } from './features/account/PublicProfileScreen';
 import { AppointmentForm, AppointmentSubmit } from './features/deals/AppointmentForm';
-import { DealProgress, DealProgressActions, DealSummary, DealsScreen, ReviewScreen } from './features/deals/DealsScreen';
+import { timeNotice, DealProgress, DealProgressActions, DealSummary, DealsScreen, ReviewScreen } from './features/deals/DealsScreen';
 import { appointmentTimestamp, formatAppointment, pastAppointmentMessage, type Appointment } from '../../../../packages/contracts/appointment';
 import { AuthScreen } from './features/auth/AuthScreen';
 import { DiscoveryHome } from './features/catalog/DiscoveryHome';
@@ -98,9 +98,24 @@ export default function EduShare() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [chatDocument, setChatDocument] = useState<Listing | null>(null);
   const [profilePerson, setProfilePerson] = useState<PublicUser>();
-  const [deals, setDeals] = useState<Deal[]>([]);
+  const [recentDeals, setDeals] = useState<Deal[]>([]);
+  const [olderDeals, setOlderDeals] = useState<Deal[]>([]);
+  const [endHistory, setEndHistory] = useState(false);
+  const recentIds = new Set(recentDeals.map(row => row._id));
+  const deals = [...recentDeals, ...olderDeals.filter(row => !recentIds.has(row._id))];
+  const closedDeals = deals.filter(row => row.status === 'completed' || row.status === 'cancelled');
+  function loadOlderDeals() {
+    const cursor = closedDeals[closedDeals.length - 1]?._id;
+    if (!cursor || busy) return;
+    void run(async () => {
+      const rows = await api<Deal[]>('/deals?before=' + cursor);
+      if (currentToken.current !== token) return;
+      setOlderDeals(current => [...new Map([...current, ...rows].map(row => [row._id, row])).values()]);
+      setEndHistory(rows.length < 75);
+    });
+  }
   const [selectedDeal, setSelectedDeal] = useState('');
-  const [points, setPoints] = useState<{ balance: number; entries: Point[] }>({ balance: 0, entries: [] });
+  const [points, setPoints] = useState<{ balance: number; held?: number; entries: Point[] }>({ balance: 0, entries: [] });
   const [message, setMessage] = useState('');
   const [turns, setTurns] = useState<AiTurn[]>([]);
   const [assistantPending, setAssistantPending] = useState('');
@@ -197,7 +212,7 @@ export default function EduShare() {
     const previous = previousToken.current;
     previousToken.current = token;
     if (!previous || token) return;
-    setTurns([]); setAssistantPending(''); setAssistantBalance(undefined); setQuestion(''); setDeals([]); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
+    setTurns([]); setAssistantPending(''); setAssistantBalance(undefined); setQuestion(''); setDeals([]); setOlderDeals([]); setEndHistory(false); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
     setMessage(''); setChatAttachment(undefined); setChatDocument(null); setProfilePerson(undefined); setPoints({ balance: 0, entries: [] }); publishDraft.reset(); setPublishChecked(false); setEditing('');
     setProfileName(''); setAvatar(''); setEducation(emptyEducation); setEvidence(''); setReason(''); setRating(0); setPlace(''); setPickup(''); setAppointment(null);
     activeChat.current = ''; libraryDirty.current = false; setLibrary(emptyLibrary); setLibraryFilter(''); setLibraryQuery(''); setModerationNotices([]);
@@ -235,7 +250,7 @@ export default function EduShare() {
     if (page !== 'detail' || doc.status !== 'approved' || doc.type === 'digital' || doc.fulfilled || doc.id.startsWith('sample')) return;
     let active = true;
     void api<Listing>('/documents/' + encodeURIComponent(doc.id)).then(latest => {
-      if (active && latest.fulfilled) setDoc(current => current.id === latest.id ? latest : current);
+      if (active) setDoc(current => current.id === latest.id ? latest : current);
     }).catch(() => {});
     return () => { active = false; };
   }, [api, page, doc.id, doc.type, doc.status, doc.fulfilled]);
@@ -354,6 +369,7 @@ export default function EduShare() {
     return !value.fulfilled && fulfilledIds.has(value.id) ? { ...value, fulfilled: true } : value;
   }
   function bookListing(listing = doc) {
+    if (listing.reservation) { setNotice(price(listing)); return; }
     if (withAvailability(listing).fulfilled) { setNotice('Tài liệu đã được giao.'); return; }
     if (!listing.owner) return;
     if (me && listing.owner.id === me.id) { setNotice('Đây là tài liệu của bạn.'); return; }
@@ -567,7 +583,7 @@ export default function EduShare() {
   const detailDocument = withAvailability(doc);
   const outsideRegion = !!doc.owner?.region && doc.owner.region !== viewerRegion;
   const digital = doc.type === 'digital';
-  const bookable = chatListing && chatListing.owner?.id === peer.id && (chatListing.type === 'sale' || chatListing.type === 'points') &&
+  const bookable = chatListing && !chatListing.reservation && chatListing.owner?.id === peer.id && (chatListing.type === 'sale' || chatListing.type === 'points') &&
     chatListing.status === 'approved' && chatListing.owner.region === viewerRegion;
 
   const content = (
@@ -581,7 +597,7 @@ export default function EduShare() {
       submit={askAssistant} onBack={goBack} onWallet={() => openWorkspacePage('wallet')}
       onSource={id => void run(async () => showListing(await api<Listing>('/documents/' + encodeURIComponent(id))))} /> :
     page === 'detail' && digital ? <>
-      <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={() => saveListing(doc)} busy={busy} />
+      <DocumentHeader doc={doc} onReport={doc.status === 'approved' ? reportListing : undefined} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={() => saveListing(doc)} busy={busy} />
       {!!notice && <View style={styles.siteFooterInner}>
         <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>
       </View>}
@@ -642,7 +658,7 @@ export default function EduShare() {
         <Text style={styles.small}>{new Date(entry.createdAt).toLocaleString('vi-VN')}</Text>
       </View>)}
       {page === 'notifications' && (deals.length ? deals.map(deal => <Pressable accessibilityRole="button" key={deal._id} style={styles.panel} onPress={() => { setSelectedDeal(deal._id); open('dealProgress'); }}>
-        <Text style={styles.bold}>{status[deal.status]}</Text><Text>{deal.document?.title || 'Tài liệu'}</Text><Text style={styles.small}>{deal.counterparty?.name} · {deal.time}</Text>
+        <Text style={styles.bold}>{deal.cancellationReason || timeNotice(deal) || status[deal.status]}</Text><Text>{deal.document?.title || 'Tài liệu'}</Text><Text style={styles.small}>{deal.counterparty?.name} · {deal.time}</Text>
       </Pressable>) : !moderationNotices.length && <Text>Chưa có thông báo.</Text>)}
       {page === 'detail' && <DocumentScreen doc={detailDocument} api={api} viewerRegion={viewerRegion} onReport={reportListing} onProfile={showPeer} />}
       {page === 'appointment' && <AppointmentForm doc={doc} api={api} place={place} pickup={pickup} appointment={appointment}
@@ -651,10 +667,17 @@ export default function EduShare() {
       {page === 'deals' && <>
         <DealsScreen dealFilter={dealFilter} setDealFilter={setDealFilter}
           visibleDeals={visibleDeals} onSelectDeal={openDeal} />
+        {!endHistory && closedDeals.length >= 75 && !['requested', 'scheduled'].includes(dealFilter) &&
+          <Button caption="Xem thêm lịch sử" alt disabled={busy} onPress={loadOlderDeals} />}
         {me && <PreviousSwapOffers api={api} userId={me.id}
           onCompleted={() => { void api<Deal[]>('/deals').then(setDeals).catch(() => {}); }} />}
       </>}
-      {page === 'dealProgress' && currentDeal && me && <DealProgress deal={currentDeal} viewerId={me.id} busy={busy}
+      {page === 'dealProgress' && currentDeal && me && <DealProgress key={currentDeal._id} deal={currentDeal} viewerId={me.id} busy={busy}
+        onTime={(action, time) => void run(async () => {
+          const result = await api<Deal>('/deals/' + currentDeal._id + '/time', 'POST', { action, time });
+          if (currentToken.current === token) setDeals(rows => rows.map(row => row._id === result._id
+            ? { ...row, ...result, proposedTime: result.proposedTime, proposedBy: result.proposedBy } : row));
+        })}
         onProfile={showPeer} onCancel={() => void act(currentDeal._id, 'cancel')} onHistory={() => showDeals()} />}
       {page === 'handoff' && currentDeal && ['scheduled', 'waiting'].includes(currentDeal.status) && me && <>
         <DealSummary deal={currentDeal} />
@@ -689,7 +712,9 @@ export default function EduShare() {
           <Button caption={isPublishedListingType(item.type) ? 'Sửa và gửi lại' : 'Chọn hình thức giao dịch mới'}
             onPress={() => editListing(item)} />}
       </View>) : <Text>Chưa có bài đăng.</Text>)}
-      {page === 'wallet' && <><WalletCard balance={points.balance} onPublish={startPublish} />{points.entries.map(p => <View key={p._id} style={styles.panel}><Text style={styles.bold}>{p.amount > 0 ? '+' : ''}{p.amount} điểm</Text><Text>{p.reason}</Text></View>)}</>}
+      {page === 'wallet' && <><WalletCard balance={points.balance} onPublish={startPublish} />
+        <Text style={styles.bold}>Đang tạm giữ · {points.held ?? 0} EduPoints</Text>
+        {points.entries.map(p => <View key={p._id} style={styles.panel}><Text style={styles.bold}>{p.amount > 0 ? '+' : ''}{p.amount} điểm</Text><Text>{p.reason}</Text></View>)}</>}
       {page === 'community' && me && <CommunityScreen api={api} region={me.region} viewer={me} inbox={openInbox} openProfile={showPeer}
         scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })}
         openDoc={id => void run(async () => showListing(await api<Listing>('/documents/' + id)))} />}
@@ -704,9 +729,9 @@ export default function EduShare() {
     </ScrollView>
     {page === 'detail' && (doc.type === 'sale' || doc.type === 'points') && doc.owner && doc.owner.id !== me?.id && doc.status === 'approved' && <DocumentActions>
       <DocumentAction label="Chat riêng 1-1" icon="chatbubble-outline" outline onPress={() => startChat(doc.owner, doc)} />
-      <DocumentAction label={detailDocument.fulfilled ? 'Đã giao nhận' : outsideRegion ? 'Đặt hẹn chỉ trong nội vùng' :
+      <DocumentAction label={detailDocument.fulfilled ? 'Đã giao nhận' : detailDocument.reservation ? price(detailDocument) : outsideRegion ? 'Đặt hẹn chỉ trong nội vùng' :
         doc.type === 'sale' ? 'Đặt mua & giao nhận' : 'Dùng EduPoints & hẹn nhận'}
-        wide icon="calendar-outline" onPress={() => bookListing()} disabled={!!detailDocument.fulfilled || outsideRegion || busy} />
+        wide icon="calendar-outline" onPress={() => bookListing()} disabled={!!detailDocument.fulfilled || !!detailDocument.reservation || outsideRegion || busy} />
     </DocumentActions>}
     {page === 'profile' && profilePerson && profilePerson.id !== me?.id && !profilePerson.id.startsWith('sample') && <DocumentActions>
       <DocumentAction label={'Nhắn tin riêng cho ' + profilePerson.name} icon="chatbubble-outline"
@@ -722,7 +747,9 @@ export default function EduShare() {
       <DocumentAction label="Gửi đánh giá" icon="send-outline" disabled={busy || !rating || !message.trim() || !!currentDeal.reviewed}
         onPress={() => void run(async () => {
           await api('/reviews', 'POST', { deal: currentDeal._id, rating, text: message.trim() });
-          setDeals(rows => rows.map(deal => deal._id === currentDeal._id ? { ...deal, reviewed: true } : deal));
+          const markReviewed = (rows: Deal[]) => rows.map(deal => deal._id === currentDeal._id ? { ...deal, reviewed: true } : deal);
+          setDeals(markReviewed);
+          setOlderDeals(markReviewed);
           if (!back()) open('dealProgress');
         })} />
     </DocumentActions>}

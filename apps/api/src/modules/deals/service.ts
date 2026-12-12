@@ -1,3 +1,4 @@
+import { parseAppointment, appointmentTimestamp } from '../../../../../packages/contracts/appointment.js';
 import { createHash, randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 import { z } from 'zod';
@@ -45,6 +46,7 @@ async function rewardHandoff(deal: InstanceType<typeof models.deals>, now: Date,
 
 export function createDeal(user: User, input: { doc: string; location: string; time: string; pickup?: string }) {
   return mongoose.connection.transaction(async session => {
+    if (expired(input.time)) return fail(400, 'Hãy chọn giờ hẹn trong tương lai.');
     const doc = await models.docs.findOne({ _id: input.doc, status: 'approved' }).session(session) || fail(404, 'Không tìm thấy tài liệu.');
     if ((doc.type !== 'points' && doc.type !== 'sale') || doc.owner === user.id) return fail(400, 'Chỉ đặt hẹn mới cho tài liệu Đổi điểm hoặc Bán giá rẻ.');
     const seller = await models.users.findById(doc.owner).session(session) || fail(404, 'Không tìm thấy người đăng.');
@@ -56,6 +58,7 @@ export function createDeal(user: User, input: { doc: string; location: string; t
     if (doc.type === 'points' && buyer.points < doc.price!) {
       return fail(409, `Không đủ điểm. Bạn có ${buyer.points} điểm, cần thêm ${doc.price! - buyer.points} điểm để đặt lịch.`);
     }
+    if (await models.deals.exists({ doc: doc.id, status: { $in: activeStates } }).session(session)) return fail(409, 'Sách đã có người đặt hẹn.');
     if (await models.deals.exists({ doc: doc.id, status: 'completed' }).session(session)) return fail(409, 'Tài liệu đã được giao.');
     const available = await models.docs.updateOne({ _id: doc.id, status: 'approved' }, { $inc: { dealVersion: 1 } }, { session });
     if (!available.matchedCount) return fail(409, 'Tài liệu đã bị gỡ.');
@@ -66,27 +69,113 @@ export function createDeal(user: User, input: { doc: string; location: string; t
   });
 }
 
-export function updateDeal(userId: string, id: string, action: DealAction) {
+export const activeStates = ['requested', ...handoffStates];
+type Deal = InstanceType<typeof models.deals>;
+
+function expired(time?: string | null) {
+  const date = parseAppointment(time || '');
+  return !date || appointmentTimestamp(date) <= Date.now();
+}
+
+async function cancel(deal: Deal, session: mongoose.ClientSession, reason?: string) {
+  const hold = deal.type === 'points' && await models.points.findOne({
+    key: 'hold:' + deal.id, user: deal.buyer, amount: { $lt: 0 },
+  }).session(session);
+  if (hold && !await models.points.exists({ key: 'refund:' + deal.id }).session(session)) {
+    await delta(deal.buyer!, 'refund:' + deal.id, -hold.amount!, 'Hoàn điểm khi hủy', session);
+  }
+  deal.set({ status: 'cancelled', cancellationReason: reason, proposedTime: undefined, proposedBy: undefined });
+  // QR fields are excluded by default, so explicitly unset them even on a partial read.
+  await models.deals.updateOne({ _id: deal._id }, { $unset: { qrHash: 1, qrExpires: 1 } }, { session });
+  return deal.save({ session });
+}
+
+export async function cancelRemovedListing(doc: string, session: mongoose.ClientSession) {
+  const deals = await models.deals.find({ doc, status: { $in: activeStates } }).session(session);
+  for (const deal of deals) await cancel(deal, session, 'Bài đăng đã bị quản trị viên gỡ.');
+  return deals;
+}
+
+// Only reconcile explicit removals. Never infer cancellation from a missing record.
+export async function reconcileRemovedDeals() {
+  const active = await models.deals.distinct('doc', { status: { $in: activeStates } });
+  const ids = active.filter(id => id && mongoose.isObjectIdOrHexString(id));
+  const removed = await models.docs.distinct('_id', { _id: { $in: ids }, status: 'removed' });
+  for (const _id of removed) {
+    await mongoose.connection.transaction(async session => {
+      if (await models.docs.exists({ _id, status: 'removed' }).session(session)) {
+        await cancelRemovedListing(String(_id), session);
+      }
+    });
+  }
+}
+
+// Also handles appointments created before the expiry job existed.
+export async function expireRequests() {
+  const requests = models.deals.find({ status: 'requested' }).select('time').lean().cursor();
+  for await (const request of requests) {
+    if (!expired(request.time)) continue;
+    await mongoose.connection.transaction(async session => {
+      const deal = await models.deals.findOne({ _id: request._id, status: 'requested' }).session(session);
+      if (deal && expired(deal.time)) await cancel(deal, session, 'Đã quá giờ hẹn trước khi chốt lịch.');
+    });
+  }
+}
+
+async function requireListing(deal: Deal, session: mongoose.ClientSession) {
+  if (!await models.docs.exists({ _id: deal.doc, owner: deal.seller, status: 'approved' }).session(session)) {
+    return fail(409, 'Bài đăng không còn khả dụng.');
+  }
+}
+
+export function changeTime(userId: string, id: string, action: 'propose' | 'agree' | 'decline', time: string) {
   return mongoose.connection.transaction(async session => {
+    const deal = await models.deals.findOne({ _id: id, status: { $in: handoffStates },
+      $or: [{ buyer: userId }, { seller: userId }] }).session(session);
+    if (!deal) return fail(409, 'Chỉ đổi giờ cho lịch đã chốt.');
+    await requireListing(deal, session);
+    if (action !== 'decline' && expired(time)) return fail(409, 'Hãy chọn giờ hẹn trong tương lai.');
+    if (action === 'propose') {
+      if (time === deal.time || (deal.proposedTime && !expired(deal.proposedTime))) {
+        return fail(409, 'Giờ trùng lịch hiện tại hoặc còn đề xuất đang chờ.');
+      }
+      deal.set({ proposedTime: time, proposedBy: userId });
+    } else {
+      if (deal.proposedTime !== time || (action === 'agree' && deal.proposedBy === userId)) {
+        return fail(409, 'Đề xuất không còn hợp lệ hoặc cần bên kia xác nhận.');
+      }
+      if (action === 'agree') {
+        deal.time = time;
+        await models.deals.updateOne({ _id: id }, { $unset: { qrHash: 1, qrExpires: 1 } }, { session });
+      }
+      deal.set({ proposedTime: undefined, proposedBy: undefined });
+    }
+    return deal.save({ session });
+  });
+}
+
+export async function updateDeal(userId: string, id: string, action: DealAction) {
+  const result = await mongoose.connection.transaction(async session => {
     const deal = await models.deals.findById(id).session(session);
     if (!deal || (deal.buyer !== userId && deal.seller !== userId)) return fail(404, 'Không tìm thấy giao dịch.');
     if (action === 'accept' && deal.status === 'requested' && deal.seller === userId) {
+      if (expired(deal.time)) return cancel(deal, session, 'Đã quá giờ hẹn trước khi chốt lịch.');
+      await requireListing(deal, session);
       await lockParticipants(deal.buyer!, deal.seller!, session, 'Không thể chốt lịch vì một tài khoản bị hạn chế hoặc đã khóa.');
       if (deal.type === 'points' && !await models.points.exists({ key: 'hold:' + deal.id }).session(session)) {
         await delta(deal.buyer!, 'hold:' + deal.id, -deal.price!, 'Giữ điểm khi chốt lịch', session);
       }
       deal.status = 'scheduled';
     } else if (action === 'cancel' && ['requested', ...handoffStates].includes(deal.status!)) {
-      deal.status = 'cancelled';
-      if (deal.type === 'points' && await models.points.exists({ key: 'hold:' + deal.id }).session(session)) {
-        await delta(deal.buyer!, 'refund:' + deal.id, deal.price!, 'Hoàn điểm khi hủy', session);
-      }
+      return cancel(deal, session);
     } else if (action === 'confirm') {
       return fail(409, 'Hãy quét mã QR để xác nhận giao nhận.');
     } else return fail(409, 'Thao tác không phù hợp với trạng thái hiện tại.');
     await deal.save({ session });
     return deal;
   });
+  if (action === 'accept' && result.status === 'cancelled') return fail(409, result.cancellationReason!);
+  return result;
 }
 
 export const checkHandoffCode = z.string().trim().regex(/^[a-f0-9]{32}$/i).transform(code => code.toLowerCase());
@@ -96,10 +185,13 @@ export function newHandoffCode() {
 }
 export async function issueHandoff(userId: string, id: string) {
   const { code, expires } = newHandoffCode();
-  const deal = await models.deals.findOneAndUpdate({ _id: id, seller: userId, status: { $in: handoffStates } },
-    { $set: { qrHash: hashHandoffCode(code), qrExpires: expires, qrRequired: true } });
-  if (!deal) return fail(409, 'Người giao chỉ có thể tạo mã sau khi đã chốt lịch.');
-  return { code, expires };
+  return mongoose.connection.transaction(async session => {
+    const deal = await models.deals.findOneAndUpdate({ _id: id, seller: userId, status: { $in: handoffStates } },
+      { $set: { qrHash: hashHandoffCode(code), qrExpires: expires, qrRequired: true } }, { session });
+    if (!deal) return fail(409, 'Người giao chỉ có thể tạo mã sau khi đã chốt lịch.');
+    await requireListing(deal, session);
+    return { code, expires };
+  });
 }
 export function scanHandoff(userId: string, id: string, code: string) {
   return mongoose.connection.transaction(async session => {
@@ -110,7 +202,8 @@ export function scanHandoff(userId: string, id: string, code: string) {
     if (!handoffStates.includes(deal.status!) || deal.qrHash !== hashHandoffCode(code) || !deal.qrExpires || deal.qrExpires <= now) {
       return fail(409, 'Mã QR không hợp lệ, đã hết hạn hoặc lịch hẹn chưa được chốt.');
     }
-    deal.set({ status: 'completed', confirmations: [deal.seller, deal.buyer], qrVerifiedAt: now, qrHash: undefined, qrExpires: undefined });
+    await requireListing(deal, session);
+    deal.set({ status: 'completed', proposedTime: undefined, proposedBy: undefined, confirmations: [deal.seller, deal.buyer], qrVerifiedAt: now, qrHash: undefined, qrExpires: undefined });
     await rewardHandoff(deal, now, session);
     await deal.save({ session });
     return deal;

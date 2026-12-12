@@ -5,7 +5,7 @@ export type LibraryData = { rows: Listing[]; saved: string[]; recent: string[]; 
 export type User = SessionUser;
 export type ModerationNotice = { id: string; title: string; action: string; note?: string; createdAt: string };
 export type AiTurn = { question: string; answer: string; mode?: 'ai' | 'catalog' | 'guide'; sources: AssistantSource[] };
-export type Deal = { _id: string; doc: string; buyer: string; seller: string; type: string; price: number; time: string; location: string; pickupKind?: string; pickupDemo?: boolean; status: string; confirmations: string[]; qrRequired?: boolean; qrVerifiedAt?: string; reviewed?: boolean; counterparty?: PublicUser; document?: { title: string; cover?: string } };
+export type Deal = { proposedTime?: string; proposedBy?: string; cancellationReason?: string; _id: string; doc: string; buyer: string; seller: string; type: string; price: number; time: string; location: string; pickupKind?: string; pickupDemo?: boolean; status: string; confirmations: string[]; qrRequired?: boolean; qrVerifiedAt?: string; reviewed?: boolean; counterparty?: PublicUser; document?: { title: string; cover?: string } };
 export type Conversation = PublicUser & { lastMessage?: Pick<Message, 'text' | 'from' | 'createdAt'> };
 export type Message = { _id: string; from: string; text: string; doc?: string; attachment?: ChatAttachment; createdAt?: string };
 export type Point = { _id: string; amount: number; reason: string };
@@ -14,6 +14,9 @@ export const status: Record<string, string> = { requested: 'Chờ người đăn
 export const money = (n: number) => n.toLocaleString('vi-VN') + ' ₫';
 export const price = (doc: Listing) => {
   if (doc.type === 'digital') return 'Miễn phí';
+  if (doc.reservation === 'requested') return 'Đang chờ xác nhận';
+  if (doc.reservation === 'scheduled') return 'Đã có người đặt';
+  if (doc.reservation === 'unavailable') return 'Không khả dụng';
   if (doc.fulfilled) return doc.type === 'sale' ? 'Đã bán' : doc.type === 'gift' ? 'Đã tặng' : 'Đã đổi';
   if (doc.type === 'gift') return 'Miễn phí';
   if (doc.type === 'barter') return 'Đổi sách 1-1';

@@ -1,12 +1,10 @@
 import { Router } from 'express';
-import mongoose from 'mongoose';
 import { z } from 'zod';
 import { models } from '../../models.js';
-import { requireStudent, checkParticipation } from '../../middlewares/auth.js';
+import { requireStudent } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
-import { objectId, text } from '../../validation.js';
-import { delta } from '../points/service.js';
-import { answerPdf, approvedStudyDocument, excerpt, indexPdf, pdfPageCount, prepareStudy, quizSchema, renderPdfPage } from './content.js';
+import { objectId } from '../../validation.js';
+import { excerpt, indexPdf, pdfPageCount, prepareStudy, renderPdfPage } from './content.js';
 
 import { sendDocumentView, sendViewerAsset } from './document-view.js';
 
@@ -45,34 +43,7 @@ router.get('/study/:id/info', async (req, res) => {
 router.get('/study/:id', async (req, res) => {
   await requireStudent(req);
   const result = await prepareStudy(objectId.parse(req.params.id));
-  res.json({ ...result, quiz: result.quiz.map(({ question, options }) => ({ question, options })) });
+  res.json(result);
 });
-router.post('/study/:id/ask', async (req, res) => {
-  await requireStudent(req);
-  const { question } = z.object({ question: text(1000) }).parse(req.body);
-  res.json(await answerPdf(objectId.parse(req.params.id), question));
-});
-router.post('/study/:id/quiz', async (req, res) => {
-  const user = await requireStudent(req);
-  checkParticipation(user);
-  const id = objectId.parse(req.params.id);
-  const { answers } = z.object({ answers: z.array(z.number().int().min(0).max(3)).length(3) }).parse(req.body);
-  await approvedStudyDocument(id);
-  const indexed = await models.study.findOne({ doc: id });
-  const quiz = quizSchema.safeParse(indexed?.quiz);
-  if (!quiz.success) return fail(409, 'Quiz chưa sẵn sàng.');
-  const key = 'study-quiz:' + user.id + ':' + id;
-  let awarded = false;
-  try {
-    awarded = await mongoose.connection.transaction(async session => {
-      if (await models.points.exists({ key }).session(session)) return false;
-      await delta(user.id, key, 5, 'Hoàn thành quiz học liệu', session);
-      return true;
-    });
-  } catch (error) {
-    if ((error as { code?: number }).code !== 11000) throw error;
-  }
-  const results = quiz.data.map(({ answer, explanation, page }, index) => ({ correct: answers[index] === answer, answer, explanation, page }));
-  res.json({ score: results.filter(item => item.correct).length, awarded, results });
-});
+
 export default router;

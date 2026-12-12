@@ -22,8 +22,9 @@ export const listingCategoryExpression = {
 };
 
 export async function findAvailableDocuments(match: Record<string, unknown>, limit: number, fields?: Record<string, 1>, ranking: PipelineStage[] = []) {
+  const unavailable = await models.users.distinct('_id', { status: { $in: ['locked', 'restricted'] } });
   return models.docs.aggregate<StoredDocument>([
-    { $match: { $and: [match, { type: { $in: publishedListingTypes } }] } },
+    { $match: { $and: [match, { owner: { $nin: unavailable.map(String) }, type: { $in: publishedListingTypes } }] } },
     { $sort: { createdAt: -1 } },
     { $project: { pdf: 0, storedPdfUrl: 0, pdfThumbnail: 0, obsoleteWordUrl: 0 } },
     { $set: { listingId: { $toString: '$_id' } } },
@@ -31,24 +32,27 @@ export async function findAvailableDocuments(match: Record<string, unknown>, lim
       from: models.deals.collection.name,
       localField: 'listingId',
       foreignField: 'doc',
-      pipeline: [{ $match: { status: 'completed' } }, { $limit: 1 }, { $project: { _id: 1 } }],
-      as: 'completedDeals',
+      pipeline: [{ $match: { status: { $in: ['requested', 'scheduled', 'waiting', 'completed'] } } }, { $limit: 1 }, { $project: { _id: 1 } }],
+      as: 'claims',
     } },
-    { $match: { $or: [{ type: 'digital' }, { 'completedDeals.0': { $exists: false } }] } },
+    { $match: { $or: [{ type: 'digital' }, { 'claims.0': { $exists: false } }] } },
     ...ranking,
     { $limit: limit },
-    { $project: fields ?? { listingId: 0, completedDeals: 0 } },
+    { $project: fields ?? { listingId: 0, claims: 0 } },
   ]);
 }
 
-async function serialize(item: Document, fulfilled?: boolean) {
+async function serialize(item: Document, state?: string) {
   const user = await models.users.findById(item.owner);
   const { pdf: _pdf, storedPdfUrl: _storedPdfUrl, obsoleteWordUrl: _obsoleteWordUrl, pdfThumbnail: _pdfThumbnail, ...data } = item.toObject();
   const type = item.type;
   const category = listingTypes.some(value => value === type) ? listingCategory(type as ListingType, data.category) : data.category;
   const studyAvailable = type === 'digital' && !!item.fileName && !item.fileUrl;
   return { ...data, category, studyAvailable,
-    ...(studyAvailable && isWordFormat(item.fileFormat) && { fileFormat: 'pdf', fileName: readingFileName(item), sourceFileFormat: item.fileFormat }), id: item.id, owner: user ? publicUser(user) : null, fulfilled };
+    ...(studyAvailable && isWordFormat(item.fileFormat) && { fileFormat: 'pdf', fileName: readingFileName(item), sourceFileFormat: item.fileFormat }), id: item.id, owner: user ? publicUser(user) : null,
+    fulfilled: state === 'completed',
+    reservation: user?.status === 'locked' || user?.status === 'restricted' ? 'unavailable' :
+      state === 'requested' ? 'requested' : state === 'scheduled' || state === 'waiting' ? 'scheduled' : undefined };
 }
 
 export function serializeDoc(item: Document) {
@@ -57,8 +61,9 @@ export function serializeDoc(item: Document) {
 
 export async function serializeDocuments(items: Document[]) {
   const physicalIds = items.filter(item => item.type && item.type !== 'digital').map(item => item.id);
-  const fulfilled = new Set(physicalIds.length ? await models.deals.distinct('doc', {
-    doc: { $in: physicalIds }, status: 'completed',
-  }) : []);
-  return Promise.all(items.map(item => serialize(item, fulfilled.has(item.id))));
+  const claims = physicalIds.length ? await models.deals.find({
+    doc: { $in: physicalIds }, status: { $in: ['requested', 'scheduled', 'waiting', 'completed'] },
+  }).select('doc status').lean() : [];
+  const states = new Map(claims.map(c => [c.doc, c.status]));
+  return Promise.all(items.map(item => serialize(item, states.get(item.id) || undefined)));
 }

@@ -70,7 +70,10 @@ router.put('/community/:id/reaction', async (req, res) => {
 router.get('/community/:id/comments', async (req, res) => {
   const user = await requireStudent(req);
   const post = await visiblePost(user, objectId.parse(req.params.id));
-  const rows = await models.communityComments.find({ post: post.id }).sort({ _id: 1 }).limit(150);
+  const before = objectId.optional().parse(req.query.before);
+  const limit = z.coerce.number().int().min(1).max(150).default(150).parse(req.query.limit);
+  const rows = (await models.communityComments.find({ post: post.id, ...(before && { _id: { $lt: before } }) })
+    .sort({ _id: -1 }).limit(limit)).reverse();
   const [people, docs] = await Promise.all([
     models.users.find({ _id: { $in: rows.map(item => item.author) } }),
     models.docs.find({ _id: { $in: rows.flatMap(item => item.doc ? [item.doc] : []) }, status: 'approved' }).select('title type subject category price hasPdfThumbnail pdfPageCount'),

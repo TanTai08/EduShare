@@ -24,7 +24,7 @@ export const models = {
   })),
   deals: mongoose.model('Deal', new Schema({
     doc: String, buyer: String, seller: String, type: String, price: Number, location: String,
-    time: String, status: String, confirmations: [String], pickup: String, pickupKind: String, pickupDemo: Boolean, qrRequired: Boolean, qrVerifiedAt: Date,
+    time: String, proposedTime: String, proposedBy: String, status: String, cancellationReason: String, confirmations: [String], pickup: String, pickupKind: String, pickupDemo: Boolean, qrRequired: Boolean, qrVerifiedAt: Date,
     qrHash: { type: String, select: false }, qrExpires: { type: Date, select: false },
   }, { timestamps: true })),
   pdfReviewLocks: mongoose.model('PdfReviewLock', new Schema({ _id: String, version: Number })),
@@ -40,7 +40,7 @@ export const models = {
   }, { timestamps: true }).index({ from: 1, createdAt: -1, _id: -1 }).index({ to: 1, createdAt: -1, _id: -1 })),
   study: mongoose.model('StudyMaterial', new Schema({
     doc: { type: String, unique: true }, pages: [{ _id: false, page: Number, text: String }],
-    pageCount: Number, paginationVersion: Number, summary: [String], quiz: Schema.Types.Mixed,
+    pageCount: Number, paginationVersion: Number, summary: [String],
   }, { timestamps: true })),
   pickupPlaces: mongoose.model('PickupPlace', new Schema({
     name: String, address: String, region: String, kind: String, active: Boolean, demo: Boolean,
@@ -59,7 +59,7 @@ export const models = {
   }, { timestamps: true }).index({ scope: 1, region: 1, createdAt: -1 })),
   communityComments: mongoose.model('CommunityComment', new Schema({
     post: String, author: String, parent: String, body: String, doc: String,
-  }, { timestamps: true }).index({ post: 1, createdAt: 1 })),
+  }, { timestamps: true }).index({ post: 1, createdAt: 1 }).index({ post: 1, _id: 1 })),
   communityReactions: mongoose.model('CommunityReaction', new Schema({
     post: String, user: String, kind: String,
   }).index({ post: 1, user: 1 }, { unique: true })),
@@ -88,6 +88,7 @@ export const models = {
     deal: String, from: String, to: String, rating: Number, text: String,
   }, { timestamps: true }).index({ deal: 1, from: 1 }, { unique: true }).index({ to: 1 })),
 };
+models.deals.schema.index({ status: 1, doc: 1 });
 const claimedDeal = { $in: ['requested', 'scheduled', 'waiting', 'completed'] };
 models.deals.schema.index({ doc: 1 }, { unique: true, partialFilterExpression: { status: claimedDeal } });
 models.deals.schema.index({ doc: 1, status: 1 });

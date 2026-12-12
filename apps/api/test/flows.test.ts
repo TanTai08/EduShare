@@ -1,0 +1,196 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { once } from 'node:events';
+import type { AddressInfo } from 'node:net';
+import test from 'node:test';
+import mongoose from 'mongoose';
+import { createApp } from '../src/app.js';
+import { connectDatabase } from '../src/config/database.js';
+import { models } from '../src/models.js';
+import { createSession } from '../src/modules/auth/session.js';
+import { expireRequests, reconcileRemovedDeals, updateDeal } from '../src/modules/deals/service.js';
+
+const port = process.env.EDUSHARE_TEST_MONGO_PORT;
+test('Student and admin flows on an isolated replica set', { skip: !port }, async t => {
+  assert.match(port!, /^\d{1,5}$/);
+  const db = 'test_flows_' + randomUUID().replaceAll('-', '');
+  await connectDatabase('mongodb://127.0.0.1:' + port + '/' + db);
+  const server = createApp().listen(0, '127.0.0.1');
+  t.after(async () => {
+    server.close();
+    if (mongoose.connection.name === db) await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  });
+  await once(server, 'listening');
+  const url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
+  async function member(name: string, role = 'student') {
+    const user = await models.users.create({ name, email: name + '@example.org', points: 50, region: 'Đà Nẵng', role });
+    const { token } = await createSession(user);
+    return { id: user.id, async call(path: string, data?: unknown, status = 200, method = data ? 'POST' : 'GET') {
+      const response = await fetch(url + path, { method, body: JSON.stringify(data),
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
+      const result = await response.json().catch(() => null);
+      assert.equal(response.status, status, path + ' ' + JSON.stringify(result?.error));
+      return result;
+    } };
+  }
+  const admin = await member('admin', 'admin'), seller = await member('seller'), buyer = await member('buyer'), other = await member('other');
+  const book = (owner = seller.id, status = 'approved') =>
+    models.docs.create({ owner, type: 'points', title: 'Lập trình', price: 15, status });
+  const request = (doc: string, status = 201) => buyer.call('/deals', { doc, location: 'Thư viện', time: '14:00 · 15/12/2099' }, status);
+  const accept = (id: string, status = 200) => seller.call('/deals/' + id + '/action', { action: 'accept' }, status);
+  const qr = (id: string, status = 200) => seller.call('/deals/' + id + '/qr', {}, status);
+  const scan = (id: string, code: string, status = 200) => buyer.call('/deals/' + id + '/scan', { code }, status);
+  async function remove(doc: string) {
+    const report = await other.call('/reports', { doc, reason: 'Sai mô tả', description: 'Cần kiểm tra' }, 201);
+    await admin.call('/admin/reports/' + report._id + '/decision', { action: 'remove', note: 'Đã xác minh' });
+  }
+  const visible = async (id: string) => (await other.call('/documents')).some((d: { id: string }) => d.id === id);
+
+  await t.test('removal before acceptance cancels the request and prevents reservation', async () => {
+    const doc = await book();
+    const { _id } = await request(doc.id);
+    assert.equal(await visible(doc.id), false);
+    assert.equal((await other.call('/documents/' + doc.id)).reservation, 'requested');
+    await remove(doc.id);
+    await accept(_id, 409);
+    assert.equal((await models.deals.findById(_id))?.status, 'cancelled');
+    assert.equal((await buyer.call('/points')).balance, 50);
+  });
+
+  await t.test('removal releases held points exactly once and revokes issued QR', async () => {
+    const doc = await book();
+    const { _id } = await request(doc.id);
+    await accept(_id);
+    const { code } = await qr(_id);
+    assert.equal((await buyer.call('/points')).held, 15);
+    assert.equal(await visible(doc.id), false);
+    await remove(doc.id);
+    await qr(_id, 409);
+    await scan(_id, code, 409);
+    await buyer.call('/deals/' + _id + '/action', { action: 'cancel' }, 409);
+    const wallet = await buyer.call('/points');
+    assert.equal(wallet.balance, 50);
+    assert.equal(wallet.held, 0);
+    assert.equal(await models.points.countDocuments({ key: 'refund:' + _id }), 1);
+    assert.equal((await models.deals.findById(_id).select('+qrHash'))?.qrHash, undefined);
+  });
+
+  await t.test('expired requests release books on accept and in background', async () => {
+    for (const sweep of [true, false]) {
+      const doc = await book();
+      const { _id } = await request(doc.id);
+      await models.deals.updateOne({ _id }, { time: '10:00 · 01/01/2020' });
+      if (sweep) await expireRequests();
+      await accept(_id, 409);
+      assert.equal(await visible(doc.id), true);
+      assert.equal((await buyer.call('/points')).held, 0);
+    }
+  });
+
+  await t.test('rescheduling requires both parties, invalidates old QR and keeps one hold', async () => {
+    const doc = await book();
+    const { _id } = await request(doc.id);
+    await accept(_id);
+    const { code } = await qr(_id);
+    const path = '/deals/' + _id + '/time';
+    const time = '10:00 · 16/12/2099';
+    await buyer.call(path, { action: 'propose', time });
+    await buyer.call(path, { action: 'agree', time }, 409);
+    assert.equal((await seller.call(path, { action: 'agree', time })).time, time);
+    assert.equal((await buyer.call('/points')).held, 15);
+    await scan(_id, code, 409);
+    await remove(doc.id);
+    assert.equal((await buyer.call('/points')).balance, 50);
+  });
+
+  await t.test('older removed listings are reconciled once, even across restarts', async () => {
+    const doc = await book();
+    const { _id } = await request(doc.id);
+    await accept(_id);
+    await models.docs.updateOne({ _id: doc.id }, { status: 'removed' });
+    await qr(_id, 409);
+    await reconcileRemovedDeals();
+    await reconcileRemovedDeals();
+    assert.equal((await buyer.call('/points')).balance, 50);
+    assert.equal(await models.points.countDocuments({ key: 'refund:' + _id }), 1);
+  });
+
+  await t.test('concurrent cancellation and removal cannot double refund', async () => {
+    const doc = await book();
+    const { _id } = await request(doc.id);
+    await accept(_id);
+    await Promise.all([remove(doc.id), updateDeal(buyer.id, _id, 'cancel').catch(error => assert.equal(error.status, 409))]);
+    assert.equal((await buyer.call('/points')).balance, 50);
+    assert.equal(await models.points.countDocuments({ key: 'refund:' + _id }), 1);
+  });
+
+  await t.test('active deals survive history pagination and completed sales survive removal', async () => {
+    const doc = await book();
+    const { _id } = await request(doc.id);
+    await accept(_id);
+    await models.deals.insertMany(Array.from({ length: 76 }, () => ({ buyer: buyer.id, seller: other.id,
+      status: 'cancelled', doc: new mongoose.Types.ObjectId().toString() })));
+    const first = await buyer.call('/deals');
+    assert.equal(first.length, 76);
+    assert.equal(first[0]._id, _id);
+    const next = await buyer.call('/deals?before=' + first.at(-1)._id);
+    assert.ok(next.length > 0);
+    assert.equal(new Set([...first, ...next].map(d => d._id)).size, first.length + next.length);
+    await scan(_id, (await qr(_id)).code);
+    await remove(doc.id);
+    assert.equal((await models.deals.findById(_id))?.status, 'completed');
+    assert.equal((await buyer.call('/points')).balance, 37);
+  });
+
+  await t.test('locked accounts cannot publish through single or bulk approval', async () => {
+    const owner = await member('locked');
+    const doc = await book(owner.id, 'pending'), live = await book(owner.id);
+    await admin.call('/admin/users/' + owner.id + '/status', { status: 'locked', reason: 'Kiểm tra' }, 200, 'PATCH');
+    await admin.call('/admin/posts/' + doc.id + '/decision', { decision: 'approved' }, 409);
+    await admin.call('/admin/posts/bulk-approve', { ids: [doc.id] }, 409);
+    assert.equal((await models.docs.findById(doc.id))?.status, 'pending');
+    assert.equal(await visible(live.id), false);
+  });
+
+  await t.test('latest comments and all earlier pages are reachable', async () => {
+    const post = await models.communityPosts.create({ author: other.id, scope: 'national', body: 'Hỏi', topic: 'books' });
+    const path = '/community/' + post.id + '/comments';
+    await models.communityComments.insertMany(Array.from({ length: 150 }, (_, i) => ({ post: post.id, author: other.id, body: String(i) })));
+    const last = await buyer.call(path, { body: 'Bình luận mới' }, 201);
+    const recent = await buyer.call(path + '?limit=50');
+    assert.equal(recent.at(-1).id, last.id);
+    const older = await buyer.call(path + '?before=' + recent[0].id);
+    assert.equal(new Set([...older, ...recent].map(row => row.id)).size, 151);
+  });
+
+  await t.test('approved PDFs render and download unchanged until removal', async () => {
+    const pdf = await readFile(new URL('../../../docs/recommendations/EduShare.pdf', import.meta.url));
+    const doc = await models.docs.create({ owner: seller.id, type: 'digital', status: 'approved',
+      fileName: 'learning.pdf', fileFormat: 'pdf', pdf });
+    const path = '/study/' + doc.id;
+    assert.equal((await buyer.call(path + '/page-count')).pageCount, 3);
+    const page = await fetch(url + path + '/pages/1');
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get('content-type'), 'image/png');
+    await page.arrayBuffer();
+    const file = url + '/documents/' + doc.id + '/pdf?download=1';
+    const download = await fetch(file);
+    assert.match(download.headers.get('content-disposition') || '', /attachment/);
+    assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdf);
+    await remove(doc.id);
+    assert.equal((await fetch(file)).status, 404);
+  });
+
+  await t.test('digital reporting and cached summary remain, retired routes give no points', async () => {
+    const doc = await models.docs.create({ owner: seller.id, type: 'digital', status: 'approved', fileName: 'notes.pdf', fileFormat: 'pdf', pdf: Buffer.from('%PDF-1.4') });
+    await models.study.create({ doc: doc.id, summary: ['Tóm tắt'], pageCount: 1, pages: [{ page: 1, text: 'Học liệu' }] });
+    const path = '/study/' + doc.id;
+    const before = (await buyer.call('/points')).balance;
+    assert.deepEqual(await buyer.call(path), { summary: ['Tóm tắt'], mode: 'gemini', pageCount: 1 });
+    for (const suffix of ['/quiz', '/ask']) await buyer.call(path + suffix, {}, 404);
+    assert.equal((await buyer.call('/points')).balance, before);
+    await remove(doc.id);
+  });
+});

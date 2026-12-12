@@ -36,7 +36,24 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
   const [published, setPublished] = useState(false);
   const [selected, select] = useState('');
   const feed = useFeature<Post[]>(api, '/community?scope=' + scope + (filter ? '&topic=' + filter : ''));
-  const comments = useFeature<Comment[]>(api, selected ? '/community/' + selected + '/comments' : '');
+  const commentPath = selected ? '/community/' + selected + '/comments?limit=50' : '';
+  const comments = useFeature<Comment[]>(api, commentPath);
+  const [older, setOlder] = useState<Comment[]>([]);
+  const [endReached, setEndReached] = useState(false);
+  const generation = useRef(0);
+  function resetPages() {
+    generation.current++;
+    setOlder([]);
+    setEndReached(false);
+  }
+  const thread = [...older, ...(comments.data || [])];
+  async function loadOlder() {
+    const version = generation.current;
+    const rows = await api<Comment[]>(commentPath + '&before=' + thread[0].id);
+    if (generation.current !== version) return;
+    setOlder(current => [...rows, ...current]);
+    setEndReached(rows.length < 50);
+  }
   const action = useAction();
   const publish = useAction();
   const [parent, setParent] = useState<Comment>();
@@ -48,6 +65,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
   const suggestions = useFeature<Listing[]>(api, term ? '/documents?q=' + encodeURIComponent(term) : '');
   const commentInput = useRef<ComponentRef<typeof TextInput>>(null);
   function choose(id: string) {
+    resetPages();
     select(id); setShowAttachments(false); setReply(''); setParent(undefined); attach(undefined); setTerm(''); setSearch('');
   }
   function startPost() {
@@ -165,12 +183,14 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
         {expanded && <View style={feedStyle.thread}>
           {comments.loading && <Text style={feedStyle.meta}>Đang tải bình luận…</Text>}
           {comments.data?.length === 0 && <Text style={feedStyle.meta}>Chưa có bình luận.</Text>}
-          {!!comments.data?.length && <CommentThread rows={comments.data} onProfile={openProfile} onDoc={openDoc}
+          {!endReached && comments.data?.length === 50 && <Button caption="Xem thêm bình luận" alt
+            disabled={action.busy} onPress={() => void action.run(loadOlder)} />}
+          {!!thread.length && <CommentThread rows={thread} onProfile={openProfile} onDoc={openDoc}
             canPin={post.mine && !post.best} busy={action.busy}
             onReply={item => { setParent(item); commentInput.current?.focus(); }}
             onPin={item => void action.run(async () => {
               await api('/community/' + post.id + '/best', 'POST', { comment: item.id });
-              feed.refresh(); comments.refresh();
+              feed.refresh(); resetPages(); comments.refresh();
             })} />}
           {parent && <View style={feedStyle.replyContext}>
             <Text style={[feedStyle.meta, styles.flex]} numberOfLines={1}>Đang trả lời {parent.author?.name || 'sinh viên ẩn danh'}</Text>
@@ -200,7 +220,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
               onPress={() => void action.run(async () => {
                 await api('/community/' + post.id + '/comments', 'POST', { body: reply.trim(), parent: parent?.id, doc: attachment?.id });
                 setReply(''); setParent(undefined); attach(undefined); setTerm(''); setSearch(''); setShowAttachments(false);
-                feed.refresh(); comments.refresh();
+                feed.refresh(); resetPages(); comments.refresh();
               })}><Ionicons name="send-outline" size={16} color="#fff" /></Pressable>
           </View>
           {showAttachments && <View style={feedStyle.attachmentPicker}>

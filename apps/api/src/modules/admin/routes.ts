@@ -14,7 +14,8 @@ import { awardPdfApproval, preparePdfReview, reviewPdf } from '../documents/appr
 import { isWordFormat, readingPdfBytes } from '../documents/reading-pdf.js';
 import { listingCategoryExpression, serializeDoc } from '../documents/service.js';
 import { sendDocumentFile } from '../documents/download.js';
-import { disconnectRealtime } from '../realtime/socket.js';
+import { cancelRemovedListing } from '../deals/service.js';
+import { notify, disconnectRealtime } from '../realtime/socket.js';
 import { prepareStudy } from '../study/content.js';
 import { publicUser } from '../users/profile.js';
 
@@ -73,6 +74,12 @@ export function createAdminRouter() {
     const doc = await models.docs.findOneAndUpdate({ _id: id, status: 'pending', ...(inspection && { updatedAt: inspection.updatedAt }) }, {
       status: decision, feedback, ...(decision === 'approved' && { approvedAt: new Date() }),
     }, { session, new: true }) || fail(409, 'Bài đăng đã được xử lý.');
+    if (decision === 'approved') {
+      // Serialize approval with account restrictions, including bulk decisions.
+      const owner = await models.users.updateOne({ _id: doc.owner, status: { $nin: ['locked', 'restricted'] } },
+        { $inc: { dealVersion: 1 } }, { session });
+      if (!owner.matchedCount) return fail(409, 'Tài khoản người đăng không còn hoạt động bình thường.');
+    }
     const points = await awardPdfApproval(doc, inspection?.review, session);
     const rewardNote = decision === 'approved' && inspection?.review ? 'Thưởng PDF ' + points + ' EduPoints.' : '';
     await audit(actor, doc.id, 'post', decision, [feedback, rewardNote].filter(Boolean).join(' '), session);
@@ -271,7 +278,7 @@ export function createAdminRouter() {
     const input = legacy ? { action: 'dismiss', note: '' } :
       z.object({ action: z.enum(['review', 'dismiss', 'remove']), note }).parse(req.body);
     if (input.action === 'remove' && !input.note) return fail(400, 'Hãy ghi lý do gỡ bài đăng.');
-    await mongoose.connection.transaction(async session => {
+    const cancelled = await mongoose.connection.transaction(async session => {
       const filter = { _id: id, status: input.action === 'review' ? 'pending' : { $in: ['pending', 'reviewing'] } };
       const change = input.action === 'review' ? { status: 'reviewing' } : {
         status: 'resolved', resolution: input.action, note: input.note, resolvedAt: new Date(),
@@ -283,7 +290,9 @@ export function createAdminRouter() {
         await audit(admin.id, doc.id, 'report', 'remove', input.note, session);
       }
       await audit(admin.id, report.id, 'report', input.action, input.note, session);
+      return input.action === 'remove' ? cancelRemovedListing(report.doc!, session) : [];
     });
+    for (const deal of cancelled) notify(req, [deal.buyer, deal.seller], 'deal:changed', deal.id);
     res.json({ ok: true });
   }
   router.post('/admin/reports/:id/decision', (req, res) => resolveReport(req, res));

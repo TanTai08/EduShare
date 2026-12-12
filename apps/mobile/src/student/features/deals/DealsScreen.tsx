@@ -1,7 +1,10 @@
+import { useState } from 'react';
+import { type Appointment, appointmentTimestamp, formatAppointment, parseAppointment } from '../../../../../../packages/contracts/appointment';
+import { AppointmentPicker } from './AppointmentPicker';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { PublicUser } from '../../../../../../packages/contracts';
-import { BookCover, Field } from '../../ui';
+import { BookCover, Button, Field } from '../../ui';
 import { styles } from '../../styles';
 import { DocumentAction, DocumentActions } from '../documents/DocumentScreen';
 import { money, status, type Deal } from '../../models';
@@ -83,9 +86,20 @@ export function DealSummary({ deal, review = false, onProfile }: {
   </View>;
 }
 
-export function DealProgress({ deal, viewerId, busy, onProfile, onCancel, onHistory }: {
+export function timeNotice(deal: Deal) {
+  const date = parseAppointment(deal.time || '');
+  if (!date || !['scheduled', 'waiting'].includes(deal.status)) return '';
+  const minutes = Math.ceil((appointmentTimestamp(date) - Date.now()) / 60000);
+  if (minutes <= 0) return 'Đã đến giờ hẹn. Nếu chưa gặp nhau, hãy nhắn tin để đổi giờ hoặc hủy lịch.';
+  return minutes <= 30 ? 'Còn ' + minutes + ' phút đến giờ giao nhận.' : '';
+}
+
+export function DealProgress({ deal, viewerId, busy, onProfile, onCancel, onHistory, onTime }: {
+  onTime: (action: string, time: string) => void;
   deal: Deal; viewerId: string; busy: boolean; onProfile: (user: PublicUser) => void; onCancel: () => void; onHistory: () => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [proposal, setProposal] = useState<Appointment | null>(null);
   const complete = deal.status === 'completed';
   const cancelled = deal.status === 'cancelled';
   const current = deal.reviewed ? 4 : complete ? 3 : deal.status === 'requested' ? 1 : 2;
@@ -104,6 +118,26 @@ export function DealProgress({ deal, viewerId, busy, onProfile, onCancel, onHist
       <Text style={styles.small}>{deal.qrVerifiedAt ? 'Đã xác nhận bằng mã QR' : 'Hai bên đã hoàn tất giao dịch'}</Text>
     </View>}
     <DealSummary deal={deal} onProfile={onProfile} />
+    {!!timeNotice(deal) && <Text style={styles.bold}>{timeNotice(deal)}</Text>}
+    {['scheduled', 'waiting'].includes(deal.status) && (deal.proposedTime ? <View style={s.card}>
+      <Text style={styles.bold}>Đề xuất đổi giờ · {deal.proposedTime}</Text>
+      <Text style={styles.small}>Lịch hiện tại vẫn có hiệu lực đến khi cả hai đồng ý.</Text>
+      {deal.proposedBy !== viewerId && <Button caption="Đồng ý đổi giờ" disabled={busy} onPress={() => onTime('agree', deal.proposedTime!)} />}
+      <Button alt caption={deal.proposedBy === viewerId ? 'Rút đề xuất' : 'Giữ giờ cũ'} disabled={busy}
+        onPress={() => onTime('decline', deal.proposedTime!)} />
+    </View> : <>
+      <Pressable style={s.quiet} accessibilityRole="button" onPress={() => setEditing(!editing)}>
+        <Text style={s.link}>{editing ? 'Đóng' : 'Đề xuất đổi giờ hẹn'}</Text>
+      </Pressable>
+      {editing && <View style={s.card}>
+        <AppointmentPicker value={proposal} onChange={setProposal} />
+        <Button caption="Gửi đề xuất" disabled={busy || !proposal} onPress={() => {
+          if (proposal) onTime('propose', formatAppointment(proposal));
+          setEditing(false);
+        }} />
+      </View>}
+    </>)}
+    {!!deal.cancellationReason && <Text style={styles.small}>{deal.cancellationReason}</Text>}
     {deal.pickupKind === 'locker' && <View style={s.card}>
       <Text accessibilityRole="header" style={styles.bold}>Lịch hẹn Smart Locker{deal.pickupDemo ? ' · Mô phỏng' : ''}</Text>
       {!!deal.location && <Fact icon="location-outline" value={deal.location} />}
@@ -126,7 +160,7 @@ export function DealProgress({ deal, viewerId, busy, onProfile, onCancel, onHist
     </View>}
     {deal.reviewed && <Fact icon="checkmark-circle-outline" value="Bạn đã đánh giá giao dịch này." />}
     {['requested', 'scheduled', 'waiting'].includes(deal.status) && <Pressable accessibilityRole="button" disabled={busy} onPress={onCancel} style={s.quiet}>
-      <Text style={s.cancel}>{deal.type === 'points' ? 'Hủy lịch và hoàn điểm' : 'Hủy lịch'}</Text>
+      <Text style={s.cancel}>{deal.type === 'points' && deal.status !== 'requested' ? 'Hủy lịch và hoàn điểm' : 'Hủy lịch'}</Text>
     </Pressable>}
     {(complete || cancelled) && <Pressable accessibilityRole="button" onPress={onHistory} style={s.quiet}>
       <Text style={s.link}>Về lịch sử giao dịch</Text>

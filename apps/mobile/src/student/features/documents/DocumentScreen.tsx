@@ -10,8 +10,8 @@ import { useFeature } from '../network/useFeature';
 type Reputation = { rating?: number; reviewCount: number; qrDeals: number };
 type Icon = React.ComponentProps<typeof Ionicons>['name'];
 
-export function DocumentHeader({ doc, saved, onBack, onSave, busy }: {
-  doc: Listing; saved: boolean; onBack: () => void; onSave: () => void; busy: boolean;
+export function DocumentHeader({ doc, saved, onBack, onSave, busy, onReport }: {
+  onReport?: () => void; doc: Listing; saved: boolean; onBack: () => void; onSave: () => void; busy: boolean;
 }) {
   const titles = { digital: 'Chi tiết tài liệu', sale: 'Chi tiết tài liệu bán', points: 'Chi tiết bản in đổi điểm',
     barter: 'Chi tiết sách đổi 1-1', gift: 'Chi tiết tài liệu tặng' };
@@ -21,6 +21,8 @@ export function DocumentHeader({ doc, saved, onBack, onSave, busy }: {
       <Ionicons name="arrow-back" size={18} color="#0F3D2E" />
     </Pressable>
     <Text accessibilityRole="header" style={styles.siteTitle}>{title}</Text>
+    {onReport && <Pressable accessibilityRole="button" accessibilityLabel="Báo cáo tài liệu" disabled={busy}
+      onPress={onReport} style={styles.siteBack}><Ionicons name="flag-outline" size={17} color="#0F3D2E" /></Pressable>}
     <Pressable accessibilityRole="button" accessibilityLabel={saved ? 'Bỏ lưu tài liệu' : 'Lưu tài liệu'}
       accessibilityState={{ selected: saved }} disabled={busy} onPress={onSave} style={styles.siteBack}>
       <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={17} color="#0F3D2E" />

@@ -68,7 +68,7 @@ router.get('/recommendations', async (req, res) => {
   const docs = [...pool, ...extra];
   const owners = await models.users.find({ _id: { $in: [...new Set(docs.map(d => d.owner).filter(id => id && Types.ObjectId.isValid(id)))] } })
     .select('schoolId customSchool majorId customMajor status');
-  const profiles = new Map(owners.filter(u => u.status !== 'locked').map(u => [String(u.id), privateUser(u)]));
+  const profiles = new Map(owners.filter(u => u.status !== 'locked' && u.status !== 'restricted').map(u => [String(u.id), privateUser(u)]));
   const items = docs.map(d => {
     const owner = profiles.get(d.owner || '');
     if (!owner) ids.delete(String(d._id));
