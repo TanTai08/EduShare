@@ -121,7 +121,7 @@ router.post('/documents/:id/open', async (req, res) => {
     try { reader = await auth(req); }
     catch (error) { if (!(error instanceof HttpError && [401, 403].includes(error.status))) throw error; }
   }
-  await models.opens.create({ doc: doc.id, user: reader?.role === 'student' ? reader.id : undefined });
+  await models.opens.create({ download, doc: doc.id, user: reader?.role === 'student' ? reader.id : undefined });
   if (download && doc.fileUrl) {
     await models.docs.updateOne({ _id: doc.id }, { $inc: { downloadCount: 1 } }, { timestamps: false });
   }
@@ -219,6 +219,9 @@ router.post('/documents/:id/save', async (req, res) => {
   if (!doc) return fail(404, 'Không tìm thấy tài liệu.');
   const { saved } = z.object({ saved: z.boolean() }).parse(req.body);
   await models.users.updateOne({ _id: user.id }, saved ? { $addToSet: { saved: id } } : { $pull: { saved: id } });
+  const key = { user: user.id, doc: id, kind: 'save' };
+  await (saved ? models.interests.updateOne(key, { $set: key }, { upsert: true }).exec()
+    : models.interests.deleteOne(key).exec()).catch(() => console.warn('Không ghi được thời điểm lưu tài liệu.'));
   res.json({ saved });
 });
 

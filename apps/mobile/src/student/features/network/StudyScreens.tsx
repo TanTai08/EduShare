@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../../../packages/contracts';
@@ -17,6 +17,19 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, fullReade
 }) {
   const [tab, setTab] = useState<'reader' | 'summary'>('reader');
   const supported = !!doc.studyAvailable && doc.status === 'approved';
+  useEffect(() => {
+    if (!signedIn || !supported || (tab !== 'reader' && !fullReader)) return;
+    let timer: ReturnType<typeof setTimeout>;
+    function track(active: boolean) {
+      clearTimeout(timer);
+      if (active) timer = setTimeout(() => {
+        void api('/recommendations/events', 'POST', { doc: doc.id, kind: 'read' }).catch(() => {});
+      }, 30000);
+    }
+    track(AppState.currentState === 'active');
+    const listener = AppState.addEventListener('change', state => track(state === 'active'));
+    return () => { clearTimeout(timer); listener.remove(); };
+  }, [signedIn, supported, tab, fullReader, api, doc.id]);
   const studyPath = '/study/' + doc.id;
   const study = useFeature<StudySummary>(api, supported && signedIn && tab === 'summary' ? studyPath : '');
   const pageCount = doc.pdfPageCount || study.data?.pageCount;

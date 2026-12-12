@@ -5,3 +5,6 @@ dist/
 .env.*
 !.env.example
 *.log
+
+apps/api/ml/*.json*
+apps/api/ml/__pycache__/

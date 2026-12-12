@@ -74,8 +74,15 @@ export const models = {
     hash: { type: String, unique: true }, doc: String, user: String, session: String,
     expires: { type: Date, expires: 0 },
   })),
+  interests: mongoose.model('Interest', new Schema({
+    user: String, doc: String, kind: { type: String, enum: ['view', 'read', 'search', 'hide', 'save'] as const, required: true },
+  }, { timestamps: true }).index({ user: 1, doc: 1, kind: 1 }, { unique: true })
+    .index({ updatedAt: 1 }, { expireAfterSeconds: 90 * 86400 })),
+  suggestions: mongoose.model('Suggestion', new Schema({
+    user: String, rows: [{ _id: false, doc: String, x: [Number] }], clicked: [String],
+  }, { timestamps: true }).index({ createdAt: 1 }, { expireAfterSeconds: 90 * 86400 })),
   opens: mongoose.model('DocumentOpen', new Schema({
-    doc: String, user: String,
+    doc: String, user: String, download: Boolean,
   }, { timestamps: true }).index({ createdAt: 1 }).index({ user: 1, createdAt: -1 })),
   reviews: mongoose.model('Review', new Schema({
     deal: String, from: String, to: String, rating: Number, text: String,

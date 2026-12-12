@@ -10,7 +10,8 @@
     "db:update": "tsx --env-file-if-exists=.env src/config/update-database.ts",
     "seed:demo": "tsx --env-file-if-exists=.env src/seed.ts",
     "seed:community": "tsx --env-file-if-exists=.env src/seed-community.ts",
-    "test": "tsx --test test/app.test.ts test/catalog.test.ts test/deals.test.ts test/documents.test.ts test/points-integrity.test.ts",
+    "recommend:export": "tsx --env-file-if-exists=.env src/modules/recommendations/export.ts",
+    "test": "tsx --test test/recommendations.test.ts test/app.test.ts test/catalog.test.ts test/deals.test.ts test/documents.test.ts test/points-integrity.test.ts",
     "catalog:sync": "tsx --env-file-if-exists=.env src/modules/academic/sync.ts"
   },
   "dependencies": {

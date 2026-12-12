@@ -8,6 +8,7 @@ import { createAdminRouter } from './modules/admin/routes.js';
 import aiRoutes from './modules/ai/routes.js';
 import authRoutes from './modules/auth/routes.js';
 import dealRoutes from './modules/deals/routes.js';
+import recommendations from './modules/recommendations/routes.js';
 import documentRoutes from './modules/documents/routes.js';
 import messageRoutes from './modules/messages/routes.js';
 import notificationRoutes from './modules/notifications/routes.js';
@@ -37,7 +38,7 @@ export function createApp() {
     next();
   });
 
-  app.use(authRoutes, userRoutes, documentRoutes, notificationRoutes, pointRoutes, createAdminRouter(),
+  app.use(authRoutes, userRoutes, recommendations, documentRoutes, notificationRoutes, pointRoutes, createAdminRouter(),
     dealRoutes, reviewRoutes, reportRoutes, messageRoutes, aiRoutes, studyRoutes, communityRoutes, barterRoutes);
   app.use((_req, res) => res.status(404).json({ error: 'API không tồn tại.' }));
   app.use(errorHandler);

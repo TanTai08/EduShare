@@ -1,3 +1,4 @@
+import { useFeature } from '../network/useFeature';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,16 +25,16 @@ const categories = [
 ] as const;
 
 type Props = {
-  api: Api; width: number; desktop: boolean; q: string; setQ: (query: string) => void;
+  viewerId?: string; api: Api; width: number; desktop: boolean; q: string; setQ: (query: string) => void;
   filter: CatalogFilter; category: CategoryFilter; scope: Scope; onScope: (scope: Scope) => void;
   onFilter: (filter: CatalogFilter) => void; onCategory: (category: CategoryFilter) => void; onClear: () => void;
   discovery: Filters; onDiscovery: (value: Filters) => void; onSort: (sort: Filters['sort']) => void; latestOnly: boolean; onLatest: () => void;
   catalogState: 'loading' | 'ready' | 'error'; matches: Listing[]; newest: Listing[];
   region: string; viewerRegion: string; school?: string; saved: string[]; onSave: (item: Listing) => void;
-  onNotifications: () => void; onRetry: () => void; onOpen: (item: Listing) => void; onRegion: () => void;
+  onNotifications: () => void; onRetry: () => void; onOpen: (item: Listing, batch?: string) => void; onRegion: () => void;
 };
 
-export function DiscoveryHome({ api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
+export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
   discovery, onDiscovery, onSort, latestOnly, onLatest, catalogState, matches, newest, region, school, viewerRegion,
   saved, onSave, onNotifications, onRetry, onOpen, onRegion }: Props) {
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -53,7 +54,7 @@ export function DiscoveryHome({ api, width, desktop, q, setQ, filter, scope, cat
   return <>
     <View style={s.top}>
       <View style={s.identity}>
-        <Text style={s.brand}>EduShare</Text>
+        <Text numberOfLines={1} style={[s.brand, width < 350 && { fontSize: 19 }]}>EduShare</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={'Đổi khu vực · ' + region} style={s.location} onPress={onRegion}>
           <Ionicons name="location-outline" color="#14694E" size={14} />
           <Text numberOfLines={1} style={s.locationText}>{school ? school + ' · ' + region : region}</Text>
@@ -112,6 +113,10 @@ export function DiscoveryHome({ api, width, desktop, q, setQ, filter, scope, cat
         </Pressable>;
       })}
     </ScrollView>
+
+    {viewerId && catalogState === 'ready' && !filtered && !latestOnly &&
+      <ForYou key={[viewerId, scope, region].join(':')} api={api} region={scope === 'local' ? region : ''}
+        width={width} onOpen={onOpen} cardLocation={cardLocation} />}
 
     {catalogState === 'ready' && !!newest.length && !filtered && !latestOnly && <View style={s.group}>
       <View style={s.section}>
@@ -183,6 +188,53 @@ export function DiscoveryHome({ api, width, desktop, q, setQ, filter, scope, cat
   </>;
 }
 
+type Suggested = Listing & { reason: string };
+function ForYou({ api, region, width, onOpen, cardLocation }: {
+  api: Api; region: string; width: number; onOpen: (item: Listing, batch?: string) => void; cardLocation: (item: Listing) => string;
+}) {
+  const { data } = useFeature<{ batch: string; items: Suggested[] }>(api,
+    '/recommendations' + (region ? '?region=' + encodeURIComponent(region) : ''));
+  const [expanded, setExpanded] = useState(false);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [error, setError] = useState('');
+  const rows = data?.items.filter(item => !hidden.includes(item.id));
+  if (!rows?.length) return null;
+  function hide(doc: string) {
+    setError('');
+    setHidden(current => [...current, doc]);
+    void api('/recommendations/events', 'POST', { doc, kind: 'hide' }).catch(() => {
+      setHidden(current => current.filter(id => id !== doc));
+      setError('Chưa ẩn được tài liệu. Vui lòng thử lại.');
+    });
+  }
+  const cards = rows.map(item => <View key={item.id} style={[s.suggestion, !expanded && { width: Math.min(315, width - 56) }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={'Gợi ý ' + item.title + '. ' + item.reason}
+      onPress={() => onOpen(item, data?.batch)} style={({ pressed }) => [s.suggestBody, pressed && s.pressed]}>
+      <View style={s.recentCover}><BookCover doc={item} /></View>
+      <View style={s.recentBody}>
+        <Text numberOfLines={2} style={[s.cardTitle, { paddingRight: 24 }]}>{item.title}</Text>
+        <Text numberOfLines={1} style={s.author}>{item.owner?.name}</Text>
+        <Text numberOfLines={1} style={s.recentMeta}>{cardLocation(item)}</Text>
+        <View style={s.cardMeta}><Text style={s.cost}>{price(item)}</Text><OwnerStars rating={item.ownerRating} /></View>
+      </View>
+    </Pressable>
+    <Text numberOfLines={2} style={s.reason}><Ionicons name="book-outline" size={13} />  {item.reason}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={'Không quan tâm ' + item.title}
+      onPress={() => hide(item.id)} style={s.dismiss}><Ionicons name="close" color="#526E64" size={17} /></Pressable>
+  </View>);
+  return <View style={s.group}>
+    <View style={s.section}>
+      <Text accessibilityRole="header" style={s.sectionTitle}><Ionicons name="sparkles-outline" size={18} color="#116950" /> Dành cho bạn</Text>
+      {rows.length > 1 && <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)} hitSlop={8}>
+        <Text style={s.cost}>{expanded ? 'Thu gọn' : 'Xem tất cả ›'}</Text>
+      </Pressable>}
+    </View>
+    {!!error && <Text accessibilityRole="alert">{error}</Text>}
+    {expanded ? <View style={s.group}>{cards}</View> :
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recentRow}>{cards}</ScrollView>}
+  </View>;
+}
+
 function OwnerStars({ rating }: { rating?: number }) {
   if (typeof rating !== 'number' || !Number.isFinite(rating)) return null;
   const score = rating.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -224,6 +276,10 @@ const s = StyleSheet.create({
   chip: { minHeight: 35, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 18 },
   chipText: { fontSize: 12, fontWeight: '700' },
   onPrimary: { color: '#fff' },
+  suggestion: { padding: 10, gap: 8, borderWidth: 1, borderColor: '#D9E9E1', backgroundColor: '#fff', borderRadius: 15 },
+  suggestBody: { flexDirection: 'row', gap: 11, alignItems: 'center', flexGrow: 1 },
+  dismiss: { position: 'absolute', top: 0, right: 0, height: 38, width: 38, alignItems: 'center', justifyContent: 'center' },
+  reason: { backgroundColor: '#E5F7EF', color: '#146449', borderRadius: 8, fontSize: 12, padding: 7, overflow: 'hidden' },
   group: { gap: 9 },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { color: '#152C23', fontSize: 18, fontWeight: '900', flexShrink: 1 },

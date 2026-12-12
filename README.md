@@ -204,3 +204,37 @@ Tệp tải lên tối đa 10 MB. Sau khi chuyển đổi, bản PDF Word tối 
 Chạy `npm run db:purge-word-originals -w @edushare/api` để xem số bài Word còn phải chuyển và số tệp Cloudinary có thể dọn. Sau khi kiểm tra số lượng, thêm `-- --apply` để chuyển các bài Word còn lại và xóa bản Word cũ trên Cloudinary. Lệnh chỉ xử lý tệp Word do EduShare quản lý, đã có PDF trong MongoDB và không còn được bài nào tham chiếu.
 
 Có thể giới hạn lệnh ở một bài bằng `--id <ID bài>`. Nếu máy chạy API không tải được Word trên Cloudinary, dùng thêm `--word-file <đường dẫn Word gốc> --sha256 <SHA-256 của tệp gốc đã đối chiếu>` cùng `--apply`. EduShare kiểm tra tệp trùng khớp trước khi chuyển và dọn bản cũ.
+
+## Dành cho bạn
+
+Đăng nhập bằng tài khoản sinh viên, mở Trang chủ và bỏ lọc tìm kiếm. Hàng gợi ý nằm trước Tài liệu mới. Chế độ Nội vùng giới hạn theo khu vực của người đăng. Dấu × ẩn bài khỏi gợi ý. Khi hết ứng viên hoặc API gợi ý lỗi, danh mục vẫn hoạt động. Tính năng này không gọi Gemini và không cần Python khi chạy app.
+
+### Thuật toán và dữ liệu
+
+- `GET /recommendations` dùng phiên hiện tại, nhận tùy chọn `region`. API lấy tối đa 500 bài được duyệt gần nhất trong phạm vi chọn, bỏ bài của mình, tài khoản bị khóa, sách đã có giao dịch đang giữ hoặc hoàn tất, bài đã lưu, ẩn, đọc lâu, yêu cầu tải và bài vừa xem trong 24 giờ. Trả tối đa 10 kết quả.
+- `POST /recommendations/events` ghi bài chọn từ tìm kiếm (+1, không lưu từ khóa), xem (+2), mở trình đọc 30 giây liên tục khi app hoạt động (+3, tín hiệu ước lượng), ẩn (−4). API lấy thêm bài đã lưu (+4), yêu cầu tải (+5), giao dịch mua hoàn tất (+6). Yêu cầu tải chưa xác nhận tệp đã ghi xuống máy.
+- Dùng tín hiệu mạnh nhất mỗi bài sau khi giảm một nửa mỗi 30 ngày, ưu tiên ẩn. Bài lưu cũ chưa có thời điểm lưu được tính bằng nửa trọng số. Lấy 500 tương tác gần nhất, 150 lượt mở, 150 bài lưu và 100 giao dịch. Hai bộ sưu tập mới Interest và Suggestion có TTL 90 ngày theo lần cập nhật tương tác hoặc ngày tạo danh sách.
+- `apps/api/src/modules/recommendations/rank.ts` chuẩn hóa tiếng Việt, tạo từ đơn và cặp từ từ tiêu đề, môn và 800 ký tự mô tả, tính TF-IDF trên tập ứng viên cùng lịch sử, chuẩn hóa L2. C là cosine với hồ sơ có trọng số, giảm ảnh hưởng khi lịch sử yếu. H là tanh của tổng tín hiệu cùng môn chia 3. M khớp ngành theo tên môn, tiêu đề hoặc ngành người đăng (ước lượng). U cùng trường. P là log(1 + lượt tải) chuẩn hóa theo giá trị lớn nhất.
+- Điểm mặc định = 0,40 C + 0,25 H + 0,15 M + 0,10 U + 0,10 P. Tài khoản mới có C và H bằng 0. Hồ sơ được tính lại khi yêu cầu danh sách. Các trọng số ban đầu chưa được tối ưu thực nghiệm.
+
+### Huấn luyện tùy chọn trên Windows
+
+Từ thư mục gốc dự án, cần Python và MONGODB_URI của API trong apps/api/.env. Lệnh xuất lấy tối đa 20.000 danh sách đã qua cửa sổ 1 giờ, có ít nhất 5 bài và ít nhất một lần chọn trực tiếp từ hàng gợi ý. File cục bộ chỉ chứa thời điểm, đặc trưng và nhãn, được bỏ qua trong Git. Bảo vệ và xóa file mẫu khi dùng xong.
+
+```powershell
+npm run recommend:export -w @edushare/api
+py -m pip install -r apps/api/ml/requirements.txt
+py apps/api/ml/test_train.py
+py apps/api/ml/train.py
+```
+
+Cần tối thiểu 50 danh sách đủ điều kiện. Dùng 20% cuối theo thời gian để kiểm thử, loại các danh sách huấn luyện chưa kết thúc cửa sổ ghi nhận trước mốc kiểm thử. Cần còn ít nhất 30 danh sách huấn luyện và cả hai nhãn. Nhãn 1 là chọn bài trong vòng một giờ, 0 là chưa chọn trong danh sách đã trả về. Bài chưa chọn có thể chưa được nhìn thấy. Đây là đánh giá xếp hạng lại trên danh sách đã phục vụ, chịu thiên lệch vị trí, chưa đo toàn bộ kho.
+
+So sánh Precision@5, Recall@5 và NDCG@5 của baseline và logistic trong apps/api/ml/candidate.json. Ưu tiên NDCG@5 cao hơn, kiểm tra cả độ phủ và số mẫu. Nếu quyết định dùng mô hình, chạy lệnh sau và đặt `RECOMMENDER_MODEL=ml/active.json` trong apps/api/.env rồi khởi động lại API.
+
+```powershell
+Copy-Item apps/api/ml/candidate.json apps/api/ml/active.json
+npm run api
+```
+
+Bỏ biến rồi khởi động lại để quay về trọng số ban đầu. API chỉ đọc hệ số và hệ số chặn khi khởi động, không huấn luyện theo từng yêu cầu. Huấn luyện lại bằng tay khi có dữ liệu mới. Không đưa dữ liệu mẫu hay mô hình thử nghiệm lên Git.

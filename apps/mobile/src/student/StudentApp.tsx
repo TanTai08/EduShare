@@ -370,7 +370,13 @@ export default function EduShare() {
     });
   }
   function reportListing() { setReason(''); setEvidence(''); secured('report'); }
-  function showListing(value: Listing) { setFullReader(false); setDoc(value); open('detail'); }
+  function showListing(value: Listing, batch?: string) {
+    if (me && value.owner?.id !== me.id && value.status === 'approved' && !value.id.startsWith('sample')) {
+      const kind = page === 'home' && q.trim() ? 'search' : 'view';
+      void api('/recommendations/events', 'POST', { doc: value.id, kind, batch }).catch(() => {});
+    }
+    setFullReader(false); setDoc(value); open('detail');
+  }
   function chooseCatalogRegion(value: string) {
     if (value !== region) setDiscovery(current => ({ ...current, school: '', schoolRegion: current.schoolRegion ? value : '' }));
     setRegion(value);
@@ -617,7 +623,7 @@ export default function EduShare() {
       </View> : <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.row}><Ionicons name="arrow-back" size={22} /><Text style={styles.heading}>{heading[page]}</Text></Pressable>)}
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
-      {page === 'home' && <DiscoveryHome api={api} width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
+      {page === 'home' && <DiscoveryHome viewerId={me?.id} api={api} width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
         discovery={discovery} onDiscovery={value => { setDiscovery(value); if (value.schoolRegion) setRegion(value.schoolRegion); setLatestOnly(false); }}
         onSort={sort => setDiscovery(current => ({ ...current, sort }))}
         latestOnly={latestOnly} onLatest={() => setLatestOnly(value => !value)}
