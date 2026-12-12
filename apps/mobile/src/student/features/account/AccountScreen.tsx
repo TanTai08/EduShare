@@ -10,10 +10,10 @@ import { useFeature } from '../network/useFeature';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
 
-export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, onDeals, onWallet, onLogout, onPrint, onPublish,
+export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, onDeals, onWallet, onLogout, onPublish,
   onInbox, onReputation }: {
   api: Api; me: User; onEdit: () => void; onEducation: () => void; onSaved: () => void; onMine: () => void;
-  onDeals: () => void; onWallet: () => void; onLogout: () => void; onPrint: () => void; onPublish: () => void;
+  onDeals: () => void; onWallet: () => void; onLogout: () => void; onPublish: () => void;
   onInbox: () => void; onReputation: () => void;
 }) {
   const balance = useFeature<{ balance: number }>(api, '/points');
@@ -43,7 +43,7 @@ export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, o
         <Stat value={points + ' pts'} label="EduPoints" color="#1B7F5A" />
       </View>
     </View>
-    <WalletCard balance={points} region={me.region} onPrint={onPrint} onPublish={onPublish} />
+    <WalletCard balance={points} onPublish={onPublish} />
     <View style={account.links}>
       <AccountLink icon="mail-outline" label="Hộp thư giao dịch riêng 1-1" onPress={onInbox}
         badge={contacts.data?.length ? contacts.data.length + ' hội thoại' : undefined} />
@@ -91,30 +91,19 @@ export function ProfileSaveButton({ busy, onSave }: { busy: boolean; onSave: () 
   </Pressable>;
 }
 
-export function WalletCard({ balance, region, onPrint, onPublish }: {
-  balance: number; region: string; onPrint: () => void; onPublish: () => void;
+export function WalletCard({ balance, onPublish }: {
+  balance: number; onPublish: () => void;
 }) {
   return <View style={account.wallet}>
     <PanelGradient from="#0F3D2E" to="#1B7F5A" />
-    <View style={[account.row, account.walletTop]}>
-      <Text style={account.walletLabel}>Ví EduPoints khả dụng</Text>
-      <Text style={account.rate}>1 điểm = 1.000đ in ấn</Text>
-    </View>
+    <Text style={account.walletLabel}>Ví EduPoints khả dụng</Text>
     <View style={account.row}><Ionicons name="cash-outline" size={25} color="#E59A24" />
       <Text style={account.balance}>{balance} điểm</Text></View>
-    <View style={account.row}>
-      <WalletAction icon="gift-outline" label={region ? 'In PDF tại ' + region : 'In PDF nội vùng'} onPress={onPrint} amber />
-      <WalletAction icon="add" label="Đăng tài liệu" onPress={onPublish} />
-    </View>
+    <Pressable accessibilityRole="button" accessibilityLabel="Đăng tài liệu" onPress={onPublish} style={account.walletAction}>
+      <Ionicons name="add" size={17} color="#fff" />
+      <Text style={account.walletActionText}>Đăng tài liệu</Text>
+    </Pressable>
   </View>;
-}
-
-function WalletAction({ icon, label, onPress, amber }: { icon: Icon; label: string; onPress: () => void; amber?: boolean }) {
-  const color = amber ? '#10241B' : '#fff';
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[account.walletAction, amber && account.amber]}>
-    <Ionicons name={icon} size={17} color={color} />
-    <Text style={[account.walletActionText, { color }]}>{label}</Text>
-  </Pressable>;
 }
 
 function AccountLink({ icon, label, onPress, badge, tint = '#1B7F5A' }: {
@@ -169,15 +158,11 @@ const account = StyleSheet.create({
   statValue: { fontWeight: '800', fontSize: 14 },
   statLabel: { color: '#526B5F', fontSize: 11, textAlign: 'center' },
   wallet: { padding: 16, gap: 9, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0F3D2E' },
-  walletTop: { flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 5 },
   walletLabel: { color: '#E9F4EE', fontSize: 13 },
-  rate: { color: '#FDE68A', fontSize: 11, fontWeight: '700', backgroundColor: '#ffffff25',
-    paddingHorizontal: 9, paddingVertical: 4, borderRadius: 14 },
   balance: { fontSize: 29, fontWeight: '800', color: '#fff' },
-  walletAction: { flex: 1, minWidth: 0, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+  walletAction: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 4, padding: 6, borderRadius: 12, backgroundColor: '#ffffff26' },
-  walletActionText: { fontSize: 12, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
-  amber: { backgroundColor: '#E59A24' },
+  walletActionText: { color: '#fff', fontSize: 12, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   links: { borderWidth: 1, borderColor: '#E2ECE7', borderRadius: 18, overflow: 'hidden', backgroundColor: '#fff' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, minHeight: 49, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#E2ECE7' },
   linkText: { color: '#10241B', fontSize: 14, fontWeight: '700' },

@@ -9,7 +9,7 @@ export type Deal = { _id: string; doc: string; buyer: string; seller: string; ty
 export type Conversation = PublicUser & { lastMessage?: Pick<Message, 'text' | 'from' | 'createdAt'> };
 export type Message = { _id: string; from: string; text: string; doc?: string; attachment?: ChatAttachment; createdAt?: string };
 export type Point = { _id: string; amount: number; reason: string };
-export type Page = 'welcome' | 'login' | 'register' | 'home' | 'detail' | 'publish' | 'preview' | 'posted' | 'account' | 'saved' | 'mine' | 'wallet' | 'deals' | 'appointment' | 'inbox' | 'chat' | 'profile' | 'assistant' | 'report' | 'edit' | 'education' | 'review' | 'region' | 'notifications' | 'dealProgress' | 'handoff' | 'reportSent' | 'printing' | 'printCatalog' | 'community';
+export type Page = 'welcome' | 'login' | 'register' | 'home' | 'detail' | 'publish' | 'preview' | 'posted' | 'account' | 'saved' | 'mine' | 'wallet' | 'deals' | 'appointment' | 'inbox' | 'chat' | 'profile' | 'assistant' | 'report' | 'edit' | 'education' | 'review' | 'region' | 'notifications' | 'dealProgress' | 'handoff' | 'reportSent' | 'community';
 export const status: Record<string, string> = { requested: 'Chờ người đăng xác nhận', scheduled: 'Đã hẹn', waiting: 'Chờ bên còn lại xác nhận', completed: 'Hoàn tất', cancelled: 'Đã hủy', pending: 'Chờ duyệt', approved: 'Đã duyệt', revision: 'Cần sửa', rejected: 'Đã từ chối', removed: 'Đã gỡ', remove: 'Đã gỡ' };
 export const money = (n: number) => n.toLocaleString('vi-VN') + ' ₫';
 export const price = (doc: Listing) => {

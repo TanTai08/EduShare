@@ -2,7 +2,7 @@ import type { ClientSession } from 'mongoose';
 import { models } from '../../models.js';
 import { delta } from '../points/service.js';
 
-// Serialize order creation and completion with moderation, without changing the listing date.
+// Serialize legacy order completion with moderation, without changing the listing date.
 export async function lockPrintablePdf(id: string, session: ClientSession) {
   const result = await models.docs.updateOne({
     _id: id, type: 'digital', status: 'approved', fileFormat: { $nin: ['doc', 'docx'] },

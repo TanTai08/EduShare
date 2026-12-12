@@ -5,20 +5,16 @@ import { useAction, useFeature } from '../student/features/network/useFeature';
 import type { Api } from '../services/api';
 import { money } from '../student/models';
 
-const blank = { name: '', address: '', region: '', pagePrice: '', duplexPrice: '', bindingPrice: '' };
-const labels = { name: 'Tên trạm', address: 'Địa chỉ', region: 'Tên tỉnh / thành phố', pagePrice: 'Giá một mặt / trang',
-  duplexPrice: 'Giá hai mặt / trang', bindingPrice: 'Phí đóng gáy và bìa' };
+const labels = { name: 'Tên điểm hẹn', address: 'Địa chỉ', region: 'Tên tỉnh / thành phố' };
 type Order = { _id: string; title?: string; place?: string; pages: number; status: string; total: number; duplex: boolean; binding: boolean };
 type Station = { _id: string; name: string; region: string; active: boolean; demo?: boolean };
 
 export function PrintOperations({ api, endpoint, token }: { api: Api; endpoint: string; token: string }) {
-  const stations = useFeature<Station[]>(api, '/admin/print/stations');
   const places = useFeature<(Station & { kind: string })[]>(api, '/admin/handoff/places');
   const orders = useFeature<Order[]>(api, '/admin/print/orders');
   const action = useAction();
   const [code, setCode] = useState('');
   const [place, setPlace] = useState({ name: '', address: '', region: '', kind: 'campus' });
-  const [form, setForm] = useState(blank);
   const [notice, setNotice] = useState('');
   async function download(id: string) {
     const response = await fetch(endpoint + '/admin/print/orders/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token } });
@@ -31,7 +27,7 @@ export function PrintOperations({ api, endpoint, token }: { api: Api; endpoint: 
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   }
   return <>
-    <Panel title="Đơn in và nhận bản in">
+    {!!orders.data?.length && <Panel title="Đơn in cũ">
       <Field label="Mã nhận bản in" value={code} onChange={setCode} />
       <View style={s.wrap}>
         <Action label="Xác nhận đã trả bản in" disabled={action.busy || !/^[a-f0-9]{32}$/.test(code.trim())}
@@ -49,23 +45,7 @@ export function PrintOperations({ api, endpoint, token }: { api: Api; endpoint: 
           })} />}
         </View>
       </Panel>)}
-    </Panel>
-    <Panel title="Trạm in liên kết">
-      {stations.data?.map(station => <View key={station._id} style={s.wrap}>
-        <Text style={s.body}>{station.name} · {station.region}{station.demo ? ' · Mô phỏng' : ''}</Text>
-        <Action label={station.active ? 'Tạm đóng' : 'Mở lại'} disabled={action.busy} onPress={() => void action.run(async () => {
-          await api('/admin/print/stations/' + station._id, 'PATCH', { active: !station.active }); stations.refresh();
-        })} />
-      </View>)}
-      {(Object.keys(blank) as (keyof typeof blank)[]).map(key => <Field key={key} label={labels[key]}
-        value={form[key]} onChange={value => setForm(previous => ({ ...previous, [key]: value }))} />)}
-      <Action label="Thêm trạm in" disabled={action.busy || Object.values(form).some(value => !value.trim())}
-        onPress={() => void action.run(async () => {
-          await api('/admin/print/stations', 'POST', { ...form, pagePrice: Number(form.pagePrice),
-            duplexPrice: Number(form.duplexPrice), bindingPrice: Number(form.bindingPrice) });
-          setForm(blank); stations.refresh();
-        })} />
-    </Panel>
+    </Panel>}
     <Panel title="Điểm hẹn trực tiếp">
       {places.data?.map(item => <View key={item._id} style={s.wrap}>
         <Text style={s.body}>{item.name} · {item.region}{item.kind === 'locker' ? ' · Smart Locker' : ''}{item.demo ? ' · Mô phỏng' : ''}</Text>
@@ -73,7 +53,7 @@ export function PrintOperations({ api, endpoint, token }: { api: Api; endpoint: 
           await api('/admin/handoff/places/' + item._id, 'PATCH', { active: !item.active }); places.refresh();
         })} />
       </View>)}
-      {(['name', 'address', 'region'] as const).map(key => <Field key={key} label={key === 'name' ? 'Tên điểm hẹn' : labels[key]}
+      {(['name', 'address', 'region'] as const).map(key => <Field key={key} label={labels[key]}
         value={place[key]} onChange={value => setPlace(previous => ({ ...previous, [key]: value }))} />)}
       <View style={s.wrap}>
         <Action label="Điểm hẹn thông thường" kind={place.kind === 'campus' ? 'strong' : undefined}
@@ -89,6 +69,6 @@ export function PrintOperations({ api, endpoint, token }: { api: Api; endpoint: 
           })} />
       </View>
     </Panel>
-    {!!(action.error || stations.error || orders.error || places.error || notice) && <Text style={s.body}>{action.error || stations.error || orders.error || places.error || notice}</Text>}
+    {!!(action.error || orders.error || places.error || notice) && <Text style={s.body}>{action.error || orders.error || places.error || notice}</Text>}
   </>;
 }

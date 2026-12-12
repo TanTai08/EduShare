@@ -37,7 +37,7 @@ import { Workspace,palette,type Destination } from './Workspace';
 import { useAuth } from '../context/AuthContext';
 import { DealQr } from './features/network/DealQr';
 import { CommunityScreen, PreviousSwapOffers } from './features/network/CommunityScreens';
-import { StudyScreen, PrintCatalog, PrintScreen } from './features/network/StudyScreens';
+import { StudyScreen } from './features/network/StudyScreens';
 import { useRealtime } from './features/network/useRealtime';
 import { endpoint } from '../services/api';
 
@@ -512,8 +512,7 @@ export default function EduShare() {
       majorId: me.majorId, specializationId: me.specializationId, customSchool: me.customSchool, customMajor: me.customMajor });
     open(destination);
   }
-  const printCatalog = () => secured('printCatalog');
-  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý EduShare AI', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', reportSent: 'Đã gửi báo cáo', printing: 'Trạm in nội vùng', printCatalog: 'Chọn PDF để in', community: 'Cộng đồng' };
+  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Tài liệu đã lưu', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý EduShare AI', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', reportSent: 'Đã gửi báo cáo', community: 'Cộng đồng' };
   const destinations: Destination[] = [
     { key: 'home', label: 'Trang chủ', icon: 'home-outline', open: () => { clearCatalog(); open('home'); scroll.current?.scrollTo({ y: 0 }); } },
     { key: 'saved', label: 'Thư viện', icon: 'bookmark-outline', open: () => { setLibraryFilter(''); setLibraryQuery(''); openWorkspacePage('saved'); } },
@@ -670,7 +669,7 @@ export default function EduShare() {
       {page === 'account' && me && <AccountScreen api={api} me={me} onEdit={() => openProfileEditor('edit')}
         onEducation={() => openProfileEditor('education')} onSaved={() => { setLibraryFilter('saved'); openWorkspacePage('saved'); }}
         onMine={() => loadList('/documents/mine', 'mine')} onDeals={() => showDeals()} onWallet={() => openWorkspacePage('wallet')}
-        onLogout={logout} onPrint={printCatalog} onPublish={startPublish} onInbox={openInbox} onReputation={() => showPeer(me)} />}
+        onLogout={logout} onPublish={startPublish} onInbox={openInbox} onReputation={() => showPeer(me)} />}
       {(page === 'edit' || page === 'education') && me && <EditProfileScreen me={me} avatar={avatar} name={profileName}
         setName={setProfileName} educationOnly={page === 'education'} education={education} setEducation={setEducation}
         onPickAvatar={() => void run(async () => { const value = await pick(); if (value) setAvatar(value); })} />}
@@ -684,9 +683,7 @@ export default function EduShare() {
           <Button caption={isPublishedListingType(item.type) ? 'Sửa và gửi lại' : 'Chọn hình thức giao dịch mới'}
             onPress={() => editListing(item)} />}
       </View>) : <Text>Chưa có bài đăng.</Text>)}
-      {page === 'wallet' && <><WalletCard balance={points.balance} region={me?.region || region} onPrint={printCatalog} onPublish={startPublish} />{points.entries.map(p => <View key={p._id} style={styles.panel}><Text style={styles.bold}>{p.amount > 0 ? '+' : ''}{p.amount} điểm</Text><Text>{p.reason}</Text></View>)}</>}
-      {page === 'printCatalog' && me && <PrintCatalog api={api} onSelect={item => { setDoc(item); open('printing'); }} />}
-      {page === 'printing' && me && <PrintScreen key={doc.id} doc={doc} api={api} />}
+      {page === 'wallet' && <><WalletCard balance={points.balance} onPublish={startPublish} />{points.entries.map(p => <View key={p._id} style={styles.panel}><Text style={styles.bold}>{p.amount > 0 ? '+' : ''}{p.amount} điểm</Text><Text>{p.reason}</Text></View>)}</>}
       {page === 'community' && me && <CommunityScreen api={api} region={me.region} viewer={me} inbox={openInbox} openProfile={showPeer}
         scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })}
         openDoc={id => void run(async () => showListing(await api<Listing>('/documents/' + id)))} />}

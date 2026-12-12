@@ -6,6 +6,7 @@ import test from 'node:test';
 import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
 import { connectDatabase } from '../src/config/database.js';
+import { delta } from '../src/modules/points/service.js';
 import { samplePdf } from '../src/demo-fixtures.js';
 import { models } from '../src/models.js';
 import { createSession } from '../src/modules/auth/session.js';
@@ -74,15 +75,29 @@ test('EduPoints integrity on a local MongoDB replica set', { skip: !port }, asyn
   }
   const station = await models.printStations.create({ region: 'Đà Nẵng', pagePrice: 2000, active: true });
   const pdf = () => models.docs.create({ owner: seller.id, type: 'digital', status: 'approved', fileName: 'test.pdf', pdf: samplePdf() });
-  const print = (doc: string, points: number) => post('/print/orders', student, {
-    station: station.id, doc, points, requestId: randomUUID(), duplex: false, binding: false,
-  }, 201);
+  await t.test('retired print service rejects new orders without charging the wallet', async () => {
+    const doc = await pdf();
+    await post('/print/orders', student, {
+      station: station.id, doc: doc.id, points: 2, requestId: randomUUID(), duplex: false, binding: false,
+    }, 410);
+    assert.equal(await models.printOrders.countDocuments(), 0);
+    assert.equal(await balance(buyer.id), 10);
+  });
+  // Seed historical orders directly. The public endpoint no longer creates them.
+  const legacyPrint = (doc: string, points: number) => mongoose.connection.transaction(async session => {
+    const [order] = await models.printOrders.create([{
+      user: buyer.id, station: station.id, doc, points, requestId: randomUUID(), status: 'requested',
+      pickupCode: randomUUID().replaceAll('-', ''), total: 2000 - points * 1000,
+    }], { session });
+    if (points) await delta(buyer.id, 'print:' + order.id, -points, 'Giảm giá in tài liệu', session);
+    return order;
+  });
   await t.test('removing a PDF refunds only pending print debits once, preserving ready orders', async () => {
     const doc = await pdf();
-    const ready = await print(doc.id, 1);
+    const ready = await legacyPrint(doc.id, 1);
     await post('/admin/print/orders/' + ready._id + '/ready', admin, {});
-    const order = await print(doc.id, 2);
-    const free = await print(doc.id, 0);
+    const order = await legacyPrint(doc.id, 2);
+    const free = await legacyPrint(doc.id, 0);
     assert.equal(await balance(buyer.id), 7);
     const report = await models.reports.create({ doc: doc.id, user: buyer.id, status: 'pending' });
     const remove = (status: number) => post('/admin/reports/' + report.id + '/decision', admin, { action: 'remove', note: 'Gỡ' }, status);
@@ -102,7 +117,7 @@ test('EduPoints integrity on a local MongoDB replica set', { skip: !port }, asyn
   await t.test('two ready attempts on an old removed PDF cannot double refund', async () => {
     const doc = await pdf();
     const before = await balance(buyer.id);
-    const order = await print(doc.id, 2);
+    const order = await legacyPrint(doc.id, 2);
     await models.docs.updateOne({ _id: doc.id }, { status: 'removed' });
     const ready = () => post('/admin/print/orders/' + order._id + '/ready', admin, {}, 409);
     await Promise.all([ready(), ready()]);

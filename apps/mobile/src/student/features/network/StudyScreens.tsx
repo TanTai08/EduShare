@@ -1,15 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Crypto from 'expo-crypto';
-import QRCode from 'react-native-qrcode-svg';
 import type { Listing, PublicUser } from '../../../../../../packages/contracts';
 import { endpoint, type Api } from '../../../services/api';
-import { BookCover, Button, Field } from '../../ui';
+import { BookCover, Button } from '../../ui';
 import { styles } from '../../styles';
-import { money } from '../../models';
-import { useAction, useFeature } from './useFeature';
+import { useFeature } from './useFeature';
 import { DocumentViewer } from './DocumentViewer';
 
 type StudySummary = { summary: string[]; mode: string; pageCount: number };
@@ -101,20 +98,6 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, fullReade
   </View>;
 }
 
-export function PrintCatalog({ api, onSelect }: { api: Api; onSelect: (item: Listing) => void }) {
-  const listings = useFeature<Listing[]>(api, '/documents?scope=national&type=digital');
-  const eligible = listings.data?.filter(item => item.studyAvailable && !item.sourceFileFormat && (!item.fileFormat || item.fileFormat === 'pdf'));
-  return <>
-    {listings.loading && <Text style={styles.body}>Đang tải PDF có thể in…</Text>}
-    {listings.error && <View style={styles.panel}><Text style={styles.notice}>{listings.error}</Text><Button caption="Thử lại" alt onPress={listings.refresh} /></View>}
-    {eligible?.length === 0 && <Text style={styles.body}>Chưa có PDF tải trực tiếp lên EduShare để đặt in.</Text>}
-    {eligible?.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => onSelect(item)}
-      style={studyStyles.header}><BookCover doc={item} /><View style={styles.flex}>
-        <Text style={styles.bold}>{item.title}</Text><Text style={styles.small}>{item.subject}</Text>
-      </View><Ionicons name="chevron-forward" size={18} color="#1B7F5A" /></Pressable>)}
-  </>;
-}
-
 const studyStyles = StyleSheet.create({
   screen: { flex: 1, minHeight: 0, width: '100%', maxWidth: 600, alignSelf: 'center', gap: 12,
     paddingHorizontal: 12, paddingTop: 10 },
@@ -145,49 +128,3 @@ const studyStyles = StyleSheet.create({
   fullReader: { flex: 1, backgroundColor: '#F2F7F5' },
   fullHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: '#fff' },
 });
-
-type Station = { _id: string; name: string; address: string; pagePrice: number; duplexPrice: number; bindingPrice: number; demo?: boolean };
-type Order = { _id: string; total: number; pickupCode?: string; status: string; doc: string };
-export function PrintScreen({ api, doc }: { api: Api; doc: Listing }) {
-  const stations = useFeature<Station[]>(api, '/print/stations');
-  const orders = useFeature<Order[]>(api, '/print/orders');
-  const study = useFeature<{ pageCount: number }>(api, '/study/' + doc.id + '/info');
-  const action = useAction();
-  const [stationId, select] = useState('');
-  const [duplex, setDuplex] = useState(true);
-  const [binding, setBinding] = useState(false);
-  const [points, setPoints] = useState('');
-  const [requestId, newRequest] = useState(() => Crypto.randomUUID());
-  const [created, setCreated] = useState<Order>();
-  const station = stations.data?.find(item => item._id === stationId);
-  const estimate = station && study.data ? study.data.pageCount * (duplex ? station.duplexPrice : station.pagePrice) + (binding ? station.bindingPrice : 0) : undefined;
-  const discount = /^\d{0,5}$/.test(points) ? Number(points) : -1;
-  return <View style={styles.panel}>
-    <Text style={styles.heading}>{doc.title}</Text>
-    <Text style={styles.body}>Chọn trạm gần trường và cấu hình bản in. Một EduPoint giảm 1.000 đồng.</Text>
-    <Button caption="Cập nhật trạng thái đơn" alt onPress={() => { setCreated(undefined); orders.refresh(); }} />
-    {stations.loading && <Text>Đang tải trạm in…</Text>}
-    {stations.data?.length === 0 && <Text>Chưa có trạm in hoạt động ở khu vực này.</Text>}
-    {stations.data?.map(item => <View key={item._id} style={styles.panel}>
-      <Button caption={item.name} alt={item._id !== stationId} onPress={() => select(item._id)} />
-      <Text style={styles.small}>{item.address}{item.demo ? ' · Trạm mô phỏng' : ''}</Text>
-    </View>)}
-    {station && <>
-      <View style={styles.wrap}><Button caption={duplex ? '✓ In hai mặt' : 'In hai mặt'} alt={!duplex} onPress={() => setDuplex(!duplex)} />
-        <Button caption={binding ? '✓ Gáy xoắn + bìa kiếng' : 'Gáy xoắn + bìa kiếng'} alt={!binding} onPress={() => setBinding(!binding)} /></View>
-      <Field label="EduPoints muốn dùng" value={points} change={setPoints} maxLength={5} />
-      {estimate !== undefined && <Text style={styles.bold}>{study.data?.pageCount} trang · {money(Math.max(0, estimate - Math.max(discount, 0) * 1000))}</Text>}
-      <Button caption="Tạo đơn in" disabled={action.busy || estimate === undefined || discount < 0 || discount * 1000 > estimate}
-        onPress={() => void action.run(async () => {
-          setCreated(await api<Order>('/print/orders', 'POST', { doc: doc.id, station: station._id, duplex, binding, points: discount, requestId }));
-          newRequest(Crypto.randomUUID()); orders.refresh();
-        })} />
-    </>}
-    {!!(action.error || stations.error || study.error) && <Text style={styles.notice}>{action.error || stations.error || study.error}</Text>}
-    {[...(created ? [created] : []), ...(orders.data ?? []).filter(item => item.doc === doc.id && item._id !== created?._id)].map(order =>
-      <View key={order._id} style={styles.panel}>
-        <Text style={styles.bold}>{order.status === 'cancelled' ? 'Đã hủy đơn in' : order.status === 'collected' ? 'Đã nhận bản in' : order.status === 'ready' ? 'Sẵn sàng nhận · Mã QR' : 'Trạm đang xử lý · Mã QR'} · {money(order.total)}</Text>
-        {order.pickupCode && ['requested', 'ready'].includes(order.status) && <><QRCode value={order.pickupCode} size={142} /><Text selectable style={styles.small}>{order.pickupCode}</Text></>}
-      </View>)}
-  </View>;
-}
