@@ -8,3 +8,7 @@ dist/
 
 apps/api/ml/*.json*
 apps/api/ml/__pycache__/
+
+apps/api/ml/datasets/
+apps/api/ml/results/
+apps/api/ml/models/

@@ -22,7 +22,7 @@ def evaluate(groups, weights):
                     [sum(col) / len(col) for col in zip(*scores)]))
 
 
-def train(data):
+def split(data):
     if data['version'] != 1:
         raise ValueError('Sai phiên bản đặc trưng')
     groups = sorted(data['batches'], key=lambda g: g['time'])
@@ -35,6 +35,12 @@ def train(data):
     rows = [r for g in training for r in g['rows']]
     if len(training) < 30 or len({r['y'] for r in rows}) < 2:
         raise ValueError('Chưa đủ lịch sử theo thời gian hoặc thiếu một loại nhãn.')
+    return training, test
+
+
+def train(data):
+    training, test = split(data)
+    rows = [r for g in training for r in g['rows']]
     estimator = LogisticRegression(max_iter=500).fit([r['x'] for r in rows], [r['y'] for r in rows])
     weights = estimator.coef_[0].tolist()
     return dict(version=1, coefficients=weights, intercept=float(estimator.intercept_[0]),

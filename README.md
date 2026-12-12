@@ -238,3 +238,15 @@ npm run api
 ```
 
 Bỏ biến rồi khởi động lại để quay về trọng số ban đầu. API chỉ đọc hệ số và hệ số chặn khi khởi động, không huấn luyện theo từng yêu cầu. Huấn luyện lại bằng tay khi có dữ liệu mới. Không đưa dữ liệu mẫu hay mô hình thử nghiệm lên Git.
+
+### Thực nghiệm mô phỏng độc lập
+
+Xem [thiết kế và kết quả](docs/recommendations/README.md) và [báo cáo PDF](docs/recommendations/EduShare.pdf). Chạy từ thư mục gốc sau khi đã cài các gói npm của EduShare, với Node 24 và Python 3.11 trở lên.
+
+```powershell
+py -m pip install -r apps/api/ml/requirements.txt
+py apps/api/ml/experiment.py
+py -m unittest discover -s apps/api/ml
+```
+
+Lệnh thực nghiệm ghi lại các tệp mô phỏng trong `apps/api/ml/datasets/synthetic`, mô hình `apps/api/ml/models/synthetic.json` và kết quả `apps/api/ml/results/synthetic`. Mở `EduShare.pdf` để xem cả ba biểu đồ. Quy trình chạy ngoại tuyến, độc lập với MongoDB và không thay thế mô hình đang dùng. Không dùng mô hình mô phỏng để phục vụ sinh viên thật.
