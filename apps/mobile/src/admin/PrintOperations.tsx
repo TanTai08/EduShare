@@ -41,9 +41,9 @@ export function PrintOperations({ api, endpoint, token }: { api: Api; endpoint: 
       {orders.data?.map(order => <Panel key={order._id} title={order.title || 'Đơn in'}>
         <Text style={s.body}>{order.place} · {order.pages} trang · {money(order.total)}</Text>
         <Text style={s.muted}>{order.duplex ? 'Hai mặt' : 'Một mặt'} · {order.binding ? 'Có đóng gáy' : 'Không đóng gáy'} ·
-          {order.status === 'ready' ? ' Sẵn sàng nhận' : order.status === 'collected' ? ' Đã nhận' : ' Chờ in'}</Text>
+          {order.status === 'cancelled' ? ' Đã hủy' : order.status === 'ready' ? ' Sẵn sàng nhận' : order.status === 'collected' ? ' Đã nhận' : ' Chờ in'}</Text>
         <View style={s.wrap}>
-          {Platform.OS === 'web' && order.status !== 'collected' && <Action label="Tải PDF để in" onPress={() => void action.run(() => download(order._id))} />}
+          {Platform.OS === 'web' && ['requested', 'ready'].includes(order.status) && <Action label="Tải PDF để in" onPress={() => void action.run(() => download(order._id))} />}
           {order.status === 'requested' && <Action label="Đã in xong" disabled={action.busy} onPress={() => void action.run(async () => {
             await api('/admin/print/orders/' + order._id + '/ready', 'POST'); orders.refresh();
           })} />}

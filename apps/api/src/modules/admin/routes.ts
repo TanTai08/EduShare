@@ -15,6 +15,7 @@ import { isWordFormat, readingPdfBytes } from '../documents/reading-pdf.js';
 import { listingCategoryExpression, serializeDoc } from '../documents/service.js';
 import { sendDocumentFile } from '../documents/download.js';
 import { disconnectRealtime } from '../realtime/socket.js';
+import { cancelPendingPrints } from '../printing/orders.js';
 import { prepareStudy } from '../study/content.js';
 import { publicUser } from '../users/profile.js';
 
@@ -280,6 +281,7 @@ export function createAdminRouter() {
       if (input.action === 'remove') {
         const doc = await models.docs.findOneAndUpdate({ _id: report.doc, status: 'approved' },
           { $set: { status: 'removed', feedback: input.note } }, { session }) || fail(409, 'Không tìm thấy bài đăng để gỡ.');
+        if (doc.type === 'digital') await cancelPendingPrints(doc.id, session);
         await audit(admin.id, doc.id, 'report', 'remove', input.note, session);
       }
       await audit(admin.id, report.id, 'report', input.action, input.note, session);

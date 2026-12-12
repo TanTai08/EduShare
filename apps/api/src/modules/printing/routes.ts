@@ -11,6 +11,7 @@ import { userRegion } from '../users/profile.js';
 import { delta } from '../points/service.js';
 import { pdfBytes } from '../media/storage.js';
 import { approvedPdf, indexPdf } from '../study/content.js';
+import { cancelPendingPrints, lockPrintablePdf } from './orders.js';
 
 const router = Router();
 router.get('/print/stations', async (req, res) => {
@@ -35,6 +36,7 @@ router.post('/print/orders', async (req, res) => {
   const pages = indexed.pageCount || fail(422, 'Không đọc được số trang.');
   try {
     const entry = await mongoose.connection.transaction(async session => {
+      if (!await lockPrintablePdf(input.doc, session)) return fail(409, 'Tài liệu không còn khả dụng để in.');
       const station = await models.printStations.findOne({ _id: input.station, region, active: true }).session(session)
         || fail(404, 'Trạm in không còn khả dụng trong khu vực.');
       const price = (input.duplex ? station.duplexPrice : station.pagePrice) ?? 0;
@@ -85,13 +87,25 @@ router.patch('/admin/print/stations/:id', async (req, res) => {
 });
 router.post('/admin/print/orders/:id/ready', async (req, res) => {
   await requireAdmin(req);
-  const order = await models.printOrders.findOneAndUpdate({ _id: objectId.parse(req.params.id), status: 'requested' },
-    { $set: { status: 'ready' } }, { new: true }).select('-pickupCode') || fail(409, 'Đơn in không còn chờ xử lý.');
+  const id = objectId.parse(req.params.id);
+  const order = await mongoose.connection.transaction(async session => {
+    const pending = await models.printOrders.findOne({ _id: id, status: 'requested' }).session(session)
+      || fail(409, 'Đơn in không còn chờ xử lý.');
+    if (!await lockPrintablePdf(pending.doc!, session)) {
+      // Repair outstanding orders for documents removed before automatic refunds.
+      await cancelPendingPrints(pending.doc!, session);
+      return null;
+    }
+    pending.status = 'ready';
+    return pending.save({ session });
+  });
+  if (!order) return fail(409, 'PDF không còn khả dụng. Đã hủy các đơn chờ in và hoàn điểm đã dùng.');
   res.json({ id: order.id, status: order.status });
 });
 router.get('/admin/print/orders/:id/pdf', async (req, res) => {
   await requireAdmin(req);
   const order = await models.printOrders.findById(objectId.parse(req.params.id)) || fail(404, 'Không tìm thấy đơn in.');
+  if (order.status === 'cancelled') return fail(404, 'Đơn in đã hủy.');
   const doc = await approvedPdf(order.doc!);
   res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="edushare.pdf"',
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });

@@ -147,7 +147,7 @@ const studyStyles = StyleSheet.create({
 });
 
 type Station = { _id: string; name: string; address: string; pagePrice: number; duplexPrice: number; bindingPrice: number; demo?: boolean };
-type Order = { _id: string; total: number; pickupCode: string; status: string; doc: string };
+type Order = { _id: string; total: number; pickupCode?: string; status: string; doc: string };
 export function PrintScreen({ api, doc }: { api: Api; doc: Listing }) {
   const stations = useFeature<Station[]>(api, '/print/stations');
   const orders = useFeature<Order[]>(api, '/print/orders');
@@ -186,8 +186,8 @@ export function PrintScreen({ api, doc }: { api: Api; doc: Listing }) {
     {!!(action.error || stations.error || study.error) && <Text style={styles.notice}>{action.error || stations.error || study.error}</Text>}
     {[...(created ? [created] : []), ...(orders.data ?? []).filter(item => item.doc === doc.id && item._id !== created?._id)].map(order =>
       <View key={order._id} style={styles.panel}>
-        <Text style={styles.bold}>{order.status === 'collected' ? 'Đã nhận bản in' : order.status === 'ready' ? 'Sẵn sàng nhận · Mã QR' : 'Trạm đang xử lý · Mã QR'} · {money(order.total)}</Text>
-        {order.status !== 'collected' && <><QRCode value={order.pickupCode} size={142} /><Text selectable style={styles.small}>{order.pickupCode}</Text></>}
+        <Text style={styles.bold}>{order.status === 'cancelled' ? 'Đã hủy đơn in' : order.status === 'collected' ? 'Đã nhận bản in' : order.status === 'ready' ? 'Sẵn sàng nhận · Mã QR' : 'Trạm đang xử lý · Mã QR'} · {money(order.total)}</Text>
+        {order.pickupCode && ['requested', 'ready'].includes(order.status) && <><QRCode value={order.pickupCode} size={142} /><Text selectable style={styles.small}>{order.pickupCode}</Text></>}
       </View>)}
   </View>;
 }

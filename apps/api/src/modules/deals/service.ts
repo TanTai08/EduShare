@@ -14,14 +14,18 @@ const exchangeBonus = 'exchange-handoff';
 const handoffBonus = 'handoff';
 const sevenDays = 7 * 86_400_000;
 
+async function lockParticipants(buyer: string, seller: string, session: mongoose.ClientSession, message: string) {
+  // A concurrent restriction or wallet change must cause a retry with fresh account data.
+  const participants = await models.users.updateMany({ _id: { $in: [buyer, seller] }, status: { $nin: ['restricted', 'locked'] } },
+    { $inc: { dealVersion: 1 } }, { session });
+  if (participants.matchedCount !== 2) return fail(403, message);
+}
+
 async function rewardHandoff(deal: InstanceType<typeof models.deals>, now: Date, session: mongoose.ClientSession) {
   const exchange = deal.type === 'points';
   const seller = deal.seller!;
   const buyer = deal.buyer!;
-  // Serialize both directions of an exchange as well as unrelated rewards to the same seller.
-  const participants = await models.users.updateMany({ _id: { $in: [buyer, seller] }, status: { $nin: ['restricted', 'locked'] } },
-    { $inc: { dealVersion: 1 } }, { session });
-  if (participants.matchedCount !== 2) return fail(403, 'Một tài khoản hiện không thể xác nhận giao nhận.');
+  await lockParticipants(buyer, seller, session, 'Một tài khoản hiện không thể xác nhận giao nhận.');
   if (exchange) {
     if (!await models.points.exists({ key: 'hold:' + deal.id }).session(session)) return fail(409, 'Giao dịch chưa tạm giữ điểm.');
     await delta(seller, 'payment:' + deal.id, deal.price!, 'Điểm đổi tài liệu', session);
@@ -48,10 +52,10 @@ export function createDeal(user: User, input: { doc: string; location: string; t
     if (seller.role === 'admin') return fail(403, 'Bài của tài khoản quản trị không nhận đặt hẹn.');
     const buyer = await models.users.findById(user.id).session(session) || fail(404, 'Không tìm thấy hồ sơ người nhận.');
     if (!userRegion(buyer) || userRegion(seller) !== userRegion(buyer)) return fail(403, 'Chỉ giao nhận trong cùng khu vực.');
-    // Serialize opening a deal with account status changes for either participant.
-    const participants = await models.users.updateMany({ _id: { $in: [user.id, seller.id] }, status: { $nin: ['restricted', 'locked'] } },
-      { $inc: { dealVersion: 1 } }, { session });
-    if (participants.matchedCount !== 2) return fail(403, 'Một tài khoản hiện không thể tạo lịch hẹn.');
+    await lockParticipants(user.id, seller.id, session, 'Một tài khoản hiện không thể tạo lịch hẹn.');
+    if (doc.type === 'points' && buyer.points < doc.price!) {
+      return fail(409, `Không đủ điểm. Bạn có ${buyer.points} điểm, cần thêm ${doc.price! - buyer.points} điểm để đặt lịch.`);
+    }
     if (await models.deals.exists({ doc: doc.id, status: 'completed' }).session(session)) return fail(409, 'Tài liệu đã được giao.');
     const available = await models.docs.updateOne({ _id: doc.id, status: 'approved' }, { $inc: { dealVersion: 1 } }, { session });
     if (!available.matchedCount) return fail(409, 'Tài liệu đã bị gỡ.');
@@ -67,6 +71,7 @@ export function updateDeal(userId: string, id: string, action: DealAction) {
     const deal = await models.deals.findById(id).session(session);
     if (!deal || (deal.buyer !== userId && deal.seller !== userId)) return fail(404, 'Không tìm thấy giao dịch.');
     if (action === 'accept' && deal.status === 'requested' && deal.seller === userId) {
+      await lockParticipants(deal.buyer!, deal.seller!, session, 'Không thể chốt lịch vì một tài khoản bị hạn chế hoặc đã khóa.');
       if (deal.type === 'points' && !await models.points.exists({ key: 'hold:' + deal.id }).session(session)) {
         await delta(deal.buyer!, 'hold:' + deal.id, -deal.price!, 'Giữ điểm khi chốt lịch', session);
       }
