@@ -72,14 +72,14 @@ const scanningQueue = (data: Queue) =>
   data.mode !== 'off' && data.rows.some((row) => row.job?.state === 'queued' || row.job?.state === 'running');
 
 export function Screening({
-  controls, scope,
+  controls, scope, confirm,
   api,
   version,
   update,
   desktop,
   open,
   hidden,
-}: Props & { controls: React.ReactNode; scope:string; hidden: boolean; open: (id: string) => void }) {
+}: PolicyProps & { controls: React.ReactNode; scope:string; hidden: boolean; open: (id: string) => void }) {
   const { width } = useWindowDimensions();
   const wide = desktop && width >= 1080;
   const [filter, setFilter] = useState('pending'),
@@ -107,6 +107,40 @@ export function Screening({
       setBusy(false);
     }
   }
+  const mode = data.data?.mode;
+  function changeMode(enabled: boolean) {
+    if (!mode || mode === 'off' || enabled === (mode === 'auto')) return;
+    confirm({
+      title: enabled ? 'Bật tự động duyệt?' : 'Tắt tự động duyệt?',
+      description: enabled
+        ? 'Bài từ 0–19 điểm đủ điều kiện và không có cảnh báo, kể cả bài cũ đang chờ, có thể được xuất bản và cộng EduPoints ngay.'
+        : 'AI vẫn quét và chấm điểm. Quản trị viên sẽ quyết định duyệt từng bài.',
+      label: enabled ? 'Bật tự duyệt' : 'Tắt tự duyệt',
+      action: async () => {
+        const policy = await api<Policy>('/admin/screening/config');
+        try {
+          if (policy.settings.mode !== mode) {
+            throw new Error('Chế độ kiểm duyệt đã thay đổi. Vui lòng kiểm tra lại.');
+          }
+          await api('/admin/screening/config', 'POST', {
+            version: policy.version,
+            settings: { ...policy.settings, mode: enabled ? 'auto' : 'manual' },
+          });
+        } finally {
+          update();
+        }
+      },
+    });
+  }
+  const autoSwitch = (
+    <View style={[s.row, { minHeight: 44, gap: 7 }]}>
+      <Text style={[s.bold, !desktop && { fontSize: 13 }]}>{desktop ? 'Tự động duyệt' : 'Tự duyệt'}</Text>
+      <Switch accessibilityLabel="Tự động duyệt" value={mode === 'auto'}
+        disabled={busy || !mode || mode === 'off'} onValueChange={changeMode}
+        trackColor={{ true: colors.green, false: '#c1cfca' }} />
+    </View>
+  );
+  const refresh = <Action label="Cập nhật" kind="strong" icon="refresh" onPress={update} />;
   return (
     <>
       {heading(
@@ -114,7 +148,7 @@ export function Screening({
         !desktop ? undefined : data.data?.mode === 'auto'
           ? 'Bài 0–19 điểm không có cảnh báo sẽ tự duyệt, kể cả khi quét lại.'
           : 'Ưu tiên bài có rủi ro cao. Chế độ hiện tại cần admin xác nhận.',
-        <Action label="Cập nhật" kind="strong" icon="refresh" onPress={update} />,
+        desktop ? refresh : autoSwitch,
       )}
       {controls}
       {data.data && (
@@ -162,22 +196,11 @@ export function Screening({
             </Pressable>
           ))}
         </ScrollView>
-        <View style={desktop ? s.between : s.stack}>
-          <View style={desktop && { flex: 1, maxWidth: 450 }}>
-            <Search
-              value={q}
-              onChange={search}
-              placeholder="Tìm bài hoặc người đăng"
-            />
+        <View style={s.row}>
+          <View style={s.flex}>
+            <Search value={q} onChange={search} placeholder="Tìm bài hoặc người đăng" />
           </View>
-          {data.data && (
-            <View style={[s.row, { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18,
-              backgroundColor: data.data.mode === 'auto' ? colors.mint : colors.pale }]}>
-              <Icon name={data.data.mode === 'auto' ? 'shield-checkmark-outline' : 'hand-left-outline'}
-                size={16} color={data.data.mode === 'auto' ? colors.navy : '#895100'} />
-              <Text style={[s.bold, { color: data.data.mode === 'auto' ? colors.navy : '#895100' }]}>{modes[data.data.mode]}</Text>
-            </View>
-          )}
+          {desktop ? autoSwitch : refresh}
         </View>
         {renderResult(
           data,
