@@ -66,27 +66,26 @@ export function PostDetail({ item, retry,compare, columns, desktop, fromReport, 
     ...(item.type === 'digital' && !wordFile ? ['Đã kiểm tra nội dung trùng, trang lặp và tài liệu bị chia nhỏ'] : [])];
   return <>
     <View style={{ alignSelf: 'flex-start' }}><Action label={fromReport ? 'Về báo cáo' : 'Về hàng chờ duyệt'} icon="arrow-back" kind="text" onPress={backPost} /></View>
-    {heading(desktop ? 'Chi tiết duyệt bài' : item.title, shortId(item.id, 'TL') + ' · ' + dateTime(item.submittedAt || item.createdAt), <Pill value={item.status} />)}
+    {heading(item.title, shortId(item.id, 'TL') + ' · ' + dateTime(item.submittedAt || item.createdAt), <Pill value={item.status} />)}
     <View style={[layout.split, columns && layout.splitRow]}>
       <View style={columns && { flex: 1.3 }}><Panel title={item.type === 'digital' ? (wordFile ? 'Tệp Word' : 'Xem trước tài liệu') : 'Ảnh bìa tài liệu'} subtitle={item.fileName || (item.fileUrl ? 'Liên kết PDF' : undefined)}>
         {Platform.OS === 'web' && pdfPreview?.id === item.id
           ? createElement('iframe', { src: pdfPreview.url, title: 'Xem trước PDF ' + item.title, referrerPolicy: 'no-referrer',
-            style: { width: '100%', height: 365, border: 0, borderRadius: 9 } })
+            style: { width: '100%', height: columns ? 610 : 390, border: 0, borderRadius: 9 } })
           : <Cover post={item} large />}
         {!!(item.fileName || item.fileUrl) && <View style={s.wrap}>
           {Platform.OS === 'web' && !item.fileUrl && !wordFile && <Action label="Xem PDF tại đây" icon="document-text-outline" disabled={busy} onPress={() => previewPdf(true)} />}
           <Action label={wordFile ? "Tải tệp Word" : "Mở PDF ↗"} icon="open-outline" disabled={busy} onPress={() => previewPdf()} />
         </View>}
-      </Panel></View>
-      <View style={[s.stack,columns && s.flex]}><Evidence item={item} retry={retry} preview={compare}/><Panel title="Thông tin bài đăng">
-        <Text style={s.h2}>{item.title}</Text>
+      </Panel>
+      <View style={{height:14}}/><Panel title="Thông tin bài đăng">
         <View style={s.row}><Avatar person={item.owner} /><View style={s.flex}><Text style={s.bold}>{item.owner?.name || 'Người dùng'}</Text><Text style={s.muted}>{item.owner?.school}</Text></View></View>
         {keyValue('Danh mục', [item.category, item.subject].filter(Boolean).join(' / '))}
         {keyValue('Hình thức', listingLabels[item.type] + ' · ' + price(item))}
         {keyValue('Khu vực', item.owner?.region)}
         <Text style={s.body}>{item.description}</Text>
       </Panel></View>
-    </View>
+      <View style={[s.stack,columns && s.flex]}><Evidence item={item} retry={retry} preview={compare}/>
     {item.status === 'pending' ? <Panel title="Quyết định kiểm duyệt" subtitle="Quyết định được lưu vào nhật ký và hiển thị trong thông báo của người đăng.">
       <View style={s.stack}>{checks.map(label => <View key={label}>{check(label, checked.includes(label), () => toggleCheck(label))}</View>)}</View>
       {item.type === 'digital' && !item.fileUrl && !wordFile && <>
@@ -104,5 +103,7 @@ export function PostDetail({ item, retry,compare, columns, desktop, fromReport, 
         <Pill value={entry.action} /><View style={s.flex}><Text style={s.muted}>{dateTime(entry.createdAt)}</Text>{!!entry.note && <Text style={s.body}>{entry.note}</Text>}</View>
       </View>) : <Text style={s.body}>{item.feedback || 'Chưa có nhật ký cho bài đăng này.'}</Text>}
     </Panel>}
+      </View>
+    </View>
   </>;
 }

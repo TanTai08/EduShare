@@ -268,6 +268,12 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     const good=async()=>({content:0,quality:0,mismatch:0,issues:[],complete:true});
     while(await processNext(good)) {}
     assert.equal((await models.moderationJobs.findById(doc.id))?.priority,0);
+    const recommended=await admin.call('/admin/screening?filter=recommended&q='+encodeURIComponent('Toán ứng dụng'));
+    assert.equal(recommended.total,1);
+    assert.equal(recommended.rows[0].job.reviewOnly,true);
+    assert.equal(recommended.rows[0].id,doc.id);
+    assert.equal(recommended.rows[0].cover,doc.cover);
+    assert.ok(!('pdf' in recommended.rows[0]));
     assert.equal((await models.docs.findById(doc.id))?.status,'pending');
     assert.equal((await admin.call(url,{ids})).queued,0);
     assert.equal(await models.moderationJobs.findById(approved.id),null);

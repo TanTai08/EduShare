@@ -56,13 +56,13 @@ moderationRouter.post('/admin/screening/:id/retry',async(req,res)=>{
 moderationRouter.get('/admin/screening',async(req,res)=>{
   await requireAdmin(req);
   const {page,filter,q}=z.object({page:z.coerce.number().int().min(1).max(100000).default(1),
-    filter:z.enum(['pending','high','auto','history','sample']).default('pending'),q:z.string().trim().max(130).default('')}).parse(req.query);
+    filter:z.enum(['pending','recommended','high','auto','history','sample']).default('pending'),q:z.string().trim().max(130).default('')}).parse(req.query);
   const regex=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'iu');
   const owners=q?(await models.users.distinct('_id',{name:regex})).map(String):[];
   const where=filter==='auto'?{'job.auto':true}:filter==='history'?{status:{$ne:'pending'}}:
-    {status:'pending',...filter==='high'?{'job.priority':{$gte:2}}:filter==='sample'?{'job.sampled':true}:{}};
+    {status:'pending',...filter==='recommended'?{'job.state':'done','job.priority':0,'job.sampled':false,'job.result.score':{$exists:true}}:filter==='high'?{'job.priority':{$gte:2}}:filter==='sample'?{'job.sampled':true}:{}};
   const [data]=await models.docs.aggregate([
-    {$project:{title:1,owner:1,status:1,updatedAt:1,submittedAt:1,id:{$toString:'$_id'}}},
+    {$project:{title:1,type:1,category:1,pdfPageCount:1,owner:1,status:1,updatedAt:1,submittedAt:1,id:{$toString:'$_id'}}},
     {$lookup:{from:models.moderationJobs.collection.name,localField:'id',foreignField:'_id',as:'job'}},
     {$set:{job:{$first:'$job'}}},{$unset:'job.token'},
     {$facet:{
@@ -77,6 +77,12 @@ moderationRouter.get('/admin/screening',async(req,res)=>{
   ]);
   const {list:rows,total}=data;
   const members=await models.users.find({_id:{$in:rows.map((d:{owner:string})=>d.owner).filter(mongoose.isObjectIdOrHexString)}}).select('name');
-  for(const row of rows) row.name=members.find(m=>m.id===row.owner)?.name;
+  // Fetch thumbnails only after pagination so base64 covers never fill the aggregation facet.
+  const covers=await models.docs.find({_id:{$in:rows.map((r:{id:string})=>r.id)}}).select('cover +pdfThumbnail');
+  for(const row of rows) {
+    row.name=members.find(m=>m.id===row.owner)?.name;
+    const doc=covers.find(d=>d.id===row.id);
+    row.cover=doc?.pdfThumbnail?.length ? 'data:image/png;base64,'+doc.pdfThumbnail.toString('base64') : doc?.cover;
+  }
   res.json({counts:data.counts[0]||{total:0,auto:0,pending:0,high:0},total:total[0]?.n||0,rows,mode:(await config()).settings.mode});
 });

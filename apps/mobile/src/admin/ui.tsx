@@ -43,11 +43,11 @@ export function Avatar({ person, size = 34 }: { person?: { avatar?: string; name
   return person?.avatar ? <Image source={{ uri: person.avatar }} style={style} accessibilityLabel={'Ảnh đại diện ' + person.name} /> :
     <View style={style}><Text style={[s.bold, { fontSize: size > 40 ? 18 : 11 }]}>{letters || '?'}</Text></View>;
 }
-export function Cover({ post, large = false }: { post: Post; large?: boolean }) {
+export function Cover({ post, large = false }: { post: Pick<Post,'title'|'type'|'cover'>; large?: boolean }) {
   const style = [s.thumb, large && s.bigThumb];
   if (post.cover) return <Image source={{ uri: post.cover }} style={style} accessibilityLabel={'Ảnh bìa ' + post.title} resizeMode={large ? 'contain' : 'cover'} />;
   return <View style={style}>
-    <Icon name={post.type === 'digital' ? 'document-text-outline' : 'book-outline'} size={large ? 46 : 18} color={large ? colors.yellow : colors.navy} />
+    <Icon name={post.type === 'digital' ? 'document-text-outline' : 'book-outline'} size={large ? 46 : 18} color={colors.navy} />
     <Text style={large ? s.previewTitle : s.thumbText}>{large ? post.title : post.type === 'digital' ? 'PDF' : 'BẢN IN'}</Text>
   </View>;
 }
@@ -66,11 +66,11 @@ export function Choices({ options, selected, choose }: { options: { key: string;
     accessibilityState={{ selected: key === selected }} onPress={() => choose(key)} style={[s.choice, key === selected && s.choiceActive]}>
     <Text style={[s.choiceText, key === selected && s.choiceTextActive]}>{label}</Text></Pressable>)}</View>;
 }
-export function MetricGrid({ items, wide }: { items: { title: string; value: string | number; hint?: string; icon?: IconName }[]; wide: boolean }) {
-  return <View style={[s.metricGrid, wide && s.metricWide]}>{items.map(({ title, value, hint, icon }, index) => <View key={title} style={[s.metric, !index && { backgroundColor: colors.navy }, wide && { flexBasis: 0 }]}>
-    <View style={s.between}><Text style={[s.muted, s.flex, !index && { color: colors.mint }]}>{title}</Text>{icon && <View style={s.metricIcon}><Icon name={icon} size={17} /></View>}</View>
-    <Text style={[s.metricValue, !index && { color: colors.white }]}>{typeof value === 'number' ? number(value) : value}</Text>
-    {!!hint && <Text style={[s.hint, !index && { color: colors.mint }]}>{hint}</Text>}
+export function MetricGrid({ items, wide, highlight=0 }: { highlight?: number; items: { title: string; value: string | number; hint?: string; icon?: IconName }[]; wide: boolean }) {
+  return <View style={[s.metricGrid, wide && s.metricWide]}>{items.map(({ title, value, hint, icon }, index) => <View key={title} style={[s.metric, index===highlight && { backgroundColor: colors.navy }, wide && { flexBasis: 0 }]}>
+    <View style={s.between}><Text style={[s.muted, s.flex, index===highlight && { color: colors.mint }]}>{title}</Text>{icon && <View style={s.metricIcon}><Icon name={icon} size={17} /></View>}</View>
+    <Text style={[s.metricValue, index===highlight && { color: colors.white }]}>{typeof value === 'number' ? number(value) : value}</Text>
+    {!!hint && <Text style={[s.hint, index===highlight && { color: colors.mint }]}>{hint}</Text>}
   </View>)}</View>;
 }
 export function Chart({ rows, both }: { rows: Stats['timeline']; both?: boolean }) {
@@ -124,8 +124,8 @@ export const s = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blue },
   thumb: { width: 38, height: 48, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blue, gap: 2 },
   thumbText: { fontSize: 7, fontWeight: '800', color: colors.navy },
-  bigThumb: { width: '100%', height: 215, backgroundColor: colors.navy, gap: 14, padding: 22, borderRadius: 12 },
-  previewTitle: { color: colors.white, fontSize: 22, fontWeight: '800', textAlign: 'center' },
+  bigThumb: { width: '100%', height: 390, backgroundColor: colors.bg, gap: 14, padding: 22, borderRadius: 12 },
+  previewTitle: { color: colors.navy, fontSize: 22, fontWeight: '800', textAlign: 'center' },
   pill: { alignSelf: 'flex-start', borderRadius: 16, paddingHorizontal: 8, paddingVertical: 5 },
   search: { flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: 42, borderWidth: 1, borderColor: colors.line,
     borderRadius: 9, backgroundColor: colors.white, paddingHorizontal: 11 },
@@ -139,7 +139,7 @@ export const s = StyleSheet.create({
   choiceTextActive: { color: colors.green },
   metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   metricWide: { flexWrap: 'nowrap' },
-  metric: { flexBasis: '46%', flexGrow: 1, borderRadius: 12, borderWidth: 1, borderColor: colors.line, gap: 4, padding: 12, backgroundColor: colors.white, minHeight: 110 },
+  metric: { flexBasis: '46%', flexGrow: 1, borderRadius: 12, borderWidth: 1, borderColor: colors.line, gap: 5, padding: 15, backgroundColor: colors.white, minHeight: 106 },
   metricValue: { color: colors.navy, fontSize: 29, fontWeight: '800' },
   metricIcon: { padding: 6, borderRadius: 7, backgroundColor: colors.mint },
   hint: { color: colors.muted, fontSize: 11, fontWeight: '600' },

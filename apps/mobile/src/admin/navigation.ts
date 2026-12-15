@@ -29,3 +29,6 @@ export const extra: typeof nav = [
   {key:'policy',title:'Cấu hình AI',icon:'options-outline'},
   {key:'places',title:'Điểm hẹn',icon:'location-outline'},
 ];
+
+const order: Tab[] = ['overview', 'screen', 'posts', 'users', 'reports', 'transactions', 'ledger', 'stats', 'policy', 'places'];
+export const desktopNav = [...nav, ...extra].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));

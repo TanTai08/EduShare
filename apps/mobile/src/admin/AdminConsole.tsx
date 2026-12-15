@@ -8,7 +8,7 @@ import { type AccountDetail,type Api,type Member,type Overview,type Page,type Po
 import { Action,Avatar,Choices,Empty,Field,Icon,Panel,Search,colors,s } from './ui';
 
 import { layout } from './layout';
-import { nav,extra,headings,type ViewName,type Confirm } from './navigation';
+import { nav,extra,desktopNav,headings,type ViewName,type Confirm } from './navigation';
 import { useData,useDebounced } from './data';
 import { exportCsv,exportList } from './exportCsv';
 import { heading,renderResult,reportLabel } from './screenParts';
@@ -83,6 +83,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     scroll.current?.scrollTo({ y: 0, animated: false });
   }
   function backPost() {
+    scroll.current?.scrollTo({ y: 0, animated: false });
     update(); setPostId(''); setNote(''); setNotice('');
     if (returnReportId) {
       setTab('reports'); setReportId(returnReportId); setReturnReportId('');
@@ -228,7 +229,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
 
   function navItem(item: typeof nav[number]) {
     const active = tab === item.key;
-    const count = item.key === 'posts' ? overview?.pending : item.key === 'reports' && overview ? overview.reports + overview.reviewing : null;
+    const count = (desktop ? item.key === 'screen' : item.key === 'posts') ? overview?.pending : item.key === 'reports' && overview ? overview.reports + overview.reviewing : null;
     return <Pressable accessibilityRole="button" accessibilityLabel={item.title} accessibilityState={{ selected: active }} key={item.key} onPress={() => go(item.key)}
       style={desktop ? [layout.navItem, active && layout.navActive] : layout.bottomItem}>
       <Icon name={item.icon} size={desktop ? 19 : 21} color={desktop && !active ? colors.muted : colors.navy} />
@@ -242,19 +243,20 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
       {desktop && <ScrollView style={{ width: 232, flexGrow: 0 }} contentContainerStyle={[layout.sidebar, { flexGrow: 1 }]}>
         <View style={layout.brand}><View style={layout.logo}><Icon name="book-outline" color={colors.white} size={22} /></View>
           <View><Text style={layout.brandText}>EduShare</Text><Text style={layout.brandKicker}>TRUNG TÂM QUẢN TRỊ</Text></View></View>
-        <Text style={layout.navKicker}>KHÔNG GIAN LÀM VIỆC</Text>
-        <View style={layout.nav}>{nav.map(navItem)}{desktop && extra.map(navItem)}</View>
+        <Text style={layout.navKicker}>QUẢN TRỊ</Text>
+        <View style={layout.nav}>{desktopNav.map(navItem)}</View>
         <View style={layout.sidebarRule} />
         <Pressable accessibilityRole="button" accessibilityLabel="Cài đặt hệ thống" onPress={() => go('settings')} style={[layout.navItem, tab === 'settings' && layout.navActive]}>
           <Icon name="settings-outline" color={tab === 'settings' ? colors.navy : colors.muted} />
           <Text style={[layout.navText, tab === 'settings' && layout.navTextActive]}>Cài đặt hệ thống</Text>
         </Pressable>
         <View style={s.flex} />
-        <View style={layout.sideNote}><Icon name="shield-checkmark-outline" color={colors.green} />
-          <Text style={layout.sideNoteTitle}>{me.name}</Text><Text style={layout.sideNoteText}>Quản trị viên</Text></View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Đăng xuất" onPress={logout} disabled={logoutBusy} style={layout.navItem}>
-          <Icon name="log-out-outline" color={colors.muted} /><Text style={layout.navText}>Đăng xuất</Text>
-        </Pressable>
+        <View style={[s.row,{borderTopWidth:1,borderColor:colors.line,paddingTop:12}]}>
+          <Avatar person={me}/><View style={s.flex}><Text style={s.bold} numberOfLines={1}>{me.name}</Text><Text style={s.muted}>Quản trị viên</Text></View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Đăng xuất" onPress={logout} disabled={logoutBusy} style={{padding:8}}>
+            <Icon name="log-out-outline" color={colors.muted} />
+          </Pressable>
+        </View>
       </ScrollView>}
       <View style={s.flex}>
         <View style={[layout.top, !desktop && layout.mobileTop]}>
@@ -277,7 +279,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
             highPriority={() => { go('reports'); setPriority('high'); }} openPost={id => { go('posts'); openPost(id); }} update={update} />}
           {(tab==='ledger'||tab==='transactions') && <Operations key={tab} api={api} version={version} update={update} desktop={desktop} ledger={tab==='ledger'} top={()=>scroll.current?.scrollTo({y:0,animated:false})}/>}
           {tab === 'policy' && <PolicyScreen api={api} version={version} update={update} desktop={desktop}/>}
-          {tab === 'screen' && !postId && <Screening api={api} version={version} update={update} desktop={desktop} open={openPost}/>}
+          {tab === 'screen' && <View style={postId ? {display:'none'} : s.stack}><Screening hidden={!!postId} api={api} version={version} update={update} desktop={desktop} open={openPost}/></View>}
           {(tab === 'posts'||(tab==='screen'&&!!postId)) && (postId ? renderResult(post, item => <PostDetail key={item.id} item={item} retry={()=>void perform(async()=>{await api('/admin/screening/'+item.id+'/retry','POST');update()},'Đã đưa vào hàng đợi.')} compare={previewPdf} columns={columns} desktop={desktop} fromReport={!!returnReportId}
             backPost={backPost} pdfPreview={pdfPreview} busy={busy} previewPdf={inline => previewPdf(item, inline)}
             checked={checked} toggleCheck={label => toggle(checked, label, setChecked)} note={note} setNote={setNote} decidePost={(decision, pages) => decidePost(item, decision, pages)} />, update) :
