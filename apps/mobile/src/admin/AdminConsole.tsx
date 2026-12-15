@@ -7,7 +7,8 @@ import { type AccountDetail,type Api,type Member,type Overview,type Page,type Po
 import { Action,Avatar,Icon,Panel,Search,colors,s } from './ui';
 
 import { layout } from './layout';
-import { nav,extra,desktopNav,headings,type ViewName,type Confirm } from './navigation';
+import { MobileAdminNav } from './MobileAdminNav';
+import { desktopNav,headings,type ViewName,type Confirm } from './navigation';
 import { useData,useDebounced } from './data';
 import { exportCsv,exportList } from './exportCsv';
 import { heading,renderResult,reportLabel } from './screenParts';
@@ -219,14 +220,14 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
 
   const railStyle = (active: boolean) => ({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) =>
     [layout.navItem, (hovered || pressed) && layout.navHover, active && layout.navActive];
-  function navItem(item: typeof nav[number]) {
+  function navItem(item: typeof desktopNav[number]) {
     const active = tab === item.key;
-    const count = (desktop ? item.key === 'screen' : item.key === 'posts') ? overview?.pending : item.key === 'reports' && overview ? overview.reports + overview.reviewing : null;
+    const count = item.key === 'screen' ? overview?.pending : item.key === 'reports' && overview ? overview.reports + overview.reviewing : null;
     return <Pressable accessibilityRole="button" accessibilityLabel={item.title} accessibilityState={{ selected: active }} key={item.key} onPress={() => go(item.key)}
-      style={desktop ? railStyle(active) : layout.bottomItem}>
-      <Icon name={item.icon} size={desktop ? 19 : 21} color={desktop ? (active ? colors.white : colors.railIcon) : colors.navy} />
-      <Text numberOfLines={1} style={desktop ? [layout.navText, active && layout.navTextActive] : [layout.bottomLabel, active && layout.bottomActive]}>{item.title}</Text>
-      {desktop && !!count && <Text style={[layout.navBadge, active && layout.navBadgeActive]}>{number(count)}</Text>}
+      style={railStyle(active)}>
+      <Icon name={item.icon} size={19} color={active ? colors.white : colors.railIcon} />
+      <Text numberOfLines={1} style={[layout.navText, active && layout.navTextActive]}>{item.title}</Text>
+      {!!count && <Text style={[layout.navBadge, active && layout.navBadgeActive]}>{number(count)}</Text>}
     </Pressable>;
   }
   const header = profileId ? 'Hồ sơ công khai' : userId ? 'Hồ sơ thành viên' : postId ? 'Chi tiết duyệt bài' : headings[tab].title;
@@ -270,7 +271,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           {tab === 'overview' && <OverviewScreen desktop={desktop} columns={columns} name={me.name} overview={overview} stats={stats} recent={recent} go={go}
             highPriority={() => { go('reports'); setPriority('high'); }} openPost={id => { go('posts'); openPost(id); }} update={update} />}
           {(tab==='ledger'||tab==='transactions') && <Operations key={tab} api={api} version={version} update={update} desktop={desktop} ledger={tab==='ledger'} top={()=>scroll.current?.scrollTo({y:0,animated:false})}/>}
-          {tab === 'policy' && <PolicyScreen api={api} version={version} update={update} desktop={desktop}/>}
+          {tab === 'policy' && <PolicyScreen confirm={setConfirmation} api={api} version={version} update={update} desktop={desktop}/>}
           {tab === 'screen' && <View style={postId ? {display:'none'} : s.stack}><Screening hidden={!!postId} api={api} version={version} update={update} desktop={desktop} open={openPost}/></View>}
           {(tab === 'posts'||(tab==='screen'&&!!postId)) && (postId ? renderResult(post, item => <PostDetail key={item.id} item={item} retry={()=>void perform(async()=>{await api('/admin/screening/'+item.id+'/retry','POST');update()},'Đã đưa vào hàng đợi.')} compare={previewPdf} columns={columns} desktop={desktop} fromReport={!!returnReportId}
             backPost={backPost} pdfPreview={pdfPreview} busy={busy} previewPdf={inline => previewPdf(item, inline)}
@@ -299,7 +300,8 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           {tab === 'stats' && <StatsScreen stats={stats} busy={busy} desktop={desktop} columns={columns} days={days} setDays={setDays} statsExport={statsExport} update={update} />}
           {tab === 'settings' && <SystemSettings api={api} desktop={desktop} update={update} version={version} go={go} logout={logout} logoutBusy={logoutBusy}/>}
         </ScrollView>
-        {!desktop && <View style={layout.bottom}>{nav.map(navItem)}</View>}
+        {!desktop && <MobileAdminNav tab={tab} go={go} logout={logout} logoutBusy={logoutBusy}
+          pending={overview?.pending ?? 0} reports={overview ? overview.reports + overview.reviewing : 0} />}
       </View>
     </View>
     <Modal visible={!!photo} transparent animationType="fade" onRequestClose={() => setPhoto('')}>

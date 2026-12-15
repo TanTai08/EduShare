@@ -1,3 +1,4 @@
+import type { Confirm } from './navigation';
 import { useState } from 'react';
 import { Switch, Text, View, Pressable, useWindowDimensions } from 'react-native';
 import { useData, useDebounced } from './data';
@@ -30,7 +31,7 @@ export type Job = {
   auto: boolean;
   priority: number;
   configVersion: number;
-  result?: { score?: number; valid?: number; duplicate: number; match?: string; reasons: string[]; scores?: Scores };
+  result?: { score?: number; valid?: number; duplicate?: number; error?: boolean; match?: string; reasons: string[]; scores?: Scores };
 };
 type Queue = Page<
   Pick<Post, 'type' | 'cover' | 'category'> & {
@@ -303,17 +304,32 @@ export function Evidence({ item, retry, preview }: { item: Post; retry: () => vo
           <View style={{ height: 7, width: (result.score + '%') as `${number}%`, backgroundColor: fg }} />
         </View>
       )}
-      {item.status === 'pending' && job?.result && job.priority === 0 && (
-        <Text style={[s.bold, { color: fg }]}>{explanation(job)}</Text>
+      {job && result && (
+        <View style={[layout.reference, { backgroundColor: bg }]}>
+          <Text style={[s.bold, { color: fg }]}>
+            {job.auto ? 'Hệ thống đã tự duyệt bài này.'
+              : result.error ? 'Quét chưa hoàn tất. Cần quản trị viên xác minh.'
+              : job.sampled ? explanation(job)
+              : job.priority === 0 ? explanation(job)
+              : result.score != null && result.score < 20 ? 'Dưới 20 điểm nhưng có cảnh báo nên cần kiểm tra thủ công.'
+              : job.priority === 3 ? 'Tạm giữ để xác minh trước khi xuất bản.'
+              : job.priority === 2 ? 'Ưu tiên kiểm tra các rủi ro sau.'
+              : 'Cần quản trị viên kiểm tra.'}
+          </Text>
+          {result.reasons.map((reason, j) => (
+            <View key={j} style={s.row}>
+              <Icon name={job.priority ? 'alert-circle-outline' : 'checkmark-circle-outline'} color={fg} />
+              <Text style={[s.body, s.flex]}>{reason}</Text>
+            </View>
+          ))}
+        </View>
       )}
-      {result?.reasons.map((reason, j) => (
-        <Text key={j} style={s.body}>
-          {reason}
-        </Text>
-      ))}
+      {result?.duplicate != null && keyValue(item.type === 'digital' ? 'Độ tương đồng tài liệu' : 'Độ tương đồng tiêu đề', result.duplicate + '%')}
       {result?.valid != null && keyValue('Trang chữ đủ điều kiện sơ bộ', String(result.valid))}
       {result?.scores && (
         <View style={{ gap: 8 }}>
+          <Text style={s.bold}>Rủi ro theo tiêu chí</Text>
+          <Text style={s.muted}>Mỗi tiêu chí có thang điểm 0–100. Điểm tổng được tính theo trọng số. Cảnh báo riêng có thể chặn tự duyệt.</Text>
           {choices(weights)
             .filter((k) => item.type === 'digital' || k.key !== 'fraud')
             .map((k) => {
@@ -322,7 +338,7 @@ export function Evidence({ item, retry, preview }: { item: Post; retry: () => vo
                 <View key={k.key} style={s.row}>
                   <Text style={[s.muted, { flex: 1.5 }]}>{k.label}</Text>
                   <View style={{ flex: 1, height: 6, borderRadius: 4, backgroundColor: colors.bg, overflow: 'hidden' }}>
-                    <View style={{ height: 6, width: `${value}%`, backgroundColor: colors.green }} />
+                    <View style={{ height: 6, width: `${value}%`, backgroundColor: value >= 80 ? colors.red : value >= 50 ? '#b75a06' : colors.green }} />
                   </View>
                   <Text style={[s.bold, { width: 32, textAlign: 'right' }]}>{value}</Text>
                 </View>
@@ -347,26 +363,38 @@ export function Evidence({ item, retry, preview }: { item: Post; retry: () => vo
     </Panel>
   );
 }
-export function PolicyScreen(props: Props) {
+type PolicyProps = Props & { confirm: (decision: Confirm) => void };
+export function PolicyScreen(props: PolicyProps) {
   const result = useData<Policy>(props.api, '/admin/screening/config', props.version);
   return renderResult(result, (data) => <Editor {...props} data={data} />, props.update);
 }
-function Editor({ api, data, update, desktop }: Props & { data: Policy }) {
+function Editor({ api, data, update, desktop, confirm }: PolicyProps & { data: Policy }) {
   const [v, set] = useState(data.settings),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const [advanced, expand] = useState(false);
   const dirty = JSON.stringify(v) !== JSON.stringify(data.settings);
   const total = Object.values(v.weights).reduce((x, y) => x + y, 0);
-  async function save() {
+  async function persist() {
     setBusy(true);
     try {
       await api('/admin/screening/config', 'POST', { version: data.version, settings: v });
       update();
-    } catch (e) {
-      setError((e as Error).message);
     } finally {
       setBusy(false);
+    }
+  }
+  function save() {
+    setError('');
+    if (v.mode === 'auto' && data.settings.mode !== 'auto') {
+      confirm({
+        title: 'Bật tự động duyệt?',
+        description: 'Hệ thống sẽ xét cả bài cũ đang chờ. Bài đủ điều kiện có thể được xuất bản và cộng EduPoints cho người đăng ngay sau khi lưu.',
+        label: 'Bật và lưu',
+        action: persist,
+      });
+    } else {
+      void persist().catch((e: Error) => setError(e.message));
     }
   }
   const fields = (group: typeof weights | typeof limits, isWeight: boolean) =>
