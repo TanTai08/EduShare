@@ -1,6 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
 
 export const models = {
+  disputes: mongoose.model("DealDispute",new Schema({_id:String,open:Boolean,version:Number},{timestamps:true})),
   moderationConfigs: mongoose.model('ModerationConfig', new Schema({
     _id:String, version:{type:Number,default:0}, settings:Schema.Types.Mixed, runs:Number,
   },{timestamps:true})),
@@ -41,7 +42,7 @@ export const models = {
   pdfFingerprints: mongoose.model('PdfFingerprint', new Schema({ _id: String, doc: String })),
   points: mongoose.model('PointEntry', new Schema({
     key: { type: String, unique: true }, user: String, amount: Number, reason: String,
-    rewardKind: String, pair: String,
+    rewardKind: String, pair: String, balanceAfter: Number,
   }, { timestamps: true }).index({ user: 1, rewardKind: 1, createdAt: 1 }).index({ pair: 1, createdAt: 1 })),
   messages: mongoose.model('Message', new Schema({
     from: String, to: String, text: String, doc: String,

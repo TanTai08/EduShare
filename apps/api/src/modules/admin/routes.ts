@@ -1,3 +1,4 @@
+import { operations } from './operations.js';
 import { moderationRouter } from '../moderation/routes.js';
 import { Router, type Request, type Response } from 'express';
 import mongoose from 'mongoose';
@@ -87,6 +88,7 @@ export async function decidePost(actor: string, id: string, decision: string, fe
 export function createAdminRouter() {
   const router = Router();
   router.use(moderationRouter);
+  router.use(operations);
   async function decide(req: Request, res: Response, legacy = false) {
     const admin = await requireAdmin(req);
     const id = objectId.parse(req.params.id);

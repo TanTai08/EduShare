@@ -1,3 +1,4 @@
+import { Operations } from './Operations';
 import { Screening, PolicyScreen } from './Screening';
 import { useEffect,useRef,useState } from 'react';
 import { ActivityIndicator,BackHandler,Image,Linking,Modal,Platform,Pressable,ScrollView,Text,View,useWindowDimensions, type ScrollViewInstance } from 'react-native';
@@ -271,6 +272,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           {!!summary.error && tab !== 'settings' && <Panel><Text style={s.body}>{summary.error}</Text><Action label="Tải lại tổng quan" onPress={update} /></Panel>}
           {tab === 'overview' && <OverviewScreen desktop={desktop} columns={columns} name={me.name} overview={overview} stats={stats} recent={recent} go={go}
             highPriority={() => { go('reports'); setPriority('high'); }} openPost={id => { go('posts'); openPost(id); }} update={update} />}
+          {(tab==='ledger'||tab==='transactions') && <Operations key={tab} api={api} version={version} update={update} desktop={desktop} ledger={tab==='ledger'} top={()=>scroll.current?.scrollTo({y:0,animated:false})}/>}
           {tab === 'policy' && <PolicyScreen api={api} version={version} update={update} desktop={desktop}/>}
           {tab === 'screen' && !postId && <Screening api={api} version={version} update={update} desktop={desktop} open={openPost}/>}
           {(tab === 'posts'||(tab==='screen'&&!!postId)) && (postId ? renderResult(post, item => <PostDetail key={item.id} item={item} retry={()=>void perform(async()=>{await api('/admin/screening/'+item.id+'/retry','POST');update()},'Đã đưa vào hàng đợi.')} compare={previewPdf} columns={columns} desktop={desktop} fromReport={!!returnReportId}

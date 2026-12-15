@@ -257,3 +257,13 @@ Lệnh thực nghiệm ghi lại các tệp mô phỏng trong `apps/api/ml/datas
 - API kiểm tra yêu cầu chưa chốt mỗi phút và khi người đăng chấp nhận lịch. Yêu cầu quá giờ bị hủy. Lịch đã chốt hiển thị lời nhắc trong màn hình thông báo và tiến trình khi còn tối đa 30 phút. Đề xuất đổi giờ chỉ có hiệu lực khi bên kia đồng ý. QR trước khi đổi giờ hết hiệu lực. Nếu không gặp được nhau, hai bên có thể hủy để hoàn điểm.
 - Gỡ bài qua báo cáo sẽ hủy giao dịch chưa hoàn tất, vô hiệu QR và hoàn đúng khoản đã giữ trong cùng transaction. API đối soát giao dịch còn mở của các bài có trạng thái removed lúc khởi động. Giao dịch đã hoàn thành và lịch sử điểm cũ được giữ nguyên.
 - GET /deals trả mọi giao dịch đang xử lý cùng 75 giao dịch đã đóng gần nhất. Dùng before với mã giao dịch đóng cuối trang để tải tiếp. GET /community/:id/comments trả nhóm bình luận gần nhất theo thứ tự tăng dần, dùng before với mã bình luận đầu nhóm để lấy các bình luận trước đó.
+
+### Demo quản trị và kiểm duyệt (giai đoạn 1–5)
+
+Chạy API bằng `npm run api` và mở web bằng `npm run web` ở terminal thứ hai. Dùng tài khoản admin và MongoDB hỗ trợ transaction. Nên demo trên cơ sở dữ liệu thử nghiệm.
+
+1. Mở **Cấu hình AI**, giữ **Thử nghiệm** (mặc định). Chế độ này ghi đề xuất và vẫn gửi PDF hoặc ảnh bìa kèm thông tin bài tới Gemini khi có `GEMINI_API_KEY` trong `apps/api/.env`, có thể phát sinh chi phí. Dùng **Tạm dừng** để dừng nhận việc mới. Thiếu khóa hoặc phân tích lỗi thì admin xử lý.
+2. Đăng một PDF, một bản trùng và một tài liệu scan. Trong **Kiểm duyệt AI**, đối chiếu lý do, trang lặp, mức tương đồng và bài liên quan. Trang ít chữ có thể chứa hình hoặc slide, cần xem trực tiếp. SHA-256 phát hiện tệp giống hệt, TF-IDF và cosine đo độ giống văn bản.
+3. Thử đăng trùng sách hoặc tài liệu photo cùng tài khoản, cùng loại và tiêu đề chuẩn hóa khi bài trước còn mở. Sau khi bán xong có thể đăng bản tiếp theo.
+4. Để so khớp với PDF cũ đã duyệt, chạy `npm run db:index-moderation -w @edushare/api` từ thư mục gốc. Lệnh đọc tệp và ghi chỉ mục MongoDB, bỏ qua mục đã có, không phát điểm. Kiểm tra số lỗi trước khi cân nhắc bật **Tự duyệt**. Chế độ này có thể công khai bài và cấp thưởng theo quy định, mặc định giữ lại ngẫu nhiên 10% bài đủ điều kiện để kiểm tra thủ công.
+5. Mở **Giao dịch**, tìm mã giao dịch, xem lịch hẹn, mở và đóng hồ sơ tranh chấp. Ghi chú nội bộ không tự hủy giao dịch hay thay đổi ví. Trong **EduPoints**, đối chiếu giữ, chuyển, hoàn, thưởng và kiểm tra cảnh báo trùng. Biến động cũ có thể thiếu số dư sau giao dịch. Xuất CSV theo bộ lọc trên web, các chỉ số đầu trang tính cho toàn hệ thống.

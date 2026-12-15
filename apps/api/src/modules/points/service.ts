@@ -4,9 +4,9 @@ import { fail } from '../../middlewares/errors.js';
 
 export async function delta(user: string, key: string, amount: number, reason: string, session: mongoose.ClientSession, reward?: { rewardKind: string; pair?: string }) {
   const filter = amount < 0 ? { _id: user, points: { $gte: -amount } } : { _id: user };
-  const result = await models.users.updateOne(filter, { $inc: { points: amount } }, { session });
-  if (!result.matchedCount) return fail(409, 'Không đủ điểm hoặc hồ sơ không còn tồn tại.');
-  await models.points.create([{ user, key, amount, reason, ...reward }], { session });
+  const result = await models.users.findOneAndUpdate(filter, { $inc: { points: amount } }, { session,new:true }).select("points");
+  if (!result) return fail(409, 'Không đủ điểm hoặc hồ sơ không còn tồn tại.');
+  await models.points.create([{ user, key, amount, reason, balanceAfter:result.points, ...reward }], { session });
 }
 
 export function vietnamDayStart(now = new Date()) {

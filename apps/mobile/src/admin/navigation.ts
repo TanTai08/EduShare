@@ -1,6 +1,6 @@
 import type { IconName } from './ui';
 
-type Tab = 'overview' | 'posts' | 'users' | 'reports' | 'stats' | 'places' | 'screen' | 'policy';
+type Tab = 'overview' | 'posts' | 'users' | 'reports' | 'stats' | 'places' | 'screen' | 'policy' | 'ledger' | 'transactions';
 export type ViewName = Tab | 'settings';
 export type Confirm = { title: string; description: string; label: string; danger?: boolean; action: () => Promise<void> };
 export const nav: { key: Tab; title: string; icon: IconName }[] = [
@@ -11,6 +11,7 @@ export const nav: { key: Tab; title: string; icon: IconName }[] = [
   { key: 'stats', title: 'Thống kê', icon: 'bar-chart-outline' },
 ];
 export const headings: Record<ViewName, { title: string; subtitle: string }> = {
+  ledger: {title:'EduPoints',subtitle:''}, transactions:{title:'Giao dịch',subtitle:''},
   screen: {title:'Kiểm duyệt AI',subtitle:''},
   policy: {title:'Cấu hình AI',subtitle:''},
   places: { title: 'Điểm hẹn', subtitle: 'Quản lý địa điểm giao nhận trực tiếp theo khu vực.' },
@@ -23,6 +24,8 @@ export const headings: Record<ViewName, { title: string; subtitle: string }> = {
 };
 export const extra: typeof nav = [
   {key:'screen',title:'Kiểm duyệt AI',icon:'shield-checkmark-outline'},
+  {key:'transactions',title:'Giao dịch',icon:'swap-horizontal-outline'},
+  {key:'ledger',title:'EduPoints',icon:'wallet-outline'},
   {key:'policy',title:'Cấu hình AI',icon:'options-outline'},
   {key:'places',title:'Điểm hẹn',icon:'location-outline'},
 ];
