@@ -1,3 +1,4 @@
+import { recordRun } from './metrics.js';
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { models } from '../../models.js';
@@ -66,6 +67,8 @@ export async function processNext(ask?: typeof gemini) {
       );
   }
   if (!job) return false;
+  const started = Date.now();
+  let reviewOnly = false;
   const id = job.id,
     guard = { _id: id, token, state: 'running' };
   const unchanged = { _id: id, status: 'pending', updatedAt: job.revision };
@@ -93,7 +96,7 @@ export async function processNext(ask?: typeof gemini) {
           }
         : undefined,
     );
-    const reviewOnly = /^edushare-risk-demo-v1-[1-5]\.pdf$/.test(doc.fileName || '');
+    reviewOnly = /^edushare-risk-demo-v1-[1-5]\.pdf$/.test(doc.fileName || '');
     const auto =
       settings.mode === 'auto' &&
       !reviewOnly &&
@@ -122,6 +125,7 @@ export async function processNext(ask?: typeof gemini) {
         { session },
       );
       if (!saved.matchedCount) throw Error('expired');
+      if (!reviewOnly) await recordRun(session, started, version, result, auto, settings.similar);
       if (auto) await decidePost('AI', id, 'approved', 'Tự duyệt theo cấu hình v' + version, session, inspection);
       else
         await models.moderationLog.create(
@@ -131,11 +135,12 @@ export async function processNext(ask?: typeof gemini) {
     });
     if (inspection?.prepare) void prepareStudy(id).catch(() => undefined);
   } catch {
-    await models.moderationJobs.updateOne(guard, {
-      state: 'done',
-      priority: 1,
-      configVersion: version,
-      result: { priority: 1, error: true, reasons: ['Không thể hoàn tất kiểm tra tự động. Chuyển admin xác minh.'] },
+    const result = { priority: 1, error: true, reasons: ['Không thể hoàn tất kiểm tra tự động. Chuyển admin xác minh.'] };
+    await mongoose.connection.transaction(async session => {
+      const saved = await models.moderationJobs.updateOne(guard, {
+        state: 'done', priority: 1, auto: false, configVersion: version, result,
+      }, { session });
+      if (saved.matchedCount && !reviewOnly) await recordRun(session, started, version, result, false, settings.similar);
     });
   }
   return true;

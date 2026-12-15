@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { models } from '../src/models.js';
 import { analyze } from '../src/modules/moderation/analysis.js';
 import { initial } from '../src/modules/moderation/queue.js';
-import type { Vector } from '../src/modules/moderation/scoring.js';
+import { evaluate, type Vector } from '../src/modules/moderation/scoring.js';
 import { pdfListingCategory } from '../../../packages/contracts/index.js';
 
 const live = process.argv.includes('--live');
@@ -23,6 +23,7 @@ test(live ? 'Gemini trực tiếp · chỉ PDF mẫu' : 'Ngoại tuyến · mô 
   t.mock.method(models.vectors, 'find', () => ({ lean: async () => index }));
   t.mock.method(models.pdfFingerprints, 'findById', async () => null);
   t.mock.method(models.docs, 'countDocuments', async () => 0);
+  const results: {title:string; expected:string; actual:string; score:number|null; elapsedMs:number; alternative:number|null}[]=[];
   for (const [i, [file, title, subject]] of cases.entries()) {
     const pdf = await readFile(new URL('../../../docs/moderation/' + file + '.pdf', import.meta.url));
     const doc = new models.docs({
@@ -32,14 +33,21 @@ test(live ? 'Gemini trực tiếp · chỉ PDF mẫu' : 'Ngoại tuyến · mô 
     const simulated = async () => ({
       complete: true, content: 0, quality: 0, mismatch: i === 4 ? 95 : 0, issues: [],
     });
+    const start = Date.now();
     const { result, vector } = await analyze(doc, initial, live ? undefined : simulated);
     assert.ok(vector);
     assert.ok(vector.hash);
     index.push({ _id: doc.id, hash: vector.hash, terms: vector.terms });
     const label = ['Đề xuất duyệt', 'Cần kiểm tra', 'Ưu tiên cao', 'Tạm giữ'][result.priority];
     console.log(title, '·', label, '·', 'score' in result ? result.score + '/100' : 'Chưa có điểm', result.reasons);
-    if ('error' in result && result.error) assert.fail(result.reasons.join(' '));
+    const error = 'error' in result && result.error;
+    const scores = 'scores' in result ? result.scores : undefined;
+    // Compare a higher mismatch weight on the very same predictions, without touching the policy.
+    const alternative = scores ? evaluate(scores,true,{...initial.weights,content:25,mismatch:15}) : 'score' in result ? result.score : null;
+    results.push({title,expected:i===0?'eligible':'review',actual:error?'error':result.priority===0?'eligible':'review',
+      score:'score' in result ? result.score : null,elapsedMs:Date.now()-start,alternative:alternative ?? null});
     await t.test(title, () => {
+      if (error) assert.fail(result.reasons.join(" "));
       if (i === 0) assert.equal(result.priority, 0, 'Bài mẫu hợp lệ bị giữ lại');
       if (i === 1) assert.equal(result.priority, 3, 'Bỏ sót tệp trùng');
       if (i === 2) assert.ok(result.repeated?.length, 'Bỏ sót trang lặp');
@@ -50,4 +58,8 @@ test(live ? 'Gemini trực tiếp · chỉ PDF mẫu' : 'Ngoại tuyến · mô 
         'Chưa phát hiện sai môn');
     });
   }
+  const errors=results.filter(r=>r.actual==='error').length;
+  const missed=results.filter(r=>r.expected==='review' && r.actual==='eligible').length;
+  const falseAlerts=results.filter(r=>r.expected==='eligible' && r.actual==='review').length;
+  console.log(JSON.stringify({live,results,errors,missed,falseAlerts,correct:results.length-errors-missed-falseAlerts}));
 });

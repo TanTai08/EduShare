@@ -1,3 +1,4 @@
+import { ScreeningStats } from './ScreeningStats';
 import { ListScroll, useFeed } from './InfiniteList';
 import {type Period,periodQuery,timeLabel} from './dateSelection';
 import { AdminFilters, scopeQuery, type Scope, type FilterSchool } from './AdminFilters';
@@ -359,11 +360,13 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
               onReview={() => void perform(() => decideReport(item, 'review'), 'Đã chuyển sang đang xử lý.')}
               onDismiss={() => void perform(() => decideReport(item, 'dismiss'), 'Đã xử lý báo cáo.')} />, update)}
             onDetailLayout={scrollToDetail} update={update} />}
-          {tab === 'stats' && !schoolId && <Choices options={[{key:'schools',label:'Theo trường'},{key:'activity',label:'Hoạt động chung'}]} selected={statsTab} choose={v=>{resetSchools();setStatsTab(v);top()}}/>}
+          {tab === 'stats' && !schoolId && <Choices horizontal={!desktop} options={[{key:'schools',label:'Theo trường'},{key:'activity',label:'Hoạt động chung'},{key:'ai',label:'Hiệu quả AI'}]} selected={statsTab} choose={v=>{resetSchools();setStatsTab(v);top()}}/>}
           {tab === 'stats' && statsTab==='schools' && <View style={postId||profileId?{display:'none'}:s.stack}>
             <SchoolStats api={api} version={version} update={update} desktop={desktop} columns={columns}
               limit={schoolLimit} reset={resetSchools} schoolId={schoolId} select={selectSchool} profile={id=>{setProfileId(id);top()}} post={openPost}/>
           </View>}
+          {tab === 'stats' && statsTab==='ai' && <ScreeningStats api={api} version={version} period={statsPeriod} setPeriod={setStatsPeriod}
+            desktop={desktop} columns={columns} busy={busy} update={update} download={rows=>void perform(()=>exportCsv('edushare-hieu-qua-ai.csv',rows))}/>}
           {tab === 'stats' && statsTab==='activity' && <StatsScreen stats={stats} busy={busy} desktop={desktop} columns={columns} period={statsPeriod} setPeriod={setStatsPeriod} statsExport={statsExport} update={update} />}
           {tab === 'settings' && <SystemSettings api={api} desktop={desktop} update={update} version={version} go={go} logout={logout} logoutBusy={logoutBusy}/>}
         </ScrollView>

@@ -12,6 +12,7 @@
     "seed:demo": "tsx --env-file-if-exists=.env src/seed.ts",
     "seed:moderation": "tsx --env-file-if-exists=.env src/config/seed-moderation.ts",
     "demo:moderation": "tsx --env-file-if-exists=.env test/moderation-demo.ts",
+    "demo:moderation:queue": "tsx --env-file-if-exists=.env test/moderation-live.ts",
     "seed:community": "tsx --env-file-if-exists=.env src/seed-community.ts",
     "recommend:export": "tsx --env-file-if-exists=.env src/modules/recommendations/export.ts",
     "test": "tsx --test test/flows.test.ts test/recommendations.test.ts test/app.test.ts test/catalog.test.ts test/deals.test.ts test/documents.test.ts test/points-integrity.test.ts",

@@ -5,6 +5,10 @@ export const models = {
   moderationConfigs: mongoose.model('ModerationConfig', new Schema({
     _id:String, version:{type:Number,default:0}, settings:Schema.Types.Mixed, runs:Number,
   },{timestamps:true})),
+  screeningRuns: mongoose.model('ScreeningRun', new Schema({
+    finished: { type: Date, index: true }, elapsed: Number, version: Number,
+    auto: Boolean, failed: Boolean, priority: Number, flags: [String],
+  })),
   moderationJobs: mongoose.model('ModerationJob', new Schema({
     _id:String, state:String, lease:Date, token:String, revision:Date, result:Schema.Types.Mixed,
     reviewOnly:Boolean, priority:Number, auto:Boolean, configVersion:Number, sampled:Boolean,

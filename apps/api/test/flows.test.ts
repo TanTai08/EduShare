@@ -256,6 +256,22 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     await admin.call('/admin/posts/'+second.id+'/decision',{decision:'approved'});
     assert.equal(await models.points.countDocuments({key:'document:'+second.id}),0);
   });
+  await t.test('AI metrics count committed runs once, include errors and protect private data', async () => {
+    const path='/admin/screening/metrics';
+    await buyer.call(path,undefined,403);
+    await admin.call(path+'?from=2026-02-30&to=2026-03-01',undefined,400);
+    await admin.call(path+'?days=0',undefined,400);
+    const metrics=await admin.call(path+'?days=7');
+    const sum=(key:string)=>metrics.daily.reduce((n:number,row:Record<string,number>)=>n+row[key],0);
+    assert.equal(await models.moderationJobs.countDocuments({state:'obsolete'}),1);
+    assert.equal(sum('total'),4);
+    assert.equal(sum('auto'),2);
+    assert.equal(sum('failed'),1);
+    assert.equal(metrics.flags.find((v:{_id:string})=>v._id==='duplicate')?.count,1);
+    assert.equal(metrics.tiers.find((v:{_id:number})=>v._id===3)?.count,1);
+    assert.deepEqual((await admin.call(path+'?from=2000-01-01&to=2000-01-01')).daily,[]);
+    assert.ok(!JSON.stringify(metrics).includes(seller.id));
+  });
   await t.test('only admins can inspect AI evidence or version policies',async()=>{
     const path='/admin/screening';
     await buyer.call(path,undefined,403);
@@ -429,5 +445,23 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     const activity=await admin.call('/admin/stats?days=7');
     assert.ok(activity.schools.some((r:School)=>r.name==='Cao đẳng mẫu · Huế'));
     assert.equal((await admin.call(url+'/posts?q=missing')).total,0);
+  });
+  await t.test('disabling auto during Gemini evaluation prevents publication and a PDF reward', async () => {
+    const pdf=await readFile(new URL('../../../docs/moderation/01-dao-ham.pdf',import.meta.url));
+    const doc=await models.docs.create({owner:seller.id,type:'digital',status:'pending',pdf,fileFormat:'pdf',title:'Đạo hàm'});
+    const path='/admin/screening';
+    const cfg=await admin.call(path+'/config');
+    await admin.call(path+'/config',{version:cfg.version,settings:{...initial,mode:'auto'}});
+    await admin.call(path+'/'+doc.id+'/retry',{});
+    let called=false;
+    await processNext(async()=>{
+      called=true;
+      await admin.call(path+'/config',{version:cfg.version+1,settings:initial});
+      return {content:0,quality:0,mismatch:0,issues:[],complete:true};
+    });
+    assert.ok(called);
+    assert.equal((await models.docs.findById(doc.id))?.status,'pending');
+    assert.equal(await models.points.countDocuments({key:'document:'+doc.id}),0);
+    assert.equal((await models.moderationJobs.findById(doc.id))?.auto,false);
   });
 });

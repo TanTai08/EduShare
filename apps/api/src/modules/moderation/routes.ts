@@ -1,3 +1,4 @@
+import { screeningMetrics } from './metrics.js';
 import { adminScope } from '../admin/scope.js';
 import { Router } from 'express';
 import mongoose from 'mongoose';
@@ -9,6 +10,10 @@ import { objectId } from '../../validation.js';
 import { config, enqueue, initial, settingsSchema } from './queue.js';
 
 export const moderationRouter=Router();
+moderationRouter.get('/admin/screening/metrics', async (req, res) => {
+  await requireAdmin(req);
+  res.json(await screeningMetrics(req.query));
+});
 moderationRouter.get('/admin/screening/config',async(req,res)=>{
   await requireAdmin(req);
   res.json({...await config(),initial,ready:!!process.env.GEMINI_API_KEY?.trim()});
