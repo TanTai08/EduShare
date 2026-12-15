@@ -1,3 +1,5 @@
+import { processNext } from '../src/modules/moderation/worker.js';
+import { config,initial } from '../src/modules/moderation/queue.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -205,5 +207,36 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     await seller.call('/documents',{...data,type:'points',price:20},409);
     await models.deals.create({doc:doc!.id,seller:seller.id,buyer:buyer.id,status:'completed'});
     await seller.call('/documents',data,201);
+  });
+  await t.test('AI shadow, fail closed, auto-approval and replays',async()=>{
+    const good=async()=>({content:0,quality:0,mismatch:0,issues:[],complete:true});
+    const pending=await models.moderationJobs.find();
+    assert.equal(pending.length,3);
+    await processNext(good);
+    assert.equal(await models.moderationJobs.countDocuments({auto:true}),0);
+    await config();
+    await models.moderationConfigs.updateOne({_id:'policy'},{settings:{...initial,mode:'auto',sample:0}});
+    await processNext(async()=>undefined);
+    await processNext(good);
+    assert.equal(await processNext(good),false);
+    assert.equal(await models.moderationJobs.countDocuments({auto:true}),1);
+    assert.equal(await models.moderationLog.countDocuments({actor:'AI',action:'approved'}),1);
+    assert.equal(await models.moderationJobs.countDocuments({'result.error':true}),1);
+  });
+  await t.test('a PDF is approved once and a renamed copy is held without a second reward',async()=>{
+    const pdf=await readFile(new URL('../../../docs/recommendations/EduShare.pdf',import.meta.url));
+    const data={type:'digital',title:'Hệ thống gợi ý',subject:'Học máy',description:'Giới thiệu hệ thống gợi ý tài liệu',fileName:'demo.pdf',pdf:pdf.toString('base64')};
+    const first=await seller.call('/documents',data,201);
+    const good=async()=>({content:0,quality:0,mismatch:0,issues:[],complete:true});
+    await Promise.all([processNext(good),processNext(good)]);
+    const record=await models.moderationJobs.findById(first.id);
+    assert.equal(record?.auto,true,JSON.stringify(record?.result));
+    assert.equal(await models.points.countDocuments({key:'document:'+first.id}),1);
+    const second=await other.call('/documents',{...data,fileName:'copy.pdf'},201);
+    await processNext(good);
+    assert.equal((await models.moderationJobs.findById(second.id))?.priority,3);
+    assert.equal((await models.docs.findById(second.id))?.status,'pending');
+    await admin.call('/admin/posts/'+second.id+'/decision',{decision:'approved'});
+    assert.equal(await models.points.countDocuments({key:'document:'+second.id}),0);
   });
 });

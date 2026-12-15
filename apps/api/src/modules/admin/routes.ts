@@ -57,9 +57,7 @@ async function audit(actor: string, target: string, kind: string, action: string
   await models.moderationLog.create([{ actor, target, kind, action, note: message }], { session });
 }
 
-export function createAdminRouter() {
-  const router = Router();
-  async function inspectPendingPdf(id: string, verifiedContentPages?: number) {
+export async function inspectPendingPdf(id: string, verifiedContentPages?: number) {
     const doc = await models.docs.findOne({ _id: id, status: 'pending' }).select('+pdf +storedPdfUrl')
       || fail(409, 'Bài đăng đã được xử lý.');
     if (!isPublishedListingType(doc.type)) return fail(409, 'Bài dùng hình thức cũ. Hãy yêu cầu người đăng chọn Đổi điểm hoặc Bán giá rẻ.');
@@ -69,7 +67,7 @@ export function createAdminRouter() {
     return { review, prepare: !!review || !!doc.sourceFileFormat || isWordFormat(doc.fileFormat), updatedAt: doc.updatedAt };
   }
 
-  async function decidePost(actor: string, id: string, decision: string, feedback: string, session: mongoose.ClientSession,
+export async function decidePost(actor: string, id: string, decision: string, feedback: string, session: mongoose.ClientSession,
     inspection?: Awaited<ReturnType<typeof inspectPendingPdf>>) {
     const doc = await models.docs.findOneAndUpdate({ _id: id, status: 'pending', ...(inspection && { updatedAt: inspection.updatedAt }) }, {
       status: decision, feedback, ...(decision === 'approved' && { approvedAt: new Date() }),
@@ -85,6 +83,8 @@ export function createAdminRouter() {
     await audit(actor, doc.id, 'post', decision, [feedback, rewardNote].filter(Boolean).join(' '), session);
     return points;
   }
+export function createAdminRouter() {
+  const router = Router();
   async function decide(req: Request, res: Response, legacy = false) {
     const admin = await requireAdmin(req);
     const id = objectId.parse(req.params.id);

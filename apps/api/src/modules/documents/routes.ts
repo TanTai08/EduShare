@@ -1,3 +1,4 @@
+import { enqueue } from '../moderation/queue.js';
 import { ensureAvailable } from '../moderation/physical.js';
 import { Router } from 'express';
 import mongoose, { Types } from 'mongoose';
@@ -151,6 +152,7 @@ router.post('/documents', async (req, res) => {
     const [created] = await models.docs.create([{ ...input, ...preview, fileUrl: undefined, cover: input.type === 'digital' ? undefined : coverUrl || input.cover, storedPdfUrl,
     fileFormat: upload ? 'pdf' : undefined, sourceFileFormat: upload?.sourceFileFormat, fileName: upload?.name, pdf: !storedPdfUrl ? upload?.bytes : undefined,
     owner: user.id, status: 'pending', submittedAt: new Date() }], { session });
+    await enqueue(created,session);
     return created;
   });
   res.status(201).json(await serializeDoc(doc));
@@ -215,6 +217,7 @@ router.patch('/documents/:id', async (req, res) => {
       await models.study.deleteOne({ doc: id }).session(session);
       await models.convertedDocuments.deleteOne({ _id: id }, { session });
     }
+    await enqueue(revised,session);
     return revised;
   });
   res.json(await serializeDoc(doc));

@@ -1,0 +1,25 @@
+import type { ClientSession } from 'mongoose';
+import { z } from 'zod';
+import { models } from '../../models.js';
+import { defaults } from './scoring.js';
+
+const percent=z.number().int().min(0).max(100);
+export const settingsSchema=z.object({
+  mode:z.enum(['off','shadow','auto']),
+  maxAuto:percent.max(49), high:percent, hold:percent, similar:percent, verySimilar:percent, sample:percent,
+  weights:z.object({ content:percent, duplicate:percent, fraud:percent, quality:percent, history:percent, mismatch:percent }),
+}).strict().refine(v=>v.maxAuto<v.high && v.high<v.hold && v.similar<v.verySimilar &&
+  Object.values(v.weights).reduce((s,x)=>s+x,0)===100 && v.weights.fraud<100,
+  'Kiểm tra thứ tự các ngưỡng và tổng trọng số 100%.');
+export type Config=z.infer<typeof settingsSchema>;
+export const initial:Config={mode:'shadow',maxAuto:19,high:50,hold:80,similar:75,verySimilar:90,sample:10,weights:defaults};
+export async function config() {
+  const row=await models.moderationConfigs.findOneAndUpdate({_id:'policy'},{$setOnInsert:{settings:initial,version:0}},{upsert:true,new:true});
+  return {version:row.version,settings:settingsSchema.parse(row.settings)};
+}
+
+export async function enqueue(doc:InstanceType<typeof models.docs>,session:ClientSession) {
+  await models.moderationJobs.updateOne({_id:doc.id},{$set:{state:'queued',revision:doc.updatedAt,auto:false,priority:0,sampled:false},
+    $unset:{token:1,result:1,lease:1,configVersion:1}},{upsert:true,session});
+  await models.vectors.deleteOne({_id:doc.id},{session});
+}

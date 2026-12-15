@@ -1,3 +1,4 @@
+import { startWorker } from './modules/moderation/worker.js';
 import { expireRequests, reconcileRemovedDeals } from './modules/deals/service.js';
 import { createServer } from 'node:http';
 import { attachRealtime } from './modules/realtime/socket.js';
@@ -8,6 +9,7 @@ const uri = process.env.MONGODB_URI;
 const connection = connectDatabase(uri);
 if (uri) void connection.then(() => {
   console.log('MongoDB connected.');
+  startWorker();
   void reconcileRemovedDeals().catch(() => console.warn('Chưa đối soát được giao dịch của bài đã gỡ.'));
   const sweep = async () => {
     try { await expireRequests(); }

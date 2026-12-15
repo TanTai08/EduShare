@@ -8,6 +8,7 @@
     "db:demo-covers": "tsx --env-file-if-exists=.env src/config/update-demo-covers.ts",
     "db:purge-word-originals": "tsx --env-file-if-exists=.env src/config/purge-word-originals.ts",
     "db:update": "tsx --env-file-if-exists=.env src/config/update-database.ts",
+    "db:index-moderation": "tsx --env-file-if-exists=.env src/config/index-moderation.ts",
     "seed:demo": "tsx --env-file-if-exists=.env src/seed.ts",
     "seed:community": "tsx --env-file-if-exists=.env src/seed-community.ts",
     "recommend:export": "tsx --env-file-if-exists=.env src/modules/recommendations/export.ts",

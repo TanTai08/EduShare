@@ -1,6 +1,16 @@
 import mongoose, { Schema } from 'mongoose';
 
 export const models = {
+  moderationConfigs: mongoose.model('ModerationConfig', new Schema({
+    _id:String, version:{type:Number,default:0}, settings:Schema.Types.Mixed, runs:Number,
+  },{timestamps:true})),
+  moderationJobs: mongoose.model('ModerationJob', new Schema({
+    _id:String, state:String, lease:Date, token:String, revision:Date, result:Schema.Types.Mixed,
+    priority:Number, auto:Boolean, configVersion:Number, sampled:Boolean,
+  },{timestamps:true}).index({state:1,lease:1})),
+  vectors: mongoose.model('DocumentVector', new Schema({
+    _id:String, hash:String, terms:Schema.Types.Mixed, revision:Date,
+  }).index({hash:1})),
   users: mongoose.model('User', new Schema({
     name: String, email: { type: String, unique: true }, password: String, schoolId: String, majorId: String, specializationId: String, customSchool: String, customMajor: String, region: String,
     avatar: String, points: { type: Number, default: 0 }, role: { type: String, default: 'student' },
