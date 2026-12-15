@@ -11,7 +11,7 @@ export const layout = StyleSheet.create({
   brandKicker: { color: colors.muted, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
   mobileBrand: { color: colors.navy, fontSize: 17, fontWeight: '900' },
   navKicker: { marginTop: 16, paddingHorizontal: 8, color: colors.muted, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
-  nav: { gap: 3 },
+  nav: { flexGrow: 1, flexShrink: 0, justifyContent: 'space-between', gap: 4 },
   navItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 11, minHeight: 40, borderRadius: 9 },
   navActive: { backgroundColor: colors.mint },
   navText: { color: colors.ink, fontSize: 14, fontWeight: '500', flex: 1 },
