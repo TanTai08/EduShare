@@ -22,19 +22,19 @@ export function ModerationScreen({ controls, scoped, desktop, overview, stats, b
 }) {
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
   return <>
-    {heading('Duyệt bài đăng', headings.posts.subtitle, <Action label="Xuất danh sách" kind="strong" icon="download-outline" disabled={busy} onPress={postsExport} />)}
+    {heading(desktop?'Duyệt bài đăng':'Duyệt bài', desktop?headings.posts.subtitle:undefined, <Action label="Xuất danh sách" kind="strong" icon="download-outline" disabled={busy} onPress={postsExport} />)}
     {controls}
     {desktop && overview && <MetricGrid wide items={[
       { icon: 'time-outline', title: 'Chờ duyệt', value: overview.pending }, { icon: 'today-outline', title: 'Bài gửi hôm nay còn chờ', value: overview.pendingToday },
       { icon: 'checkmark-circle-outline', title: scoped?'Đã duyệt':'Đã duyệt trong 7 ngày', value: scoped?overview.approved:stats.data?.posts.count ?? '—' }, { icon: 'create-outline', title: 'Yêu cầu chỉnh sửa', value: overview.revision },
     ]} />}
     <Panel>
-      <Choices options={[{ key: '', label: 'Tất cả' }, ...postFilters.map(key => ({ key, label: labels[key] + (key === 'pending' && overview ? ' (' + number(overview.pending) + ')' : '') }))]}
+      <Choices horizontal={!desktop} options={[{ key: '', label: 'Tất cả' }, ...postFilters.map(key => ({ key, label: labels[key] + (key === 'pending' && overview ? ' (' + number(overview.pending) + ')' : '') }))]}
         selected={postStatus} choose={onStatus} />
       <View style={desktop ? s.row : s.stack}>
       <View style={desktop && s.flex}><Search value={query} onChange={search} placeholder="Tìm tên tài liệu, người đăng…" /></View>
       <View style={s.wrap}>
-        <Action label="Bộ lọc" icon="options-outline" onPress={toggleFilters} />
+        {desktop && <Action label="Bộ lọc" icon="options-outline" onPress={toggleFilters} />}
         <Action label={ascending ? 'Cũ nhất ↑' : 'Mới nhất ↓'} onPress={toggleOrder} />
       </View>
       </View>
@@ -44,8 +44,8 @@ export function ModerationScreen({ controls, scoped, desktop, overview, stats, b
           selected={postType} choose={onType} />
       </View>}
       {result(posts, value => <>
-        {(postStatus === 'pending' || postStatus === '') && !!value.rows.length && <View style={layout.bulk}>
-          <Text style={[s.muted, s.flex]}>{selected.length ? 'Đã chọn ' + selected.length + ' bài' : 'Chỉ chọn các bài đã kiểm tra nội dung và danh mục.'}</Text>
+        {(postStatus === 'pending' || postStatus === '') && !!value.rows.length && (desktop || selected.length>0) && <View style={layout.bulk}>
+          <Text style={[s.muted, s.flex]}>{selected.length ? 'Đã chọn ' + selected.length + ' bài' + ' · Chỉ duyệt sau khi kiểm tra.' : 'Chỉ chọn các bài đã kiểm tra nội dung và danh mục.'}</Text>
           {!!selected.length && <Action label="Duyệt bài đã chọn" kind="strong" disabled={busy} onPress={bulkApprove} />}
         </View>}
         {desktop && !!value.rows.length && tableHead(['TÀI LIỆU', 'NGƯỜI ĐĂNG', 'HÌNH THỨC', 'THỜI GIAN GỬI', 'THAO TÁC'])}

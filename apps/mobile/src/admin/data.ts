@@ -15,7 +15,7 @@ export function useData<T>(api: Api, path: string, version: number, pollWhile?: 
         setResult({ key, data });
         if (pollWhile?.(data)) timer = setTimeout(fetchData, 5000);
       })
-      .catch(error => { if (active) setResult({ key, error: error instanceof Error ? error.message : 'Không tải được dữ liệu.' }); });
+      .catch(error => { if (active) setResult({ key, error: error instanceof Error && error.message.includes('Địa chỉ API:') ? 'Không thể kết nối đến EduShare. Vui lòng kiểm tra mạng và thử lại.' : error instanceof Error ? error.message : 'Không tải được dữ liệu.' }); });
     };
     fetchData();
     return () => { active = false; clearTimeout(timer); };

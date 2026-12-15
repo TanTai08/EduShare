@@ -151,6 +151,24 @@ export function createAdminRouter() {
       models.docs.find(filter).sort({ submittedAt: sortBy(order), createdAt: sortBy(order), _id: sortBy(order) }).skip(offset(query)).limit(limit),
       models.docs.countDocuments(filter),
     ]);
+    if (req.query.cards === '1' && rows.length) {
+      const ids = rows.map(row => row.id);
+      const [covers, jobs] = await Promise.all([
+        models.docs.find({ _id: { $in: ids } }).select('_id +pdfThumbnail'),
+        models.moderationJobs.find({ _id: { $in: ids } }).select('priority result.score'),
+      ]);
+      const cards = await Promise.all(rows.map(async row => {
+        const cover = covers.find(d => d.id === row.id)?.pdfThumbnail;
+        const job = jobs.find(j => j.id === row.id);
+        const score = job?.result?.score;
+        return {
+          ...await serializeDoc(row),
+          ...(cover?.length && { cover: 'data:image/png;base64,' + cover.toString('base64') }),
+          ...(typeof score === 'number' && { risk: { score, tier: riskTier(score, job?.priority !== 0) } }),
+        };
+      }));
+      return res.json({ rows: cards, total });
+    }
     res.json({ rows: await Promise.all(rows.map(serializeDoc)), total });
   });
   router.get('/admin/posts/:id', async (req, res) => {

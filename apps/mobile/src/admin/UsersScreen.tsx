@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { type AccountDetail, type Member, type Overview, type Page, date, labels, number, shortId } from './models';
-import { Action, Avatar, Choices, Empty, Field, MetricGrid, Pagination, Panel, Pill, Search, s, colors } from './ui';
+import { Action, Icon, Avatar, Choices, Empty, Field, MetricGrid, Pagination, Panel, Pill, Search, s, colors } from './ui';
 import { layout } from './layout';
 import { heading, options, renderResult, type Resource } from './screenParts';
 
@@ -82,8 +82,8 @@ export function UsersScreen({
     );
   return (
     <>
-      {heading('Người dùng', 'Theo dõi thành viên, vai trò và trạng thái tài khoản.')}
-      {controls}
+      {heading('Người dùng', desktop?'Theo dõi thành viên, vai trò và trạng thái tài khoản.':undefined, desktop?undefined:controls)}
+      {desktop && controls}
       {overview && (
         <MetricGrid
           wide={desktop}
@@ -98,17 +98,17 @@ export function UsersScreen({
       )}
       <Panel>
         <View style={desktop ? s.between : s.stack}>
-          <Text style={s.h2}>Danh sách người dùng</Text>
+          {desktop && <Text style={s.h2}>Danh sách người dùng</Text>}
           <View style={desktop && { flex: 1, maxWidth: 445 }}>
             <Search value={query} onChange={search} placeholder="Tìm tên, email hoặc mã người dùng…" />
           </View>
-          <View style={s.wrap}>
+          {desktop && <View style={s.wrap}>
             <Action label={labels[role] || 'Vai trò'} icon="options-outline" onPress={toggleFilters} />
             <Action label={ascending ? 'Cũ nhất ↑' : 'Mới nhất ↓'} onPress={toggleOrder} />
-          </View>
+          </View>}
         </View>
         {showFilters && <Choices options={options(['', 'student', 'admin'])} selected={role} choose={onRole} />}
-        <Choices options={options(['', 'active', 'restricted', 'locked'])} selected={userStatus} choose={onStatus} />
+        <Choices horizontal={!desktop} options={options(['', 'active', 'restricted', 'locked'])} selected={userStatus} choose={onStatus} />
         {renderResult(
           users,
           (value) => (
@@ -123,7 +123,16 @@ export function UsersScreen({
                 </View>
               )}
               {!value.rows.length && <Empty label="Không tìm thấy người dùng." />}
-              {value.rows.map((item) => (
+              {value.rows.map((item) => !desktop ? (
+                <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Chi tiết '+item.name} onPress={()=>select(item.id)}
+                  style={[s.row,{paddingVertical:8,borderBottomWidth:1,borderColor:colors.line,gap:7}]}>
+                  <Avatar person={item} size={32}/>
+                  <View style={s.flex}><Text style={s.bold}>{item.name}</Text>
+                    <Text style={s.muted} numberOfLines={2}>{item.school || 'Chưa chọn trường'}</Text>
+                  </View>
+                  <Pill value={item.status}/><Icon name="chevron-forward" size={14}/>
+                </Pressable>
+              ) : (
                 <View key={item.id} style={[layout.tableRow, !desktop && layout.mobileRow]}>
                   <View style={[s.row, desktop && { flex: 1.8 }]}>
                     <Avatar person={item} />

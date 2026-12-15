@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Switch, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { bookListingCategory } from '../../../../packages/contracts';
 import { useData, useDebounced } from './data';
 import { exportCsv } from './exportCsv';
@@ -14,6 +14,7 @@ type Student = { id: string; name: string; avatar?: string; major?: string };
 type DocumentRow = Pick<Post, 'id' | 'title' | 'cover' | 'type' | 'category'> & { owner: string };
 type Row = Student | DocumentRow;
 type Props = {
+  top: () => void;
   api: Api;
   version: number;
   update: () => void;
@@ -32,11 +33,13 @@ const category = (post: DocumentRow) =>
 
 function Filter({
   title,
+  short,
   options,
   value,
   change,
 }: {
   title: string;
+  short?: boolean;
   options: string[];
   value: string;
   change: (v: string) => void;
@@ -50,7 +53,7 @@ function Filter({
   const list = options.filter((item) => fold(item).includes(fold(q)));
   return (
     <>
-      <Action label={value} icon="chevron-down" onPress={() => setOpen(true)} />
+      <Action label={short && value === options[0]?'Toàn quốc':value} icon="chevron-down" onPress={() => setOpen(true)} />
       <Modal transparent visible={open} onRequestClose={close} animationType="fade">
         <View style={layout.overlay}>
           <View style={[layout.dialog, { maxWidth: 440 }]}>
@@ -180,6 +183,7 @@ async function allRows<T>(api: Api, path: string) {
 
 export function SchoolStats(props: Props) {
   const { api, version, desktop, columns, schoolId, select, update } = props;
+  const [activeOnly,setActiveOnly]=useState(false);
   const all = 'Tất cả 63 tỉnh thành';
   const [region, setRegion] = useState(all);
   const [period, setPeriod] = useState(periods[0]);
@@ -218,6 +222,7 @@ export function SchoolStats(props: Props) {
         .filter(
           (r) =>
             (region === all || r.region === region) &&
+            (desktop || !activeOnly || r.members+r.posts+r.pending>0) &&
             fold(r.name + ' ' + (r.id.startsWith('other-') ? '' : r.id)).includes(fold(q)),
         )
         .sort(
@@ -321,17 +326,17 @@ export function SchoolStats(props: Props) {
             </>
           ) : (
             <>
-              {heading('Cộng đồng theo trường', '', exportButton)}
+              {heading(desktop?'Cộng đồng theo trường':'Thống kê', '', exportButton)}
               <MetricGrid
                 wide={desktop}
                 items={[
                   {
-                    title: 'Trường và cơ sở đào tạo',
+                    title: desktop?'Trường và cơ sở đào tạo':'Trường',
                     value: filtered.filter((r) => r.name !== 'Trường chưa xác định').length,
                     icon: 'school-outline',
                   },
-                  people,
-                  approved,
+                  desktop ? people : {...people,title: days?'TV mới':'Thành viên'},
+                  desktop ? approved : {...approved,title:'Đã duyệt'},
                 ]}
               />
               <Panel>
@@ -346,8 +351,9 @@ export function SchoolStats(props: Props) {
                       placeholder="Tìm tên trường..."
                     />
                   </View>
+                  <View style={desktop ? {flexDirection:'row',gap:8} : s.wrap}>
                   <Filter
-                    title="Tỉnh thành"
+                    title="Tỉnh thành" short={!desktop}
                     options={[all, ...regions]}
                     value={region}
                     change={(v) => {
@@ -364,7 +370,9 @@ export function SchoolStats(props: Props) {
                       go(1);
                     }}
                   />
+                  </View>
                 </View>
+                {!desktop && <View style={s.between}><Text style={s.bold}>Chỉ trường có hoạt động</Text><Switch accessibilityLabel="Chỉ trường có hoạt động" value={activeOnly} onValueChange={v=>{setActiveOnly(v);go(1)}} trackColor={{true:colors.green}}/></View>}
                 <View
                   style={[
                     desktop ? layout.tableHeading : s.wrap,
@@ -433,7 +441,7 @@ export function SchoolStats(props: Props) {
                     </View>
                   </View>
                 ) : (
-                  <Pagination total={filtered.length} page={current} limit={10} go={go} />
+                  <Pagination total={filtered.length} page={current} limit={10} go={n=>{go(n);props.top()}} />
                 )}
               </Panel>
             </>

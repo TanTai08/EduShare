@@ -40,7 +40,7 @@ function PageHeading({title, subtitle, action}: {title: string; subtitle?: strin
     </>}
     <View style={[s.flex, {gap: 4}]}>
       {wide && <Text style={banner.kicker}>{section[title] || 'Chi tiết'}</Text>}
-      <Text accessibilityRole="header" style={s.title}>{title}</Text>
+      <Text accessibilityRole="header" style={[s.title,!wide && {fontSize:22}]}>{title}</Text>
       {!!subtitle && <Text style={s.muted}>{subtitle}</Text>}
     </View>{action}
   </View>;

@@ -111,7 +111,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     const event = BackHandler.addEventListener('hardwareBackPress', () => {
       if (profileId) { setProfileId(''); return true; }
       if (postId) { backPost(); return true; }
-      if (userId || reportId) { setUserId(''); setReportId(''); setNote(''); return true; }
+      if (userId || reportId) { setUserId(''); setReportId(''); setNote(''); top(); return true; }
       if (schoolId) { setSchoolId(''); top(); return true; }
       if (tab !== 'overview') { go('overview'); return true; }
       return false;
@@ -121,14 +121,20 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
 
   const [filters,setFilters] = useState<Scope>({});
   const filterable = ['overview','posts','users','screen','reports'].includes(tab);
-  const scope = filterable ? scopeQuery({...filters, major:tab==='users'?filters.major:''}) : '';
+  const visibleFilters = desktop && tab === 'users' ? filters : { ...filters, major: '' };
+  const scope = filterable ? scopeQuery(visibleFilters) : '';
   const activePeriod = !!(filters.period || filters.from);
   const options = useData<FilterSchool[]>(api,filterable?'/admin/filter-options':'',version);
   const summary = useData<Overview>(api, '/admin/overview'+(tab==='overview'&&!scope?'?trend=1':''), version);
   const scoped = useData<Overview>(api, scope && tab!=='screen' ? '/admin/overview?'+scope+(tab==='overview'?'&trend=1':'') : '',version);
   const overview = scope ? scoped.data : summary.data;
+  const scopeLabel = [filters.school ? options.data?.find(r=>r.id===filters.school)?.name : filters.region || 'Toàn quốc',
+    filters.from && filters.to ? [filters.from,filters.to].map(d=>d.split('-').reverse().join('/')).join(' – ') :
+    filters.period==='1'?'Hôm nay':filters.period?filters.period+' ngày qua':'Toàn thời gian'].filter(Boolean).join(' · ');
   const controls = <AdminFilters tab={tab} desktop={desktop} options={options} retry={update}
-    value={tab==='users'?filters:{...filters,major:''}} change={next=>{
+    extra={{role,category,postType,ascending}} categories={overview?.categories || summary.data?.categories || []}
+    applyExtra={v=>{setRole(v.role);setCategory(v.category);setPostType(v.postType);setAscending(v.ascending)}}
+    value={visibleFilters} change={next=>{
       setFilters(next);setPage(1);setSelected([]);setReportId('');setNote('');setNotice('');
     }}/>;
 
@@ -142,10 +148,10 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   const reportsQuery = stateQuery(reportStatus, { priority })+suffix;
   const listPage = '&limit=' + limit + '&page=' + page;
 
-  const posts = useData<Page<Post>>(api, tab === 'posts' && !postId ? '/admin/posts?' + postsQuery + listPage : '', version);
+  const posts = useData<Page<Post>>(api, tab === 'posts' && !postId ? '/admin/posts?' + postsQuery + listPage + (desktop?'':'&cards=1') : '', version);
   const users = useData<Page<Member>>(api, tab === 'users' ? '/admin/users?' + usersQuery + listPage : '', version);
   const reports = useData<Page<Report>>(api, tab === 'reports' ? '/admin/reports?' + reportsQuery + listPage : '', version);
-  const recent = useData<Page<Post>>(api, tab === 'overview' ? '/admin/posts?status=pending&limit=3'+suffix : '', version);
+  const recent = useData<Page<Post>>(api, tab === 'overview' ? '/admin/posts?status=pending&limit=3'+suffix+(desktop?'':'&cards=1') : '', version);
   const post = useData<Post>(api, postId ? '/admin/posts/' + postId : '', version, scanningPost);
   const account = useData<AccountDetail>(api, userId ? '/admin/users/' + userId : '', version);
   const report = useData<Report>(api, reportId ? '/admin/reports/' + reportId : '', version);
@@ -286,7 +292,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           {(notice || logoutError) !== '' && <View style={layout.notice}><Icon name="information-circle-outline" /><Text accessibilityLiveRegion="polite" style={[s.body, s.flex]}>{notice || logoutError}</Text></View>}
           {busy && <ActivityIndicator accessibilityLabel="Đang xử lý" color={colors.navy} />}
           {!!(summary.error || scoped.error) && tab !== 'settings' && <Panel><Text style={s.body}>{scoped.error || summary.error}</Text><Action label="Tải lại tổng quan" onPress={update} /></Panel>}
-          {tab === 'overview' && <OverviewScreen controls={controls} activePeriod={activePeriod} desktop={desktop} columns={columns} name={me.name} overview={overview} recent={recent} go={go}
+          {tab === 'overview' && <OverviewScreen controls={controls} activePeriod={activePeriod} desktop={desktop} columns={columns} name={me.name} overview={overview} scopeLabel={scopeLabel} recent={recent} go={go}
             highPriority={() => { go('reports'); setPriority('high'); }} openPost={id => { go('posts'); openPost(id); }} update={update} />}
           {(tab==='ledger'||tab==='transactions') && <Operations key={tab} api={api} version={version} update={update} desktop={desktop} ledger={tab==='ledger'} top={()=>scroll.current?.scrollTo({y:0,animated:false})}/>}
           {tab === 'policy' && <PolicyScreen confirm={setConfirmation} api={api} version={version} update={update} desktop={desktop}/>}
@@ -309,8 +315,8 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
             page={page} limit={limit} pageTo={pageTo} update={update} />}
           {tab === 'reports' && <ReportsScreen controls={controls} scoped={!!scope} desktop={desktop} columns={columns} overview={overview} stats={stats} busy={busy} reportsExport={reportsExport}
             reportStatus={reportStatus} onStatus={key => applyFilter(setReportStatus, key)} query={query} search={search} priority={priority}
-            onPriority={key => applyFilter(setPriority, key)} reports={reports} reportId={reportId} select={id => selectDetail(id, reportId, setReportId)}
-            details={reportId && renderResult(report, item => <ReportDetail item={item} note={note} setNote={setNote} busy={busy} setPhoto={setPhoto}
+            onPriority={key => applyFilter(setPriority, key)} reports={reports} reportId={reportId} select={id => {selectDetail(id,reportId,setReportId);if(!desktop)top()}}
+            details={reportId && renderResult(report, item => <ReportDetail desktop={desktop} item={item} note={note} setNote={setNote} busy={busy} setPhoto={setPhoto}
               openPost={(id, source) => { setTab('posts'); openPost(id, source); }} onRemove={() => confirmRemoval(item)}
               onReview={() => void perform(() => decideReport(item, 'review'), 'Đã chuyển sang đang xử lý.')}
               onDismiss={() => void perform(() => decideReport(item, 'dismiss'), 'Đã xử lý báo cáo.')} />, update)}
@@ -318,7 +324,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           {tab === 'stats' && !schoolId && <Choices options={[{key:'schools',label:'Theo trường'},{key:'activity',label:'Hoạt động chung'}]} selected={statsTab} choose={setStatsTab}/>}
           {tab === 'stats' && statsTab==='schools' && <View style={postId||profileId?{display:'none'}:s.stack}>
             <SchoolStats api={api} version={version} update={update} desktop={desktop} columns={columns}
-              schoolId={schoolId} select={id=>{setSchoolId(id);top()}} profile={id=>{setProfileId(id);top()}} post={openPost}/>
+              top={top} schoolId={schoolId} select={id=>{setSchoolId(id);top()}} profile={id=>{setProfileId(id);top()}} post={openPost}/>
           </View>}
           {tab === 'stats' && statsTab==='activity' && <StatsScreen stats={stats} busy={busy} desktop={desktop} columns={columns} days={days} setDays={setDays} statsExport={statsExport} update={update} />}
           {tab === 'settings' && <SystemSettings api={api} desktop={desktop} update={update} version={version} go={go} logout={logout} logoutBusy={logoutBusy}/>}

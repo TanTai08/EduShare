@@ -247,6 +247,11 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     const second=await other.call('/documents',{...data,fileName:'copy.pdf'},201);
     await processNext(good);
     assert.equal((await models.moderationJobs.findById(second.id))?.priority,3);
+    const cards = await admin.call('/admin/posts?cards=1&status=pending');
+    const copy = cards.rows.find((r: {id:string}) => r.id === second.id);
+    assert.deepEqual(copy.risk, {score:100,tier:3});
+    assert.equal(copy.pdfThumbnail, undefined);
+    assert.equal(copy.job, undefined);
     assert.equal((await models.docs.findById(second.id))?.status,'pending');
     await admin.call('/admin/posts/'+second.id+'/decision',{decision:'approved'});
     assert.equal(await models.points.countDocuments({key:'document:'+second.id}),0);

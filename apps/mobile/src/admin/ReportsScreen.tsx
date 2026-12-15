@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image,Pressable,Text,View } from 'react-native';
 import { type Overview,type Page,type Report,type Stats,dateTime,labels,number,shortId } from './models';
-import { Action,Avatar,Choices,Empty,Field,Icon,MetricGrid,Pagination,Panel,Pill,Search,s } from './ui';
+import { Action,Avatar,Cover,Choices,Empty,Field,Icon,MetricGrid,Pagination,Panel,Pill,Search,s } from './ui';
 import { layout } from './layout';
 import { headings } from './navigation';
 import { heading,options,renderResult,reportLabel,type Resource } from './screenParts';
@@ -16,8 +16,12 @@ export function ReportsScreen({ controls, scoped, overview, stats, desktop, colu
   page: number; limit: number; pageTo: (next: number) => void; update: () => void;
 }) {
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
+  if (!desktop && reportId) return <>
+    <View style={s.row}><Action label="Về danh sách báo cáo" kind="text" icon="arrow-back" onPress={()=>select('')}/></View>
+    {details}
+  </>;
   return <>
-    {heading('Báo cáo vi phạm', headings.reports.subtitle, <Action label="Xuất báo cáo" kind="strong" icon="download-outline" disabled={busy} onPress={reportsExport} />)}
+    {heading('Báo cáo vi phạm', desktop ? headings.reports.subtitle : undefined, <Action label="Xuất báo cáo" kind="strong" icon="download-outline" disabled={busy} onPress={reportsExport} />)}
     {controls}
     {desktop && overview && <MetricGrid wide items={[
       { icon: 'flag-outline', title: 'Đang mở', value: overview.reports + overview.reviewing }, { icon: 'warning-outline', title: 'Ưu tiên cao', value: overview.high },
@@ -49,16 +53,20 @@ export function ReportsScreen({ controls, scoped, overview, stats, desktop, colu
   </>;
 }
 
-export function ReportDetail({ item, note, setNote, busy, openPost, setPhoto, onReview, onDismiss, onRemove }: {
-  item: Report; note: string; setNote: (note: string) => void; busy: boolean; openPost: (documentId: string, reportId: string) => void;
+export function ReportDetail({ desktop, item, note, setNote, busy, openPost, setPhoto, onReview, onDismiss, onRemove }: {
+  desktop:boolean; item: Report; note: string; setNote: (note: string) => void; busy: boolean; openPost: (documentId: string, reportId: string) => void;
   setPhoto: (image: string) => void; onReview: () => void; onDismiss: () => void; onRemove: () => void;
 }) {
   return <Panel title={'Chi tiết báo cáo ' + shortId(item.id, 'BC')}>
     <View style={s.wrap}><Pill value={reportLabel(item.status)} /><Pill value={item.priority} /></View>
-    <View style={layout.reference}><Text style={s.label}>NỘI DUNG BỊ BÁO CÁO</Text><Text style={s.bold}>{item.title}</Text>
+    <View style={[layout.reference,!desktop&&s.row]}>
+      {!desktop&&item.document&&<Cover post={item.document} card/>}
+      <View style={!desktop&&s.flex}><Text style={s.label}>NỘI DUNG BỊ BÁO CÁO</Text><Text style={s.bold}>{item.title}</Text>
       {!!item.document && <><Text style={s.muted}>Người đăng: {item.document.owner?.name || 'Người dùng'}</Text>
         <View style={{ alignSelf: 'flex-start' }}><Action label="Xem bài đăng gốc ↗" kind="text" onPress={() => openPost(item.document!.id, item.id)} /></View></>}
+      </View>
     </View>
+    {!desktop&&<Text style={s.bold}>Lý do · {item.reason}</Text>}
     <Text style={s.h2}>Phản hồi của người báo cáo</Text>
     <View style={s.row}><Avatar person={item.reporter} /><View style={s.flex}><Text style={s.bold}>{item.reporter?.name || 'Người dùng'}</Text>
       <Text style={s.muted}>{dateTime(item.createdAt)}</Text></View></View>

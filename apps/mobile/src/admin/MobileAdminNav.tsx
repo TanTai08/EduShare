@@ -23,7 +23,7 @@ export function MobileAdminNav({ tab, go, pending, reports, logout, logoutBusy }
     const active = key === 'more' ? open || !primary.some(item => item.key === tab) : !open && tab === key;
     return <Pressable key={key} accessibilityRole="button" accessibilityLabel={title}
       accessibilityHint={count ? key === 'more' ? count + ' báo cáo cần xử lý' : count + ' bài chờ duyệt' : undefined}
-      accessibilityState={{ selected: active }} style={[layout.bottomItem, active && styles.active]}
+      accessibilityState={{ selected: active }} style={layout.bottomItem}
       onPress={() => key === 'more' ? setOpen(true) : go(key)}>
       <View>
         <Icon name={icon} size={21} color={active ? colors.green : colors.muted} />

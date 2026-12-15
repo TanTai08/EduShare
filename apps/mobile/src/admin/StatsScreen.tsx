@@ -1,3 +1,4 @@
+import { memberChart } from './memberChart';
 import type { ReactNode } from 'react';
 import { Text,View } from 'react-native';
 import { type Stats,date,number } from './models';
@@ -25,7 +26,7 @@ export function StatsScreen({ stats, busy, desktop, columns, days, setDays, stat
         { icon: 'shield-checkmark-outline', title: 'Báo cáo đã xử lý', value: value.resolved.count, hint: change(value.resolved.count, value.resolved.previous) },
       ]} />
       <View style={[layout.split, columns && layout.splitRow]}>
-        <View style={columns && { flex: 1.5 }}><Panel title="Tăng trưởng thành viên" subtitle={number(value.members.count) + ' thành viên mới trong kỳ'}><Chart rows={value.timeline} /></Panel></View>
+        <View style={columns && { flex: 1.5 }}><Panel title="Tăng trưởng thành viên" subtitle={number(value.members.count) + ' thành viên mới trong kỳ' + (!desktop && value.timeline.length === 30 ? ' · Mỗi cột 6 ngày, từ ngày ghi bên dưới' : '')}><Chart rows={memberChart(value.timeline, desktop)} /></Panel></View>
         <View style={columns && s.flex}><Panel title="Tài liệu theo danh mục">
           {value.categories.length ? value.categories.map(category => <View key={category.name} style={s.stack}>
             {keyValue(category.name, number(category.count) + ' bài')}

@@ -1,6 +1,6 @@
 import type { Confirm } from './navigation';
 import { useState } from 'react';
-import { Switch, Text, View, Pressable, useWindowDimensions } from 'react-native';
+import { ScrollView, Switch, Text, View, Pressable, useWindowDimensions } from 'react-native';
 import { useData, useDebounced } from './data';
 import { type Api, type Page, type Post, dateTime } from './models';
 import { Action, Icon, Cover, colors, Empty, Field, MetricGrid, Pagination, Panel, Pill, Search, s } from './ui';
@@ -111,7 +111,7 @@ export function Screening({
     <>
       {heading(
         'Kiểm duyệt AI',
-        data.data?.mode === 'auto'
+        !desktop ? undefined : data.data?.mode === 'auto'
           ? 'Bài 0–19 điểm không có cảnh báo sẽ tự duyệt, kể cả khi quét lại.'
           : 'Ưu tiên bài có rủi ro cao. Chế độ hiện tại cần admin xác nhận.',
         <Action label="Cập nhật" kind="strong" icon="refresh" onPress={update} />,
@@ -130,7 +130,7 @@ export function Screening({
         />
       )}
       <Panel>
-        <View style={[s.wrap, { borderBottomWidth: 1, borderColor: colors.line }]}>
+        <ScrollView horizontal={!desktop} scrollEnabled={!desktop} showsHorizontalScrollIndicator={false} style={{flexGrow:0}} contentContainerStyle={[desktop?s.wrap:s.row, { borderBottomWidth: 1, borderColor: colors.line }]}>
           {choices({
             pending: 'Cần xử lý',
             recommended: 'Đề xuất duyệt',
@@ -162,7 +162,7 @@ export function Screening({
               </Text>
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
         <View style={desktop ? s.between : s.stack}>
           <View style={desktop && { flex: 1, maxWidth: 450 }}>
             <Search
@@ -221,7 +221,7 @@ export function Screening({
                     }}
                   >
                     <Text style={{ color: fg, fontWeight: '700', fontSize: 12 }}>
-                      {score != null ? score + ' · ' : ''}
+                      {score != null ? score + (desktop?' · ':'/100 · ') : ''}
                       {verdict(row.job)}
                     </Text>
                   </View>
@@ -233,6 +233,16 @@ export function Screening({
                     onPress={() => open(row.id)}
                   />
                 );
+                if(!desktop) return <Pressable accessibilityRole="button" accessibilityLabel={'Xem '+row.title} key={row.id} onPress={()=>open(row.id)} style={[layout.mobileRow,s.row,{borderColor:colors.line}]}>
+                  <Cover post={row} card/>
+                  <View style={[s.flex,{gap:4}]}>
+                    <Text style={s.bold}>{row.title}</Text><Text style={s.muted}>{row.name} · {dateTime(row.updatedAt).split(' ').pop()}</Text>
+                    {risk}
+                    <Text style={s.muted} numberOfLines={2}>{row.status==='pending'?explanation(row.job):row.job?.result?.reasons[0]||'Đã xử lý'}</Text>
+                    {row.status!=='pending'&&<View style={s.row}><Pill value={row.status}/></View>}
+                    <Text style={[s.bold,{color:colors.green,alignSelf:'flex-end'}]}>Xem chi tiết →</Text>
+                  </View>
+                </Pressable>;
                 return (
                   <View key={row.id} style={[layout.tableRow, !wide && layout.mobileRow]}>
                     <View style={[s.row, wide && { flex: 2 }]}>

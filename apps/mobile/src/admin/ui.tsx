@@ -1,6 +1,6 @@
 import { palette } from '../components/workspacePalette';
 import type { ComponentProps, ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, ScrollView, useWindowDimensions, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LabeledField, TextButton } from '../components/FormControls';
 import { labels, number, type Post, type Stats } from './models';
@@ -17,6 +17,11 @@ export function Icon({ name, size = 19, color = colors.navy }: { name: IconName;
 export function Action({ label, onPress, icon, kind = 'plain', disabled = false }: {
   label: string; onPress: () => void; icon?: IconName; kind?: 'plain' | 'strong' | 'danger' | 'text' | 'destructive'; disabled?: boolean;
 }) {
+  const {width} = useWindowDimensions();
+  if ((Platform.OS !== 'web' || width < 900) && (icon === 'download-outline' || (label === 'Cập nhật' && icon === 'refresh'))) {
+    return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
+      style={[s.action,{width:44, paddingHorizontal:0, opacity: disabled ? 0.45 : 1}]}><Icon name={icon} color={colors.green}/></Pressable>;
+  }
   return <TextButton label={label} accessibilityLabel={label} disabled={disabled} onPress={onPress}
     leading={icon && <Icon name={icon} size={16} color={kind === 'danger' ? colors.red : kind === 'strong' ? colors.white : colors.navy} />}
     labelStyle={[s.actionText, (kind === 'strong' || kind === 'destructive') && { color: colors.white }, kind === 'danger' && { color: colors.red }]}
@@ -46,9 +51,9 @@ export function Avatar({ person, size = 34 }: { person?: { avatar?: string; name
   return person?.avatar ? <Image source={{ uri: person.avatar }} style={style} accessibilityLabel={'Ảnh đại diện ' + person.name} /> :
     <View style={style}><Text style={[s.bold, { fontSize: size > 40 ? 18 : 11 }]}>{letters || '?'}</Text></View>;
 }
-export function Cover({ post, large = false }: { post: Pick<Post,'title'|'type'|'cover'>; large?: boolean }) {
-  const style = [s.thumb, large && s.bigThumb];
-  if (post.cover) return <Image source={{ uri: post.cover }} style={style} accessibilityLabel={'Ảnh bìa ' + post.title} resizeMode={large ? 'contain' : 'cover'} />;
+export function Cover({ post, large = false, card = false }: { card?:boolean; post: Pick<Post,'title'|'type'|'cover'>; large?: boolean }) {
+  const style = [s.thumb, card && {width:60,height:82}, large && s.bigThumb];
+  if (post.cover) return <Image source={{ uri: post.cover }} style={style} accessibilityLabel={'Ảnh bìa ' + post.title} resizeMode={large || card ? 'contain' : 'cover'} />;
   return <View style={style}>
     <Icon name={post.type === 'digital' ? 'document-text-outline' : 'book-outline'} size={large ? 46 : 18} color={colors.navy} />
     <Text style={large ? s.previewTitle : s.thumbText}>{large ? post.title : post.type === 'digital' ? 'PDF' : 'BẢN IN'}</Text>
@@ -64,12 +69,28 @@ export function Field({ label, value, onChange, multiline, secret }: { label: st
     placeholderTextColor={colors.muted} value={value} onChangeText={onChange} multiline={multiline} secureTextEntry={secret}
     autoCapitalize={secret ? 'none' : 'sentences'} style={[s.input, multiline && s.multiline]} />;
 }
-export function Choices({ options, selected, choose }: { options: { key: string; label: string }[]; selected: string; choose: (key: string) => void }) {
-  return <View style={s.wrap}>{options.map(({ key, label }) => <Pressable key={key} accessibilityRole="button"
-    accessibilityState={{ selected: key === selected }} onPress={() => choose(key)} style={[s.choice, key === selected && s.choiceActive]}>
-    <Text style={[s.choiceText, key === selected && s.choiceTextActive]}>{label}</Text></Pressable>)}</View>;
+export function Choices({ options, selected, choose, horizontal }: { horizontal?: boolean; options: { key: string; label: string }[]; selected: string; choose: (key: string) => void }) {
+  const items = options.map(({ key, label }) => <Pressable key={key} accessibilityRole="button"
+    accessibilityState={{ selected: key === selected }} onPress={() => choose(key)} style={[s.choice, horizontal && {minHeight:44,paddingHorizontal:7}, key === selected && s.choiceActive]}>
+    <Text style={[s.choiceText, key === selected && s.choiceTextActive]}>{label}</Text></Pressable>);
+  return horizontal ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}>{items}</ScrollView> : <View style={s.wrap}>{items}</View>;
 }
 export function MetricGrid({ items, wide, highlight=0 }: { highlight?: number; items: { title: string; value: string | number; hint?: string; icon?: IconName }[]; wide: boolean }) {
+  if (!wide) {
+    const triple = items.length === 3;
+    return <View style={[s.metricGrid,{gap:8}]}>{items.map(({title,icon,value,hint},i)=>{
+      const active = i === highlight && !triple;
+      const color = active ? colors.white : colors.navy;
+      return <View key={title} style={[s.metric,{flexBasis:triple?'29%':'46%',minHeight:72,padding:10,gap:3,justifyContent:'center',backgroundColor:active?colors.navy:colors.white}]}>
+        <View style={[s.row,{gap:6}]}>
+          {icon && !triple && <Icon name={icon} color={color} size={17}/>}
+          <Text style={[s.flex,{fontSize:12,color}]}>{title}</Text>
+        </View>
+        <Text style={[s.metricValue,{fontSize:23,color}]}>{typeof value==='number'?number(value):value}</Text>
+        {!!hint && <Text style={[s.hint,active && {color:colors.mint}]}>{hint}</Text>}
+      </View>
+    })}</View>;
+  }
   return <View style={[s.metricGrid, wide && s.metricWide]}>{items.map(({ title, value, hint, icon }, index) => <View key={title} style={[s.metric, index===highlight && { backgroundColor: colors.navy }, wide && { flexBasis: 0 }]}>
     <View style={s.between}><Text style={[s.muted, s.flex, index===highlight && { color: colors.mint }]}>{title}</Text>{icon && <View style={[s.metricIcon, icon === 'warning-outline' && { backgroundColor: colors.pink }, icon === 'time-outline' && { backgroundColor: colors.pale }]}>
       <Icon name={icon} size={17} color={icon === 'warning-outline' ? colors.red : icon === 'time-outline' ? '#895100' : colors.navy} /></View>}</View>
@@ -78,13 +99,15 @@ export function MetricGrid({ items, wide, highlight=0 }: { highlight?: number; i
   </View>)}</View>;
 }
 export function Chart({ rows, both }: { rows: Stats['timeline']; both?: boolean }) {
+  const {width} = useWindowDimensions();
+  const splitLabels = rows.length === 14 && (width < 900 || Platform.OS !== 'web');
   const max = Math.max(1, ...rows.flatMap(row => both ? [row.members, row.posts] : [row.members]));
   return <>
     <View style={s.wrap}>{both && <Text style={s.muted}><Text style={{color: colors.navy}}>●</Text> Thành viên</Text>}<Text style={s.legend}><Text style={{color: colors.yellow}}>●</Text>{both ? ' Tài liệu đã duyệt' : ' Thành viên mới'}</Text></View>
     <View style={s.chart}>
       <View pointerEvents="none" style={s.chartLines}>{[0, 1, 2, 3].map(n => <View key={n} style={s.chartLine} />)}</View>
       {rows.map((row, i) => <View key={row.date} style={s.chartColumn} accessible
-        accessibilityLabel={row.date + ', ' + row.members + ' thành viên' + (both ? ', ' + row.posts + ' tài liệu' : '')}>
+        accessibilityLabel={row.date + (row.until && row.until !== row.date ? ' đến ' + row.until : '') + ', ' + row.members + ' thành viên' + (both ? ', ' + row.posts + ' tài liệu' : '')}>
         <View style={s.bars}>
           <View style={[s.bar, { height: row.members ? Math.max(2, row.members / max * 95) : 0, backgroundColor: both ? colors.navy : colors.yellow }]}>
             {rows.length <= 7 && row.members > 0 && <Text style={s.barValue}>{row.members}</Text>}
@@ -93,8 +116,11 @@ export function Chart({ rows, both }: { rows: Stats['timeline']; both?: boolean 
             {rows.length <= 7 && row.posts > 0 && <Text style={s.barValue}>{row.posts}</Text>}
           </View>}
         </View>
-        <Text style={s.chartDate}>{rows.length <= 7 || i % 7 === 0 || i === rows.length - 1 ? row.date.slice(8) + '/' + row.date.slice(5, 7) : ''}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={s.chartDate}>{!splitLabels && (rows.length <= 7 || i % 7 === 0 || i === rows.length - 1) ? row.date.slice(8) + '/' + row.date.slice(5, 7) : ''}</Text>
       </View>)}
+      {splitLabels && <View style={[s.between,{position:'absolute',bottom:0,left:0,right:0}]}>
+        {[0,7,13].map(i=><Text key={i} style={[s.chartDate,{fontSize:11}]}>{rows[i].date.slice(8)+'/'+rows[i].date.slice(5,7)}</Text>)}
+      </View>}
     </View>
   </>;
 }
