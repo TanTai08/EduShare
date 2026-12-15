@@ -1,3 +1,5 @@
+import {PeriodSelect} from './PeriodSelect';
+import {type Period,periodQuery,timeLabel} from './dateSelection';
 import { useState } from 'react';
 import { Switch, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { bookListingCategory } from '../../../../packages/contracts';
@@ -14,7 +16,8 @@ type Student = { id: string; name: string; avatar?: string; major?: string };
 type DocumentRow = Pick<Post, 'id' | 'title' | 'cover' | 'type' | 'category'> & { owner: string };
 type Row = Student | DocumentRow;
 type Props = {
-  top: () => void;
+  reset: () => void;
+  limit: number;
   api: Api;
   version: number;
   update: () => void;
@@ -26,20 +29,17 @@ type Props = {
   post: (id: string) => void;
 };
 const route = '/admin/stats/schools';
-const periods = ['Toàn thời gian', '7 ngày', '30 ngày', '90 ngày'];
 const fold = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd').trim();
 const category = (post: DocumentRow) =>
   post.type === 'digital' ? 'PDF' : post.category === bookListingCategory ? 'Sách' : 'Photo';
 
 function Filter({
   title,
-  short,
   options,
   value,
   change,
 }: {
   title: string;
-  short?: boolean;
   options: string[];
   value: string;
   change: (v: string) => void;
@@ -53,7 +53,7 @@ function Filter({
   const list = options.filter((item) => fold(item).includes(fold(q)));
   return (
     <>
-      <Action label={short && value === options[0]?'Toàn quốc':value} icon="chevron-down" onPress={() => setOpen(true)} />
+      <Action label={value} icon="chevron-down" onPress={() => setOpen(true)} />
       <Modal transparent visible={open} onRequestClose={close} animationType="fade">
         <View style={layout.overlay}>
           <View style={[layout.dialog, { maxWidth: 440 }]}>
@@ -89,7 +89,7 @@ function Filter({
   );
 }
 
-const endpoint = (id: string, kind: string, days: number) => route + '/' + id + '/' + kind + '?days=' + days;
+const endpoint = (id: string, kind: string, days: string) => route + '/' + id + '/' + kind + '?' + days;
 function SchoolList({
   api,
   version,
@@ -100,7 +100,7 @@ function SchoolList({
   post,
   kind,
   days,
-}: Props & { kind: 'members' | 'posts'; days: number }) {
+}: Props & { kind: 'members' | 'posts'; days: string }) {
   const [q, search] = useState('');
   const [page, go] = useState(1);
   const term = useDebounced(q);
@@ -110,7 +110,7 @@ function SchoolList({
     endpoint(schoolId, kind, days) + '&page=' + page + '&q=' + encodeURIComponent(term),
     version,
   );
-  const title = people ? (days ? 'Thành viên mới' : 'Thành viên') : 'Tài liệu đã duyệt';
+  const title = people ? (days !== 'days=0' ? 'Thành viên mới' : 'Thành viên') : 'Tài liệu đã duyệt';
   return (
     <Panel stretch={columns} title={title} action={<Text style={layout.navBadge}>{result.data?.total ?? '…'}</Text>}>
       <Search
@@ -184,18 +184,19 @@ async function allRows<T>(api: Api, path: string) {
 export function SchoolStats(props: Props) {
   const { api, version, desktop, columns, schoolId, select, update } = props;
   const [activeOnly,setActiveOnly]=useState(false);
-  const all = 'Tất cả 63 tỉnh thành';
+  const all = 'Toàn quốc';
   const [region, setRegion] = useState(all);
-  const [period, setPeriod] = useState(periods[0]);
+  const [selection,setSelection]=useState<Period>({});
+  const period=timeLabel(selection);
   const [q, search] = useState('');
   const [sort, setSort] = useState<'members' | 'posts'>('posts');
   const [asc, setAsc] = useState(false);
-  const [page, go] = useState(1);
+  const {limit,reset}=props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const days = parseInt(period, 10) || 0;
-  const result = useData<Directory>(api, route + '?days=' + days, version);
-  const memberTitle = days ? 'Thành viên mới' : 'Thành viên';
+  const days = periodQuery(selection);
+  const result = useData<Directory>(api, route + '?' + days, version);
+  const memberTitle = days !== 'days=0' ? 'Thành viên mới' : 'Thành viên';
   const back = (
     <Action
       label="Quay lại danh sách trường"
@@ -222,7 +223,7 @@ export function SchoolStats(props: Props) {
         .filter(
           (r) =>
             (region === all || r.region === region) &&
-            (desktop || !activeOnly || r.members+r.posts+r.pending>0) &&
+            (!activeOnly || r.members+r.posts+r.pending>0) &&
             fold(r.name + ' ' + (r.id.startsWith('other-') ? '' : r.id)).includes(fold(q)),
         )
         .sort(
@@ -233,16 +234,6 @@ export function SchoolStats(props: Props) {
             a.name.localeCompare(b.name, 'vi') ||
             a.id.localeCompare(b.id),
         );
-      const current = Math.min(page, Math.max(1, Math.ceil(filtered.length / 10)));
-      const last = Math.ceil(filtered.length / 10);
-      const pages = Array.from({ length: last }, (_, i) => i + 1).filter(
-        (n) =>
-          n === 1 ||
-          n === last ||
-          Math.abs(n - current) <= 1 ||
-          (current === 1 && n === 3) ||
-          (current === last && n === last - 2),
-      );
       const members = school?.members ?? filtered.reduce((n, r) => n + r.members, 0);
       const posts = school?.posts ?? filtered.reduce((n, r) => n + r.posts, 0);
       const order = (key: typeof sort, label: string) => (
@@ -253,7 +244,7 @@ export function SchoolStats(props: Props) {
           onPress={() => {
             setAsc(key === sort ? !asc : false);
             setSort(key);
-            go(1);
+            reset();
           }}
         >
           <Text style={s.bold}>{label}</Text>
@@ -335,7 +326,7 @@ export function SchoolStats(props: Props) {
                     value: filtered.filter((r) => r.name !== 'Trường chưa xác định').length,
                     icon: 'school-outline',
                   },
-                  desktop ? people : {...people,title: days?'TV mới':'Thành viên'},
+                  desktop ? people : {...people,title: days!=='days=0'?'TV mới':'Thành viên'},
                   desktop ? approved : {...approved,title:'Đã duyệt'},
                 ]}
               />
@@ -346,33 +337,25 @@ export function SchoolStats(props: Props) {
                       value={q}
                       onChange={(v) => {
                         search(v);
-                        go(1);
+                        reset();
                       }}
                       placeholder="Tìm tên trường..."
                     />
                   </View>
                   <View style={desktop ? {flexDirection:'row',gap:8} : s.wrap}>
                   <Filter
-                    title="Tỉnh thành" short={!desktop}
+                    title="Tỉnh thành"
                     options={[all, ...regions]}
                     value={region}
                     change={(v) => {
                       setRegion(v);
-                      go(1);
+                      reset();
                     }}
                   />
-                  <Filter
-                    title="Thời gian"
-                    options={periods}
-                    value={period}
-                    change={(v) => {
-                      setPeriod(v);
-                      go(1);
-                    }}
-                  />
+                  <PeriodSelect value={selection} change={v=>{setSelection(v);reset()}}/>
                   </View>
                 </View>
-                {!desktop && <View style={s.between}><Text style={s.bold}>Chỉ trường có hoạt động</Text><Switch accessibilityLabel="Chỉ trường có hoạt động" value={activeOnly} onValueChange={v=>{setActiveOnly(v);go(1)}} trackColor={{true:colors.green}}/></View>}
+                <View style={s.between}><Text style={s.bold}>Chỉ trường có hoạt động</Text><Switch accessibilityLabel="Chỉ trường có hoạt động" value={activeOnly} onValueChange={v=>{setActiveOnly(v);reset()}} trackColor={{true:colors.green}}/></View>
                 <View
                   style={[
                     desktop ? layout.tableHeading : s.wrap,
@@ -385,7 +368,7 @@ export function SchoolStats(props: Props) {
                   {desktop && <Text style={[s.bold, { width: 70 }]}>Chi tiết</Text>}
                 </View>
                 <View>
-                  {filtered.slice((current - 1) * 10, current * 10).map((r) => (
+                  {filtered.slice(0,limit).map((r) => (
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={'Xem ' + r.name + ' ' + r.region}
@@ -424,25 +407,6 @@ export function SchoolStats(props: Props) {
                   ))}
                 </View>
                 {!filtered.length && <Empty label="Không có trường phù hợp." />}
-                {desktop && last > 1 ? (
-                  <View style={s.between}>
-                    <Text style={s.muted}>
-                      {(current - 1) * 10 + 1}–{Math.min(current * 10, filtered.length)} trong {filtered.length}
-                    </Text>
-                    <View style={s.row}>
-                      <Action label="Trước" disabled={current === 1} onPress={() => go(current - 1)} />
-                      {pages.map((n, i) => (
-                        <View key={n} style={s.row}>
-                          {i > 0 && n > pages[i - 1] + 1 && <Text style={s.muted}>…</Text>}
-                          <Action label={String(n)} kind={n === current ? 'strong' : 'plain'} onPress={() => go(n)} />
-                        </View>
-                      ))}
-                      <Action label="Sau" disabled={current === last} onPress={() => go(current + 1)} />
-                    </View>
-                  </View>
-                ) : (
-                  <Pagination total={filtered.length} page={current} limit={10} go={n=>{go(n);props.top()}} />
-                )}
               </Panel>
             </>
           )}

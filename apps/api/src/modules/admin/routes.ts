@@ -1,3 +1,4 @@
+import { dateWindow } from './dateWindow.js';
 import { adminScope, filterOptions, activity } from './scope.js';
 import { schoolRoutes } from './schools.js';
 import { riskTier } from '../moderation/scoring.js';
@@ -48,14 +49,7 @@ const offset = (p: { page: number; limit: number }) => (p.page - 1) * p.limit;
 const accountState = (status?: string | null) => status || 'active';
 const accountMatch = (status?: string) => status === 'active'
   ? { $or: [{ status: 'active' }, { status: null }] } : status ? { status } : {};
-const dateRange = (value: number, now: Date) => {
-  const timeZone = 'Asia/Ho_Chi_Minh';
-  const local = new Intl.DateTimeFormat('sv-SE', { timeZone }).format(now);
-  const last = new Date(local + 'T00:00:00+07:00');
-  const from = new Date(last.getTime() - (value - 1) * day);
-  const to = new Date(last.getTime() + day);
-  return { from, to, timeZone };
-};
+
 
 async function audit(actor: string, target: string, kind: string, action: string, message: string, session: mongoose.ClientSession) {
   await models.moderationLog.create([{ actor, target, kind, action, note: message }], { session });
@@ -91,7 +85,7 @@ export function createAdminRouter() {
   const router = Router();
   router.use(moderationRouter);
   router.use(operations);
-  router.use(schoolRoutes(dateRange));
+  router.use(schoolRoutes());
   router.get('/admin/filter-options',async(req,res)=>{
     await requireAdmin(req);
     res.json(await filterOptions());
@@ -326,7 +320,7 @@ export function createAdminRouter() {
   router.get('/admin/overview', async (req, res) => {
     await requireAdmin(req);
     const scope = await adminScope(req.query);
-    const { from: today } = dateRange(1, new Date());
+    const { from: today } = dateWindow({},1);
     const [users, restricted, locked, approved, pending, pendingToday, revision, reports, reviewing, high, timeline] = await Promise.all([
       models.users.countDocuments(scope.users), models.users.countDocuments({ ...scope.users, status: 'restricted' }), models.users.countDocuments({ ...scope.users, status: 'locked' }),
       models.docs.countDocuments({ ...scope.posts, status: 'approved' }), models.docs.countDocuments({ ...scope.posts, status: 'pending' }),
@@ -341,8 +335,8 @@ export function createAdminRouter() {
 
   router.get('/admin/stats', async (req, res) => {
     await requireAdmin(req);
-    const { days } = z.object({ days: z.coerce.number().int().min(1).max(90).default(7) }).parse(req.query);
-    const { from, to, timeZone } = dateRange(days, new Date());
+    const {from,to,days,timeZone}=dateWindow(req.query,7);
+    if (!days) return fail(400,'Chọn khoảng thời gian thống kê.');
     const previous = new Date(from.getTime() - days * day);
     const range = { $gte: previous, $lt: to };
     const perDay = (field: string) => ({ $dateToString: { format: '%Y-%m-%d', date: '$' + field, timezone: timeZone } });
@@ -376,7 +370,10 @@ export function createAdminRouter() {
     });
     const lookup = (rows: Counts[]) => new Map(rows.map(row => [row._id, row.count]));
     const memberByDate = lookup(members), postByDate = lookup(posts);
-    const timeline = Array.from({ length: days }, (_, i) => {
+    // Avoid allocating empty rows for very long historical ranges.
+    const timeline = days > 3660 ? [...new Set([...memberByDate.keys(),...postByDate.keys()])]
+      .filter(date=>date>=key).sort().map(date=>({date,members:memberByDate.get(date)??0,posts:postByDate.get(date)??0}))
+      : Array.from({ length: days }, (_, i) => {
       const date = format.format(new Date(from.getTime() + i * day));
       return { date, members: memberByDate.get(date) ?? 0, posts: postByDate.get(date) ?? 0 };
     });

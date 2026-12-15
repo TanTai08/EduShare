@@ -1,14 +1,14 @@
 import type { Stats } from './models';
 
-// Keep the daily API series intact for CSV and desktop reports.
+// Group only the chart. CSV exports keep the API's daily rows.
 export function memberChart(rows: Stats['timeline'], desktop: boolean) {
-  if (desktop || rows.length !== 30) return rows;
-
-  return Array.from({ length: 5 }, (_, index) => {
-    const days = rows.slice(index * 6, index * 6 + 6);
+  if (rows.length <= (desktop ? 31 : 14)) return rows;
+  const step = Math.ceil(rows.length / (desktop ? 12 : 5));
+  return Array.from({ length: Math.ceil(rows.length / step) }, (_, index) => {
+    const days = rows.slice(index * step, (index + 1) * step);
     return {
       date: days[0].date,
-      until: days[5].date,
+      until: days[days.length-1].date,
       members: days.reduce((sum, day) => sum + day.members, 0),
       posts: days.reduce((sum, day) => sum + day.posts, 0),
     };

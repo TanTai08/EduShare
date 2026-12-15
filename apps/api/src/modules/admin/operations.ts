@@ -1,3 +1,4 @@
+import { dateWindow } from './dateWindow.js';
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
@@ -36,7 +37,10 @@ operations.get('/admin/transactions', async (req, res) => {
   const ids = await searchPeople(q);
   const docs = q ? (await models.docs.distinct('_id', { title: escape(q) })).map(String) : [];
   const active = { status: { $in: ['requested', 'scheduled', 'waiting'] } };
+  const {days,from,to}=dateWindow(req.query);
+  const window=days?{createdAt:{$gte:from,$lt:to}}:{};
   const filter = {
+    ...window,
     ...(status === 'disputed'
       ? { _id: { $in: disputes } }
       : status === 'live'
@@ -56,7 +60,7 @@ operations.get('/admin/transactions', async (req, res) => {
         }
       : {}),
   };
-  const [list, total, all, live, completed] = await Promise.all([
+  const [list, total, all, live, completed, disputed] = await Promise.all([
     models.deals
       .find(filter)
       .sort({ createdAt: -1, _id: -1 })
@@ -65,9 +69,10 @@ operations.get('/admin/transactions', async (req, res) => {
       .select('buyer seller doc status price type location time qrVerifiedAt createdAt cancellationReason')
       .lean(),
     models.deals.countDocuments(filter),
-    models.deals.countDocuments(),
-    models.deals.countDocuments(active),
-    models.deals.countDocuments({ status: 'completed' }),
+    models.deals.countDocuments(window),
+    models.deals.countDocuments({...window,...active}),
+    models.deals.countDocuments({ ...window,status: 'completed' }),
+    models.deals.countDocuments({...window,_id:{$in:disputes}}),
   ]);
   const names = await people(list.flatMap((d) => [d.buyer, d.seller]));
   const titles = await models.docs
@@ -81,7 +86,7 @@ operations.get('/admin/transactions', async (req, res) => {
     title: titles.find((t) => t.id === d.doc)?.title,
     disputed: disputes.includes(String(d._id)),
   }));
-  res.json({ total, rows, counts: { all, live, completed, disputed: disputes.length } });
+  res.json({ total, rows, counts: { all, live, completed, disputed } });
 });
 
 operations.get('/admin/transactions/:id', async (req, res) => {
@@ -143,7 +148,10 @@ operations.get('/admin/ledger', async (req, res) => {
     .object({ ...paging, status: z.enum(['all', 'hold', 'refund', 'payment', 'reward', 'document']).default('all') })
     .parse(req.query);
   const users = await searchPeople(q);
+  const {days,from,to}=dateWindow(req.query);
+  const window=days?{createdAt:{$gte:from,$lt:to}}:{};
   const filter = {
+    ...window,
     ...(status !== 'all' ? { key: new RegExp('^' + status + ':') } : {}),
     ...(q ? { $or: [{ user: { $in: users } }, { reason: escape(q) }, { key: escape(q) }] } : {}),
   };

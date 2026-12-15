@@ -1,3 +1,4 @@
+import { dateWindow } from './dateWindow.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
@@ -8,7 +9,7 @@ import { listSchools, listMajors } from '../academic/catalog.js';
 import { listingCategoryExpression } from '../documents/service.js';
 import { academicRegions } from '../../../../../packages/contracts/index.js';
 
-type Period = { from: Date; to: Date };
+
 type Identity = { schoolId?: string | null; customSchool?: string | null; region?: string | null };
 const identity = { schoolId: '$schoolId', customSchool: '$customSchool', region: '$region' };
 
@@ -36,17 +37,12 @@ export function directory() {
   return { rows, resolve };
 }
 
-const periodQuery = z.object({ days: z.coerce.number().int().min(0).max(90).default(0) });
-export function schoolRoutes(dateRange: (days: number, now: Date) => Period) {
+export function schoolRoutes() {
   const router = Router();
-  function dates(days: number) {
-    const { from, to } = dateRange(days, new Date());
-    return { $gte: from, $lt: to };
-  }
   router.get('/admin/stats/schools', async (req, res) => {
     await requireAdmin(req);
-    const { days } = periodQuery.parse(req.query);
-    const range = dates(days);
+    const {days,from,to}=dateWindow(req.query);
+    const range={$gte:from,$lt:to};
     const groups = await models.users.aggregate<{ _id: Identity; members: number; posts: number; pending: number }>([
       { $project: { ...identity, createdAt: 1, userId: { $toString: '$_id' } } },
       {
@@ -100,14 +96,14 @@ export function schoolRoutes(dateRange: (days: number, now: Date) => Period) {
   router.get('/admin/stats/schools/:id/:kind', async (req, res) => {
     await requireAdmin(req);
     const { id, kind } = z.object({ id: z.string().max(120), kind: z.enum(['members', 'posts']) }).parse(req.params);
+    const {days,from,to}=dateWindow(req.query);
+    const range={$gte:from,$lt:to};
     const {
-      days,
       q,
       page,
       limit,
       export: exporting,
-    } = periodQuery
-      .extend({
+    } = z.object({
         export: z.literal('1').optional(),
         q: z.string().trim().max(130).default(''),
         page: z.coerce.number().int().min(1).max(1000000).default(1),
@@ -131,7 +127,7 @@ export function schoolRoutes(dateRange: (days: number, now: Date) => Period) {
       };
     }
     if (kind === 'members') {
-      const match = { ...schoolFilter, ...(days && { createdAt: dates(days) }), ...(q && { name: search }) };
+      const match = { ...schoolFilter, ...(days && { createdAt: range }), ...(q && { name: search }) };
       const [total, members] = await Promise.all([
         models.users.countDocuments(match),
         models.users
@@ -157,7 +153,7 @@ export function schoolRoutes(dateRange: (days: number, now: Date) => Period) {
     const match = {
       owner: { $in: [...names.keys()] },
       status: 'approved',
-      ...(days && { approvedAt: dates(days) }),
+      ...(days && { approvedAt: range }),
       ...(q && { title: search }),
     };
     const [total, posts] = await Promise.all([

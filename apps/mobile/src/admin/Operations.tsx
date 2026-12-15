@@ -1,3 +1,5 @@
+import {PeriodSelect} from './PeriodSelect';
+import {type Period,periodQuery} from './dateSelection';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { type Api, type Page, dateTime, number } from './models';
@@ -61,8 +63,9 @@ export function Operations(props: Props) {
   const [detail, show] = useState<Entry | Deal>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  const [period,setPeriod]=useState<Period>({});
   const path = ledger ? '/admin/ledger' : '/admin/transactions';
-  const query = 'q=' + encodeURIComponent(useDebounced(q)) + '&status=' + status;
+  const query = 'q=' + encodeURIComponent(useDebounced(q)) + '&status=' + status+'&'+periodQuery(period);
   const data = useData<
     Page<Entry | Deal> & {
       counts: Record<string, number>;
@@ -167,9 +170,10 @@ export function Operations(props: Props) {
     <>
       {heading(
         ledger ? 'EduPoints' : 'Giao dịch',
-        'Chỉ số toàn hệ thống · CSV theo bộ lọc hiện tại',
+        ledger?'Số dư toàn hệ thống · Lọc sổ điểm và CSV theo ngày ghi nhận':'Theo ngày tạo giao dịch · CSV theo bộ lọc hiện tại',
         <Action label="Xuất CSV" icon="download-outline" kind="strong" disabled={busy} onPress={download} />,
       )}
+      <PeriodSelect value={period} change={v=>{setPeriod(v);go(1)}}/>
       {!!error && <Text style={s.body}>{error}</Text>}
       {data.data && (
         <MetricGrid

@@ -54,7 +54,7 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
   return <>
     <View style={s.top}>
       <View style={s.identity}>
-        <Text numberOfLines={1} style={[s.brand, width < 350 && { fontSize: 19 }]}>EduShare</Text>
+        <Text numberOfLines={1} style={[s.brand, width < 390 && { fontSize: width < 350 ? 17 : 20 }]}>EduShare</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={'Đổi khu vực · ' + region} style={s.location} onPress={onRegion}>
           <Ionicons name="location-outline" color="#14694E" size={14} />
           <Text numberOfLines={1} style={s.locationText}>{school ? school + ' · ' + region : region}</Text>
@@ -63,9 +63,9 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
       </View>
       <View style={s.scope}>
         {(['national', 'local'] as const).map(item => <Pressable key={item} accessibilityRole="button"
-          accessibilityLabel={item === 'national' ? '63 tỉnh' : 'Nội vùng'} accessibilityState={{ selected: scope === item }}
-          aria-pressed={scope === item} onPress={() => onScope(item)} style={[s.scopeButton, scope === item && s.scopeActive]}>
-          <Text style={[s.scopeText, scope === item && s.scopeTextActive]}>{item === 'national' ? '63 tỉnh' : 'Nội vùng'}</Text>
+          accessibilityLabel={item === 'national' ? 'Toàn quốc' : 'Nội vùng'} accessibilityState={{ selected: scope === item }}
+          aria-pressed={scope === item} onPress={() => onScope(item)} style={[s.scopeButton, width < 390 && {paddingHorizontal:5}, scope === item && s.scopeActive]}>
+          <Text style={[s.scopeText, scope === item && s.scopeTextActive]}>{item === 'national' ? 'Toàn quốc' : 'Nội vùng'}</Text>
         </Pressable>)}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" style={s.bell} onPress={onNotifications}>

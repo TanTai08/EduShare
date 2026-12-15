@@ -1,10 +1,12 @@
+import {RangeCalendar} from './PeriodSelect';
+import {periods,timeLabel} from './dateSelection';
 import { listingLabels } from '../../../../packages/contracts';
 import { labels } from './models';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, FlatList, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { academicRegions } from '../../../../packages/contracts';
-import { Action, Field, Icon, Search, colors, s, type IconName } from './ui';
+import { Action, Icon, Search, colors, s, type IconName } from './ui';
 import { layout } from './layout';
 import type { ViewName } from './navigation';
 import type { Resource } from './screenParts';
@@ -17,23 +19,7 @@ export function scopeQuery(scope: Scope) {
     .map(([k, v]) => k + '=' + encodeURIComponent(v!))
     .join('&');
 }
-const periods = [
-  { id: '', name: 'Toàn thời gian' },
-  { id: '1', name: 'Hôm nay' },
-  { id: '7', name: '7 ngày qua' },
-  { id: '30', name: '30 ngày qua' },
-  { id: '90', name: '90 ngày qua' },
-  { id: 'custom', name: 'Tùy chọn ngày' },
-];
 const fold = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd').trim();
-const display = (v: string) => v.split('-').reverse().join('/');
-function parseDate(v: string) {
-  const [d, m, y] = v.trim().split('/');
-  const iso = y + '-' + m + '-' + d;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
-  const date = new Date(iso + 'T00:00:00Z');
-  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(iso) ? iso : '';
-}
 type Picker = 'region' | 'school' | 'major' | 'period' | 'custom';
 const titles = {
   region: 'Tỉnh thành',
@@ -82,10 +68,6 @@ export function AdminFilters({
   const change = desktop ? apply : setDraft;
   const [picker, open] = useState<Picker>();
   const [q, search] = useState('');
-  const [from, setFrom] = useState(''),
-    [to, setTo] = useState('');
-  const start = parseDate(from),
-    end = parseDate(to);
   const close = () => {
     open(undefined);
     search('');
@@ -100,7 +82,7 @@ export function AdminFilters({
     custom: '',
   };
   const defaults = {
-    region: desktop ? 'Tất cả 63 tỉnh thành' : 'Toàn quốc',
+    region: 'Toàn quốc',
     school: 'Tất cả trường',
     major: 'Tất cả ngành',
   };
@@ -129,8 +111,6 @@ export function AdminFilters({
     if (picker === 'major') change({ ...value, major: id });
     if (picker === 'period') {
       if (id === 'custom') {
-        setFrom(display(value.from || ''));
-        setTo(display(value.to || ''));
         open('custom');
         return;
       }
@@ -138,10 +118,7 @@ export function AdminFilters({
     }
     close();
   }
-  const period =
-    value.from && value.to
-      ? display(value.from) + ' – ' + display(value.to)
-      : periods.find((p) => p.id === value.period)?.name || periods[0].name;
+  const period=timeLabel(value);
   function button(key: Picker, label: string) {
     return (
       <Pressable
@@ -300,17 +277,7 @@ export function AdminFilters({
                           ? 'Thời gian'
                           : 'Ngày gửi bài'}
                   </Text>
-                  {chips(
-                    Object.fromEntries(periods.map((p) => [p.id, p.id === 'custom' && value.from ? period : p.name])),
-                    selected.period || '',
-                    (id) => {
-                      if (id === 'custom') {
-                        setFrom(display(value.from || ''));
-                        setTo(display(value.to || ''));
-                        open('custom');
-                      } else change({ ...value, period: id, from: '', to: '' });
-                    },
-                  )}
+                  {button('period',period)}
                   <Text style={s.muted}>Theo giờ Việt Nam</Text>
                   {tab === 'users' && (
                     <>
@@ -373,28 +340,7 @@ export function AdminFilters({
                   <Action label={desktop ? 'Đóng' : 'Quay lại'} onPress={close} />
                 </View>
                 {picker === 'custom' ? (
-                  <ScrollView
-                    keyboardShouldPersistTaps="handled"
-                    style={{ flexShrink: 1 }}
-                    contentContainerStyle={s.stack}
-                  >
-                    <Field label="Từ ngày (DD/MM/YYYY)" value={from} onChange={setFrom} />
-                    <Field label="Đến ngày (DD/MM/YYYY)" value={to} onChange={setTo} />
-                    {!!from && !!to && (!start || !end || start > end) && (
-                      <Text style={{ color: colors.red }}>
-                        Nhập ngày hợp lệ theo DD/MM/YYYY. Ngày kết thúc phải từ ngày bắt đầu trở đi.
-                      </Text>
-                    )}
-                    <Action
-                      label={desktop ? 'Áp dụng' : 'Chọn khoảng ngày'}
-                      kind="strong"
-                      disabled={!start || !end || start > end}
-                      onPress={() => {
-                        change({ ...value, period: '', from: start, to: end });
-                        close();
-                      }}
-                    />
-                  </ScrollView>
+                  <RangeCalendar value={value} change={range=>{change({...value,...range});close()}}/>
                 ) : (
                   <>
                     {searchable && (

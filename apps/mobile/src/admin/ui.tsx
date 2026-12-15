@@ -99,14 +99,13 @@ export function MetricGrid({ items, wide, highlight=0 }: { highlight?: number; i
   </View>)}</View>;
 }
 export function Chart({ rows, both }: { rows: Stats['timeline']; both?: boolean }) {
-  const {width} = useWindowDimensions();
-  const splitLabels = rows.length === 14 && (width < 900 || Platform.OS !== 'web');
+  const splitLabels = rows.length > 7;
   const max = Math.max(1, ...rows.flatMap(row => both ? [row.members, row.posts] : [row.members]));
   return <>
     <View style={s.wrap}>{both && <Text style={s.muted}><Text style={{color: colors.navy}}>●</Text> Thành viên</Text>}<Text style={s.legend}><Text style={{color: colors.yellow}}>●</Text>{both ? ' Tài liệu đã duyệt' : ' Thành viên mới'}</Text></View>
     <View style={s.chart}>
       <View pointerEvents="none" style={s.chartLines}>{[0, 1, 2, 3].map(n => <View key={n} style={s.chartLine} />)}</View>
-      {rows.map((row, i) => <View key={row.date} style={s.chartColumn} accessible
+      {rows.map(row => <View key={row.date} style={s.chartColumn} accessible
         accessibilityLabel={row.date + (row.until && row.until !== row.date ? ' đến ' + row.until : '') + ', ' + row.members + ' thành viên' + (both ? ', ' + row.posts + ' tài liệu' : '')}>
         <View style={s.bars}>
           <View style={[s.bar, { height: row.members ? Math.max(2, row.members / max * 95) : 0, backgroundColor: both ? colors.navy : colors.yellow }]}>
@@ -116,10 +115,10 @@ export function Chart({ rows, both }: { rows: Stats['timeline']; both?: boolean 
             {rows.length <= 7 && row.posts > 0 && <Text style={s.barValue}>{row.posts}</Text>}
           </View>}
         </View>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={s.chartDate}>{!splitLabels && (rows.length <= 7 || i % 7 === 0 || i === rows.length - 1) ? row.date.slice(8) + '/' + row.date.slice(5, 7) : ''}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={s.chartDate}>{!splitLabels ? row.date.slice(8) + '/' + row.date.slice(5, 7) : ''}</Text>
       </View>)}
       {splitLabels && <View style={[s.between,{position:'absolute',bottom:0,left:0,right:0}]}>
-        {[0,7,13].map(i=><Text key={i} style={[s.chartDate,{fontSize:11}]}>{rows[i].date.slice(8)+'/'+rows[i].date.slice(5,7)}</Text>)}
+        {[0,Math.floor(rows.length/2),rows.length-1].map(i=><Text key={i} style={[s.chartDate,{fontSize:11}]}>{rows[i].date.slice(8)+'/'+rows[i].date.slice(5,7)}</Text>)}
       </View>}
     </View>
   </>;

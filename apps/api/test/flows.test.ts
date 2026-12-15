@@ -405,6 +405,20 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     assert.equal(members.rows[0].major,'Tin học');
     assert.equal(members.rows[0].email,undefined);
     const files = await admin.call(url+'/posts?days=7');
+    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
+    const current='?from='+today+'&to='+today;
+    const rangeSchool=(await admin.call(path+current)).rows.find((r:School)=>r.id===school.id);
+    assert.equal(rangeSchool.posts,(await admin.call(url+'/posts'+current+'&export=1')).total);
+    assert.equal(rangeSchool.members,(await admin.call(url+'/members'+current)).total);
+    const leap=await admin.call('/admin/stats?from=2024-02-29&to=2024-03-01');
+    assert.deepEqual(leap.timeline.map((d:{date:string})=>d.date),['2024-02-29','2024-03-01']);
+    assert.equal(leap.from,'2024-02-28T17:00:00.000Z');
+    assert.equal(leap.to,'2024-03-01T17:00:00.000Z');
+    for(const endpoint of [path,url+'/posts','/admin/stats','/admin/transactions','/admin/ledger']){
+      await admin.call(endpoint+'?from=2026-01-02&to=2026-01-01',undefined,400);
+      await admin.call(endpoint+'?from=2026-01-02',undefined,400);
+      await admin.call(endpoint+current+'&days=7',undefined,400);
+    }
     assert.equal(files.total,1);
     assert.equal(files.rows[0].title,'Đại số');
     assert.equal(files.rows[0].pdf,undefined);
