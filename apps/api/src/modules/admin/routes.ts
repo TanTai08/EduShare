@@ -1,3 +1,4 @@
+import { schoolRoutes } from './schools.js';
 import { riskTier } from '../moderation/scoring.js';
 import { operations } from './operations.js';
 import { moderationRouter } from '../moderation/routes.js';
@@ -89,6 +90,7 @@ export function createAdminRouter() {
   const router = Router();
   router.use(moderationRouter);
   router.use(operations);
+  router.use(schoolRoutes(dateRange));
   async function decide(req: Request, res: Response, legacy = false) {
     const admin = await requireAdmin(req);
     const id = objectId.parse(req.params.id);
@@ -326,12 +328,12 @@ export function createAdminRouter() {
       models.docs.aggregate<Counts>([{ $match: { approvedAt: { $gte: from, $lt: to }, type: { $in: listingTypes } } },
         { $group: { _id: listingCategoryExpression, count: { $sum: 1 } } },
         { $sort: { count: -1, _id: 1 } }]),
-      models.users.aggregate<{ _id: string; members: number; posts: number }>([
-        { $project: { schoolId: 1, createdAt: 1, userId: { $toString: '$_id' } } },
+      models.users.aggregate<{ _id: { schoolId?: string; name?: string; region?: string }; members: number; posts: number }>([
+        { $project: { schoolId: 1, customSchool: 1, region: 1, createdAt: 1, userId: { $toString: '$_id' } } },
         { $lookup: { from: models.docs.collection.name, localField: 'userId', foreignField: 'owner', pipeline: [
           { $match: { approvedAt: { $gte: from, $lt: to } } }, { $count: 'total' },
         ], as: 'approved' } },
-        { $group: { _id: '$schoolId', members: { $sum: { $cond: [{ $and: [{ $gte: ['$createdAt', from] }, { $lt: ['$createdAt', to] }] }, 1, 0] } },
+        { $group: { _id: { schoolId: '$schoolId', name: '$customSchool', region: { $cond: ['$customSchool', '$region', null] } }, members: { $sum: { $cond: [{ $and: [{ $gte: ['$createdAt', from] }, { $lt: ['$createdAt', to] }] }, 1, 0] } },
           posts: { $sum: { $ifNull: [{ $arrayElemAt: ['$approved.total', 0] }, 0] } } } },
       ]),
       models.reports.aggregate<{ hours: number }>([{ $match: { resolvedAt: { $gte: from, $lt: to }, createdAt: { $type: 'date' } } },
@@ -353,7 +355,7 @@ export function createAdminRouter() {
     });
     res.json({ from, to, members: stat(members), posts: stat(posts), opens: stat(opens), resolved: stat(resolved), timeline,
       categories: categories.map(row => ({ name: row._id, count: row.count })),
-      schools: bySchool.map(row => ({ name: findSchool(row._id)?.name || 'Trường chưa xác định', members: row.members, posts: row.posts })),
+      schools: bySchool.map(row => ({ name: findSchool(row._id.schoolId)?.name || [row._id.name, row._id.region].filter(Boolean).join(' · ') || 'Trường chưa xác định', members: row.members, posts: row.posts })),
       averageHours: metrics[0]?.hours ?? null, firstApproval: approvedCount ? Math.max(0, approvedCount - approvedAfterRevision) / approvedCount : null,
     });
   });

@@ -346,4 +346,46 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     const dup=await admin.call('/admin/ledger');
     assert.ok(dup.duplicates.some((d:{n:number})=>d.n===2));
   });
+
+  await t.test('school statistics include empty schools, custom names and independent lists', async () => {
+    const path = '/admin/stats/schools';
+    await seller.call(path, undefined, 403);
+    await seller.call(path+'/vku/posts', undefined, 403);
+    const first = await member('school-first'), second = await member('school-second');
+    await models.users.updateMany({_id:{$in:[first.id,second.id]}},{schoolId:'custom',customSchool:'Cao đẳng mẫu',region:'Huế',customMajor:'Tin học'});
+    await models.docs.create([
+      {owner:first.id,title:'Đại số',status:'approved',type:'digital',approvedAt:new Date(),pdf:Buffer.from('private')},
+      {owner:first.id,title:'Cũ',status:'approved',type:'digital',approvedAt:new Date(0)},
+      {owner:second.id,title:'Chờ',status:'pending',submittedAt:new Date()},
+      {owner:second.id,title:'Gỡ',status:'removed',approvedAt:new Date()},
+    ]);
+    const third = await member('school-third');
+    await models.users.updateOne({_id:third.id},{schoolId:'custom',customSchool:'Cao đẳng mẫu',region:'Đà Nẵng'});
+    const all = await admin.call(path);
+    assert.equal(all.regions.length,63);
+    assert.ok(all.rows.length>=289);
+    assert.ok(all.rows.some((r:School)=>r.id==='vku'));
+    type School = { id: string; name: string; region: string; members: number; posts: number; pending: number };
+    const custom = all.rows.filter((r:School)=>r.name==='Cao đẳng mẫu');
+    assert.equal(custom.length,2);
+    const school = custom.find((r:School)=>r.region==='Huế');
+    assert.deepEqual([school.members,school.posts,school.pending],[2,2,1]);
+    assert.equal((await admin.call(path+'?days=7')).rows.find((r:School)=>r.id===school.id).posts,1);
+    const url = path+'/'+school.id;
+    const members = await admin.call(url+'/members?limit=1&page=2');
+    assert.equal(members.total,2);
+    assert.equal(members.rows[0].major,'Tin học');
+    assert.equal(members.rows[0].email,undefined);
+    const files = await admin.call(url+'/posts?days=7');
+    assert.equal(files.total,1);
+    assert.equal(files.rows[0].title,'Đại số');
+    assert.equal(files.rows[0].pdf,undefined);
+    const exported=await admin.call(url+'/posts?export=1&limit=100');
+    assert.equal(exported.rows.length,2);
+    assert.equal(exported.rows[0].cover,undefined);
+    assert.equal((await admin.call(url+'/members?q=first')).total,1);
+    const activity=await admin.call('/admin/stats?days=7');
+    assert.ok(activity.schools.some((r:School)=>r.name==='Cao đẳng mẫu · Huế'));
+    assert.equal((await admin.call(url+'/posts?q=missing')).total,0);
+  });
 });

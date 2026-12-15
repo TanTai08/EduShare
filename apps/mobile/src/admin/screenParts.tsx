@@ -17,6 +17,7 @@ export function heading(title: string, subtitle?: string, action?: ReactNode) {
 }
 
 const section: Record<string, string> = {
+  'Cộng đồng theo trường': 'Thống kê',
   'Tổng quan': 'Không gian quản trị', 'Kiểm duyệt AI': 'Kiểm duyệt học liệu',
   'Duyệt bài đăng': 'Quản lý học liệu', 'Báo cáo vi phạm': 'An toàn cộng đồng',
   'Người dùng': 'Quản lý cộng đồng', 'Hồ sơ thành viên': 'Người dùng', 'Hồ sơ công khai': 'Người dùng',

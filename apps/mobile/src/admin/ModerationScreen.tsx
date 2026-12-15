@@ -55,8 +55,8 @@ export function ModerationScreen({ desktop, overview, stats, busy, postStatus, q
   </>;
 }
 
-export function PostDetail({ item, retry,compare, columns, desktop, fromReport, backPost, pdfPreview, busy, previewPdf, checked, toggleCheck, note, setNote, decidePost }: {
-  item: Post; retry:()=>void; compare:(item:Post)=>void; columns: boolean; desktop: boolean; fromReport: boolean; backPost: () => void; pdfPreview?: { id: string; url: string };
+export function PostDetail({ item, retry,compare, columns, desktop, fromSchool, fromReport, backPost, pdfPreview, busy, previewPdf, checked, toggleCheck, note, setNote, decidePost }: {
+  item: Post; retry:()=>void; compare:(item:Post)=>void; columns: boolean; desktop: boolean; fromSchool?: boolean; fromReport: boolean; backPost: () => void; pdfPreview?: { id: string; url: string };
   busy: boolean; previewPdf: (inline?: boolean) => void; checked: string[]; toggleCheck: (label: string) => void;
   note: string; setNote: (note: string) => void; decidePost: (decision: string, verifiedContentPages?: number) => void;
 }) {
@@ -67,7 +67,7 @@ export function PostDetail({ item, retry,compare, columns, desktop, fromReport, 
   const checks = ['Nội dung hoặc tệp đính kèm rõ ràng', 'Tiêu đề và danh mục phù hợp',
     ...(item.type === 'digital' && !wordFile ? ['Đã kiểm tra nội dung trùng, trang lặp và tài liệu bị chia nhỏ'] : [])];
   return <>
-    <View style={{ alignSelf: 'flex-start' }}><Action label={fromReport ? 'Về báo cáo' : 'Về hàng chờ duyệt'} icon="arrow-back" kind="text" onPress={backPost} /></View>
+    <View style={{ alignSelf: 'flex-start' }}><Action label={fromSchool ? 'Về chi tiết trường' : fromReport ? 'Về báo cáo' : 'Về hàng chờ duyệt'} icon="arrow-back" kind="text" onPress={backPost} /></View>
     {heading(item.title, shortId(item.id, 'TL') + ' · ' + dateTime(item.submittedAt || item.createdAt), <Pill value={item.status} />)}
     <View style={[layout.split, columns && layout.splitRow]}>
       <View style={columns && { flex: 1.3 }}><Panel title={item.type === 'digital' ? (wordFile ? 'Tệp Word' : 'Xem trước tài liệu') : 'Ảnh bìa tài liệu'} subtitle={item.fileName || (item.fileUrl ? 'Liên kết PDF' : undefined)}>

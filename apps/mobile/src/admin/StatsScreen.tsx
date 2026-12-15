@@ -4,7 +4,7 @@ import { type Stats,date,number } from './models';
 import { Action,Chart,Choices,Empty,MetricGrid,Panel,s } from './ui';
 import { layout } from './layout';
 import { headings } from './navigation';
-import { heading,keyValue,renderResult,tableHead,type Resource } from './screenParts';
+import { heading,keyValue,renderResult,type Resource } from './screenParts';
 
 const change = (count: number, previous: number) => previous ? new Intl.NumberFormat('vi-VN', { style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1 }).format((count - previous) / previous) : count ? 'Mới trong kỳ' : '0%';
 
@@ -34,12 +34,6 @@ export function StatsScreen({ stats, busy, desktop, columns, days, setDays, stat
         </Panel></View>
       </View>
       <View style={[layout.split, columns && layout.splitRow]}>
-        <View style={columns && { flex: 1.5 }}><Panel title="Cộng đồng theo trường" subtitle="Thành viên mới và tài liệu được duyệt trong kỳ">
-          {tableHead(['TRƯỜNG / ĐẠI HỌC', 'THÀNH VIÊN MỚI', 'BÀI ĐÃ DUYỆT'])}
-          {value.schools.length ? value.schools.map(item => <View key={item.name} style={layout.tableRow}>
-            <Text style={[s.bold, { flex: 2 }]}>{item.name}</Text><Text style={[s.body, s.flex]}>{number(item.members)}</Text><Text style={[s.body, s.flex]}>{number(item.posts)}</Text>
-          </View>) : <Empty label="Chưa có dữ liệu theo trường." />}
-        </Panel></View>
         <View style={columns && s.flex}><Panel title="Chất lượng kiểm duyệt">
           {keyValue('Duyệt ngay lần đầu', value.firstApproval == null ? '—' : new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 1 }).format(value.firstApproval))}
           {keyValue('Thời gian xử lý trung bình', value.averageHours == null ? '—' : number(Math.round(value.averageHours * 10) / 10) + ' giờ')}
