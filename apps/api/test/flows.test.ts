@@ -12,6 +12,8 @@ import { createSession } from '../src/modules/auth/session.js';
 import { expireRequests, reconcileRemovedDeals, updateDeal } from '../src/modules/deals/service.js';
 
 const port = process.env.EDUSHARE_TEST_MONGO_PORT;
+delete process.env.CLOUDINARY_API_SECRET;
+delete process.env.GEMINI_API_KEY;
 test('Student and admin flows on an isolated replica set', { skip: !port }, async t => {
   assert.match(port!, /^\d{1,5}$/);
   const db = 'test_flows_' + randomUUID().replaceAll('-', '');
@@ -192,5 +194,16 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     for (const suffix of ['/quiz', '/ask']) await buyer.call(path + suffix, {}, 404);
     assert.equal((await buyer.call('/points')).balance, before);
     await remove(doc.id);
+  });
+  await t.test('physical copies serialize per seller and allow relisting after sale', async () => {
+    const data={type:'sale',category:'Sách',price:25000,title:'Cơ sở toán học',subject:'Toán học',description:'Giáo trình dùng cho năm nhất',cover:'data:image/png;base64,YWJj',condition:'Còn mới'};
+    const outcomes=await Promise.allSettled([seller.call('/documents',data,201),seller.call('/documents',data,201)]);
+    assert.equal(outcomes.filter(o=>o.status==='fulfilled').length,1);
+    await seller.call('/documents',{...data,title:'CƠ SỞ   TOÁN HỌC!'},409);
+    await other.call('/documents',data,201);
+    const doc=await models.docs.findOneAndUpdate({title:data.title,owner:seller.id},{status:'approved'});
+    await seller.call('/documents',{...data,type:'points',price:20},409);
+    await models.deals.create({doc:doc!.id,seller:seller.id,buyer:buyer.id,status:'completed'});
+    await seller.call('/documents',data,201);
   });
 });

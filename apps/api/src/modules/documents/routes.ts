@@ -1,3 +1,4 @@
+import { ensureAvailable } from '../moderation/physical.js';
 import { Router } from 'express';
 import mongoose, { Types } from 'mongoose';
 import { z } from 'zod';
@@ -139,14 +140,19 @@ router.post('/documents', async (req, res) => {
   const { pdf, file, ...input } = listing.parse(req.body);
   if (input.type === 'digital' && !pdf && !file) return fail(400, 'Hãy tải tệp PDF, DOC hoặc DOCX để đăng tài liệu mới.');
   if (input.type !== 'digital' && (!input.cover || !input.condition)) return fail(400, 'Sách in cần ảnh bìa thực tế và mô tả tình trạng.');
+  await ensureAvailable(user.id, input);
   const upload = await digitalUpload(pdf, file, input.fileName);
   const [storedPdfUrl, coverUrl, preview] = await Promise.all([
     storeMedia(upload?.bytes, 'raw', 'pdf'), storeMedia(input.type === 'digital' ? undefined : input.cover, 'image'),
     upload ? buildPdfCover(upload.bytes) : undefined,
   ]);
-  const doc = await models.docs.create({ ...input, ...preview, fileUrl: undefined, cover: input.type === 'digital' ? undefined : coverUrl || input.cover, storedPdfUrl,
+  const doc = await mongoose.connection.transaction(async session => {
+    await ensureAvailable(user.id, input, undefined, session);
+    const [created] = await models.docs.create([{ ...input, ...preview, fileUrl: undefined, cover: input.type === 'digital' ? undefined : coverUrl || input.cover, storedPdfUrl,
     fileFormat: upload ? 'pdf' : undefined, sourceFileFormat: upload?.sourceFileFormat, fileName: upload?.name, pdf: !storedPdfUrl ? upload?.bytes : undefined,
-    owner: user.id, status: 'pending', submittedAt: new Date() });
+    owner: user.id, status: 'pending', submittedAt: new Date() }], { session });
+    return created;
+  });
   res.status(201).json(await serializeDoc(doc));
 });
 router.patch('/documents/:id', async (req, res) => {
@@ -186,6 +192,7 @@ router.patch('/documents/:id', async (req, res) => {
   const fileUpdates = keepFile ? {} : Object.fromEntries(Object.entries(nextFile).filter(([, value]) => value != null));
   const fileRemovals = keepFile ? {} : Object.fromEntries(Object.entries(nextFile).filter(([, value]) => value == null).map(([key]) => [key, 1]));
   const doc = await mongoose.connection.transaction(async session => {
+    await ensureAvailable(user.id, input, id, session);
     if (usesOldMode) {
       if (await models.deals.exists({ doc: id, status: { $in: ['requested', 'scheduled', 'waiting', 'completed'] } }).session(session) ||
         await models.swapOffers.exists({ 'books.doc': id, status: { $in: ['proposed', 'agreed'] } }).session(session)) {

@@ -265,3 +265,16 @@ test('Cloudinary cleanup signs only EduShare Word asset deletions and accepts re
   assert.equal(await destroyManagedWordAsset(prefix + assetId + '.docx'), true);
   assert.equal(cloudinary.mock.calls.length, 1);
 });
+
+import { analyzePages, similarities, frequencies, evaluate } from '../src/modules/moderation/scoring.js';
+test('moderation distinguishes repeated pages, sparse pages, similar text and physical weights', () => {
+  const page='Trường đại học công nghệ thông tin và truyền thông Việt Hàn Đà Nẵng';
+  const data=analyzePages([page,'',page]);
+  assert.deepEqual(data.sparse,[2]);
+  assert.deepEqual(data.repeated,[3]);
+  assert.equal(data.valid,1);
+  assert.deepEqual(similarities(frequencies(page),[frequencies(page),frequencies('robotics')]),[100,0]);
+  const risk={content:0,duplicate:0,fraud:100,quality:0,history:0,mismatch:0};
+  assert.equal(evaluate(risk,true),20);
+  assert.equal(evaluate(risk,false),0);
+});
