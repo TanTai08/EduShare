@@ -15,12 +15,8 @@ const weights = {
   mismatch: 'Sai tiêu đề hoặc môn',
 };
 const limits = {
-  maxAuto: 'Điểm tự duyệt tối đa',
-  high: 'Ưu tiên cao từ',
-  hold: 'Tạm giữ từ',
   similar: 'Nghi trùng (%)',
   verySimilar: 'Rất giống (%)',
-  sample: 'Kiểm tra ngẫu nhiên (%)',
 };
 const modes = { off: 'Tạm dừng', shadow: 'Thử nghiệm', auto: 'Tự duyệt' };
 type Mode = keyof typeof modes;
@@ -52,20 +48,22 @@ const choices = (values: Record<string, string>) => Object.entries(values).map((
 function verdict(job?: Job) {
   if (!job) return 'Chưa quét';
   if (job.auto) return 'AI đã duyệt';
-  if (job.sampled) return 'Kiểm tra mẫu';
-  if (!job.result) return job.state === 'running' ? 'Đang quét' : job.state === 'queued' ? 'Chờ quét' : 'Đã đóng';
+  if (job.state === 'running') return 'Đang quét';
+  if (job.sampled) return 'Đề xuất duyệt';
+  if (!job.result) return job.state === 'queued' ? 'Chờ quét' : 'Đã đóng';
   return ['Đề xuất duyệt', 'Cần kiểm tra', 'Ưu tiên cao', 'Tạm giữ'][job.priority];
 }
 function riskColor(job?: Job) {
   if (!job?.result) return { bg: colors.bg, fg: colors.muted };
-  if (job.priority >= 2) return { bg: colors.pink, fg: colors.red };
+  if (job.priority === 2) return { bg: '#ffedd5', fg: '#a33c06' };
+  if (job.priority >= 3) return { bg: colors.pink, fg: colors.red };
   if (job.priority === 1 || job.sampled) return { bg: colors.pale, fg: '#895100' };
   return { bg: colors.mint, fg: colors.green };
 }
 function explanation(job?: Job) {
-  if (job?.sampled) return 'Được chọn kiểm tra ngẫu nhiên.';
+  if (job?.sampled) return 'Chờ đánh giá lại theo ngưỡng mới.';
   if (job?.priority === 0 && job.result && !job.auto)
-    return job.reviewOnly ? 'Chỉ quét · cần admin xác nhận.' : 'Lượt quét chỉ đề xuất, chưa tự duyệt.';
+    return job.reviewOnly ? 'Bài mẫu hoặc lượt quét cũ · chờ xác nhận.' : 'Lượt quét chỉ đề xuất, chưa tự duyệt.';
   return job?.result?.reasons[0] || verdict(job);
 }
 const scanningQueue = (data: Queue) =>
@@ -99,7 +97,7 @@ export function Screening({
     setBusy(true);
     try {
       const result = await api<{ queued: number }>('/admin/screening/batch', 'POST', { ids });
-      setMessage('Đã đưa ' + result.queued + ' bài vào hàng đợi. Admin quyết định duyệt.');
+      setMessage('Đã đưa ' + result.queued + ' bài vào hàng đợi.');
       update();
     } catch (e) {
       setMessage((e as Error).message);
@@ -111,7 +109,9 @@ export function Screening({
     <>
       {heading(
         'Kiểm duyệt AI',
-        'Ưu tiên bài có rủi ro cao. Quét thủ công chỉ đưa ra đề xuất.',
+        data.data?.mode === 'auto'
+          ? 'Bài 0–19 điểm không có cảnh báo sẽ tự duyệt, kể cả khi quét lại.'
+          : 'Ưu tiên bài có rủi ro cao. Chế độ hiện tại cần admin xác nhận.',
         <Action label="Cập nhật" icon="refresh" onPress={update} />,
       )}
       {data.data && (
@@ -132,7 +132,6 @@ export function Screening({
             pending: 'Cần xử lý',
             recommended: 'Đề xuất duyệt',
             high: 'Rủi ro cao',
-            sample: 'Kiểm tra mẫu',
             auto: 'AI đã duyệt',
             history: 'Lịch sử',
           }).map(({ key, label }) => (
@@ -391,13 +390,25 @@ function Editor({ api, data, update, desktop }: Props & { data: Policy }) {
       <Panel title="Chế độ kiểm duyệt">
         <Choices options={choices(modes)} selected={v.mode} choose={(mode) => set({ ...v, mode: mode as Mode })} />
         <Text style={s.body}>
-          Thử nghiệm chỉ ghi đề xuất. Khi bật tự duyệt, bài đạt điều kiện trong hàng đợi có thể được công khai và thưởng
-          điểm. Bài lỗi hoặc chưa kiểm tra đủ luôn chuyển admin.
+          Thử nghiệm chỉ ghi đề xuất. Tự duyệt áp dụng cho bài mới, bài quét lại và cả đề xuất cũ còn hợp lệ. Bài được
+          duyệt có thể nhận điểm. Bài mẫu, bài lỗi hoặc có cảnh báo cần admin kiểm tra.
         </Text>
       </Panel>
       <View style={[layout.split, desktop && layout.splitRow]}>
         <View style={desktop && s.flex}>
-          <Panel title="Phân cấp rủi ro">{fields(limits, false)}</Panel>
+          <Panel title="Phân cấp rủi ro">
+            {[
+              '0–19 · Tự duyệt khi không có cảnh báo',
+              '20–49 · Admin kiểm tra',
+              '50–79 · Ưu tiên xử lý',
+              '80–100 · Tạm giữ',
+            ].map((label, priority) => (
+              <Text key={label} style={[s.bold, { color: [colors.green, '#855d09', '#a33c06', colors.red][priority] }]}>
+                {label}
+              </Text>
+            ))}
+            {fields(limits, false)}
+          </Panel>
         </View>
         <View style={desktop && s.flex}>
           <Panel

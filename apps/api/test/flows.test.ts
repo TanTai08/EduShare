@@ -253,7 +253,7 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     await admin.call(path+'/'+doc.id+'/retry',{});
     await admin.call(path+'/'+doc.id+'/retry',{},409);
   });
-  await t.test('admin batch screens only unscanned pending posts and never publishes',async()=>{
+  await t.test('manual scans respect shadow, then eligible recommendations publish once',async()=>{
     const url='/admin/screening/batch';
     const doc=await models.docs.create({owner:other.id,title:'Toán ứng dụng',type:'sale',status:'pending',cover:'data:image/png;base64,AQ=='});
     const approved=await book();
@@ -262,7 +262,7 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     await admin.call(url,{ids:[]},400);
     await models.moderationConfigs.updateOne({_id:'policy'},{settings:{...initial,mode:'off'}});
     await admin.call(url,{ids},409);
-    await models.moderationConfigs.updateOne({_id:'policy'},{settings:{...initial,mode:'auto',sample:0}});
+    await models.moderationConfigs.updateOne({_id:'policy'},{settings:initial});
     assert.equal((await admin.call(url,{ids})).queued,1);
     assert.equal((await admin.call(url,{ids})).queued,0);
     const good=async()=>({content:0,quality:0,mismatch:0,issues:[],complete:true});
@@ -270,13 +270,31 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     assert.equal((await models.moderationJobs.findById(doc.id))?.priority,0);
     const recommended=await admin.call('/admin/screening?filter=recommended&q='+encodeURIComponent('Toán ứng dụng'));
     assert.equal(recommended.total,1);
-    assert.equal(recommended.rows[0].job.reviewOnly,true);
+    assert.equal(recommended.rows[0].job.reviewOnly,false);
     assert.equal(recommended.rows[0].id,doc.id);
     assert.equal(recommended.rows[0].cover,doc.cover);
     assert.ok(!('pdf' in recommended.rows[0]));
     assert.equal((await models.docs.findById(doc.id))?.status,'pending');
     assert.equal((await admin.call(url,{ids})).queued,0);
     assert.equal(await models.moderationJobs.findById(approved.id),null);
+    await models.moderationJobs.updateOne({_id:doc.id},{reviewOnly:true,sampled:true});
+    await models.moderationConfigs.updateOne({_id:'policy'},{settings:{...initial,mode:'auto',sample:100}});
+    assert.equal(await processNext(async()=>{throw Error('should reuse analysis')}),true);
+    assert.equal((await models.docs.findById(doc.id))?.status,'approved');
+    assert.equal(await processNext(good),false);
+    const next=await models.docs.create({owner:other.id,title:'Số học',type:'sale',status:'pending',cover:'data:image/png;base64,AQ=='});
+    await admin.call(url,{ids:[next.id]});
+    await processNext(good);
+    assert.equal((await models.docs.findById(next.id))?.status,'approved');
+    const flag=await models.docs.create({owner:other.id,title:'Hình học',type:'sale',status:'pending',cover:'data:image/png;base64,AQ=='});
+    await admin.call('/admin/screening/'+flag.id+'/retry',{});
+    await processNext(async()=>({...await good(),issues:[{page:null,reason:'Ảnh mờ'}]}));
+    assert.equal((await models.docs.findById(flag.id))?.status,'pending');
+    await models.moderationJobs.updateOne({_id:flag.id},{priority:2,'result.score':35});
+    const legacy=await admin.call('/admin/screening?q='+encodeURIComponent('Hình học'));
+    assert.equal(legacy.rows[0].job.priority,1);
+    assert.equal((await admin.call('/admin/posts/'+flag.id)).job.priority,1);
+    assert.equal(await processNext(good),false);
   });
   await t.test('transaction oversight is private, versioned and cannot change wallets',async()=>{
     const path='/admin/transactions';

@@ -57,3 +57,10 @@ export function evaluate(scores:Scores,digital:boolean,weights:Scores=defaults) 
   const total=keys.reduce((sum,k)=>sum+weights[k],0);
   return Math.round(keys.reduce((sum,k)=>sum+scores[k]*weights[k],0)/total);
 }
+
+export function riskTier(score:number, warning:boolean) {
+  if (!Number.isInteger(score) || score<0 || score>100) return 1;
+  if (score>=80) return 3;
+  if (score>=50) return 2;
+  return score>=20 || warning ? 1 : 0;
+}

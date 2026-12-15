@@ -5,7 +5,7 @@ import { HttpError } from '../../middlewares/errors.js';
 import { gemini } from '../ai/gemini.js';
 import { pdfBytes } from '../media/storage.js';
 import { activeCopies } from './physical.js';
-import { analyzePages, digest, evaluate, frequencies, similarities, type Vector } from './scoring.js';
+import { analyzePages, digest, evaluate, riskTier, frequencies, similarities, type Vector } from './scoring.js';
 import type { Config } from './queue.js';
 
 type Doc=InstanceType<typeof models.docs>;
@@ -43,7 +43,7 @@ async function coverData(value:string) {
   return {mimeType,data:bytes.toString('base64')};
 }
 
-export async function analyze(doc:Doc,cfg:Config,ask=gemini) {
+export async function analyze(doc:Doc,cfg:Config,ask=gemini,cached?:unknown) {
   const digital=doc.type==='digital';
   const bytes=digital ? await pdfBytes(doc) : undefined;
   const hash=bytes && digest(bytes);
@@ -74,7 +74,7 @@ export async function analyze(doc:Doc,cfg:Config,ask=gemini) {
   let ai;
   try {
     const media=bytes?{mimeType:'application/pdf',data:bytes.toString('base64')}:await coverData(doc.cover||'');
-    ai=reply.parse(await ask(prompt,{title:doc.title,subject:doc.subject,category:doc.category,description:doc.description},media));
+    ai=cached ? reply.parse(cached) : reply.parse(await ask(prompt,{title:doc.title,subject:doc.subject,category:doc.category,description:doc.description},media));
   } catch (err) {
     reasons.push(err instanceof HttpError ? err.message : ask===gemini && !process.env.GEMINI_API_KEY?.trim()
       ? 'Máy chủ thiếu GEMINI_API_KEY. Admin cần kiểm tra.'
@@ -88,8 +88,7 @@ export async function analyze(doc:Doc,cfg:Config,ask=gemini) {
   const scores={content:ai.content,quality:ai.quality,mismatch:ai.mismatch,duplicate,fraud,history:Math.min(100,removed*20)};
   const score=evaluate(scores,digital,cfg.weights);
   const worst=Math.max(ai.content,ai.mismatch,ai.quality, fraud);
-  const priority=score>=cfg.hold || worst>=90 ?3:score>=cfg.high || duplicate>=cfg.verySimilar ?2:
-    score>cfg.maxAuto || worst>=50 || reasons.length ?1:0;
+  const priority=riskTier(score, worst>=50 || reasons.length>0);
   if(!reasons.length) reasons.push(priority?'Cần kiểm tra các chỉ số rủi ro.':'Đạt các tiêu chí sàng lọc.');
   return {vector,result:{...stats,score,scores,priority,reasons}};
 }

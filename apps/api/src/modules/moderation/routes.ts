@@ -22,7 +22,7 @@ moderationRouter.post('/admin/screening/config',async(req,res)=>{
   });
   res.json({ok:true});
 });
-// Scan only the pending rows visible to the admin. Never publish from a manual scan.
+// Scan only the pending rows visible to the admin.
 moderationRouter.post('/admin/screening/batch',async(req,res)=>{
   const actor=await requireAdmin(req);
   const {ids}=z.object({ids:z.array(objectId).min(1).max(10)}).parse(req.body);
@@ -32,7 +32,7 @@ moderationRouter.post('/admin/screening/batch',async(req,res)=>{
     let count=0;
     for(const doc of docs){
       if(await models.moderationJobs.exists({_id:doc.id}).session(session)) continue;
-      await enqueue(doc,session,true);
+      await enqueue(doc,session);
       await models.moderationLog.create([{actor:actor.id,kind:'screen',action:'batch',target:doc.id}],{session});
       count++;
     }
@@ -47,7 +47,7 @@ moderationRouter.post('/admin/screening/:id/retry',async(req,res)=>{
   await mongoose.connection.transaction(async session=>{
     const doc=await models.docs.findOne({_id:id,status:'pending'}).session(session)||fail(409,'Bài đã xử lý.');
     if(await models.moderationJobs.exists({_id:id,state:{$in:['running','queued']}}).session(session)) fail(409,'Bài đã nằm trong hàng đợi.');
-    await enqueue(doc,session,true);
+    await enqueue(doc,session);
     await models.moderationLog.create([{actor:user.id,kind:'screen',action:'retry',target:id}],{session});
   });
   res.json({ok:true});
@@ -65,6 +65,14 @@ moderationRouter.get('/admin/screening',async(req,res)=>{
     {$project:{title:1,type:1,category:1,pdfPageCount:1,owner:1,status:1,updatedAt:1,submittedAt:1,id:{$toString:'$_id'}}},
     {$lookup:{from:models.moderationJobs.collection.name,localField:'id',foreignField:'_id',as:'job'}},
     {$set:{job:{$first:'$job'}}},{$unset:'job.token'},
+    // Older reviews could be promoted beyond their band. Keep existing warnings,
+    // but display them in the same band as the detail screen.
+    {$set:{job:{$cond:[{$and:[{$eq:['$status','pending']},{$isNumber:'$job.result.score'}]},
+      {$mergeObjects:['$job',{priority:{$switch:{branches:[
+        {case:{$gte:['$job.result.score',80]},then:3},
+        {case:{$gte:['$job.result.score',50]},then:2},
+        {case:{$or:[{$gte:['$job.result.score',20]},{$gt:['$job.priority',0]}]},then:1}
+      ],default:0}}}]},'$job']}}},
     {$facet:{
       counts:[{$group:{_id:null,total:{$sum:1},auto:{$sum:{$cond:['$job.auto',1,0]}},
         pending:{$sum:{$cond:[{$eq:['$status','pending']},1,0]}},

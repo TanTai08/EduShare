@@ -285,3 +285,11 @@ test('moderation starts in shadow and validates bounds and totals',()=>{
   assert.equal(settingsSchema.safeParse({...initial,high:90}).success,false);
   assert.equal(settingsSchema.safeParse({...initial,weights:{...initial.weights,fraud:0}}).success,false);
 });
+
+import { riskTier } from '../src/modules/moderation/scoring.js';
+test('automatic review uses inclusive bands and holds warnings for admin',()=>{
+  assert.deepEqual([0,19,20,49,50,79,80,100].map(score=>riskTier(score,false)),[0,0,1,1,2,2,3,3]);
+  assert.equal(riskTier(0,true),1);
+  assert.equal(riskTier(19,true),1);
+  assert.equal(riskTier(NaN,false),1);
+});

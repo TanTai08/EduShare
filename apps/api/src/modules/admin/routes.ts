@@ -1,3 +1,4 @@
+import { riskTier } from '../moderation/scoring.js';
 import { operations } from './operations.js';
 import { moderationRouter } from '../moderation/routes.js';
 import { Router, type Request, type Response } from 'express';
@@ -151,6 +152,9 @@ export function createAdminRouter() {
     const history = await models.moderationLog.find({ target: doc.id, $or: [{ kind: 'post' }, { kind: 'report', action: 'remove' }] })
       .sort({ createdAt: -1 }).limit(20).select('action note createdAt');
     const job = await models.moderationJobs.findById(doc.id).select('-token');
+    if (doc.status === 'pending' && job && typeof job.result?.score === 'number') {
+      job.priority = riskTier(job.result.score, job.priority !== 0);
+    }
     const matched = job?.result?.match ? await models.docs.findById(job.result.match) : null;
     res.json({ ...await serializeDoc(doc), history, job, match: matched ? await serializeDoc(matched) : undefined });
   });
