@@ -14,13 +14,6 @@ export function OverviewScreen({ desktop, columns, name, overview, stats, recent
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
   return <>
     {heading('Tổng quan', headings.overview.subtitle, <Text style={s.muted}>{date(new Date().toISOString())}</Text>)}
-    <Pressable accessibilityRole="button" onPress={() => go('posts')} style={layout.hero}>
-      <View style={s.flex}><Text style={layout.heroTitle}>{desktop ? 'Chào bạn, ' + name + '!' : 'Một cộng đồng tốt hơn'}</Text>
-        <Text style={layout.heroSub}>{overview ? number(overview.pending) + ' bài chờ duyệt · ' + number(overview.reports + overview.reviewing) + ' báo cáo đang mở' : 'Xem các bài đăng đang chờ kiểm duyệt'}</Text>
-        {desktop && <Text style={layout.heroLink}>Đến hàng chờ duyệt  →</Text>}
-      </View>
-      <View style={layout.heroIcon}><Icon name={desktop ? 'shield-checkmark-outline' : 'arrow-forward'} size={desktop ? 40 : 21} color={colors.yellow} /></View>
-    </Pressable>
     {overview && <MetricGrid wide={desktop} items={[
       { title: 'Người dùng', icon: 'people-outline', value: overview.users, hint: stats.data && '+' + number(stats.data.members.count) + ' trong 7 ngày' },
       { title: 'Tài liệu đã duyệt', icon: 'book-outline', value: overview.approved, hint: stats.data && '+' + number(stats.data.posts.count) + ' trong 7 ngày' },

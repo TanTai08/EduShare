@@ -226,7 +226,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     const count = item.key === 'posts' ? overview?.pending : item.key === 'reports' && overview ? overview.reports + overview.reviewing : null;
     return <Pressable accessibilityRole="button" accessibilityLabel={item.title} accessibilityState={{ selected: active }} key={item.key} onPress={() => go(item.key)}
       style={desktop ? [layout.navItem, active && layout.navActive] : layout.bottomItem}>
-      <Icon name={item.icon} size={desktop ? 19 : 21} color={desktop && !active ? '#d1dee8' : colors.navy} />
+      <Icon name={item.icon} size={desktop ? 19 : 21} color={desktop && !active ? colors.muted : colors.navy} />
       <Text numberOfLines={1} style={desktop ? [layout.navText, active && layout.navTextActive] : [layout.bottomLabel, active && layout.bottomActive]}>{item.title}</Text>
       {desktop && !!count && <Text style={[layout.navBadge, active && layout.navBadgeActive]}>{number(count)}</Text>}
     </Pressable>;
@@ -234,31 +234,31 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   const header = postId ? 'Chi tiết duyệt bài' : headings[tab].title;
   return <SafeAreaView style={layout.safe} edges={desktop ? [] : ['top', 'bottom']}>
     <View style={layout.shell}>
-      {desktop && <View style={layout.sidebar}>
-        <View style={layout.brand}><View style={layout.logo}><Icon name="book-outline" size={22} /></View>
+      {desktop && <ScrollView style={{ width: 232, flexGrow: 0 }} contentContainerStyle={[layout.sidebar, { flexGrow: 1 }]}>
+        <View style={layout.brand}><View style={layout.logo}><Icon name="book-outline" color={colors.white} size={22} /></View>
           <View><Text style={layout.brandText}>EduShare</Text><Text style={layout.brandKicker}>TRUNG TÂM QUẢN TRỊ</Text></View></View>
         <Text style={layout.navKicker}>KHÔNG GIAN LÀM VIỆC</Text>
-        <View style={layout.nav}>{nav.map(navItem)}</View>
+        <View style={layout.nav}>{nav.map(navItem)}{desktop && navItem({ key: 'places', title: 'Điểm hẹn', icon: 'location-outline' })}</View>
         <View style={layout.sidebarRule} />
         <Pressable accessibilityRole="button" accessibilityLabel="Cài đặt hệ thống" onPress={() => go('settings')} style={[layout.navItem, tab === 'settings' && layout.navActive]}>
-          <Icon name="settings-outline" color={tab === 'settings' ? colors.navy : '#d1dee8'} />
+          <Icon name="settings-outline" color={tab === 'settings' ? colors.navy : colors.muted} />
           <Text style={[layout.navText, tab === 'settings' && layout.navTextActive]}>Cài đặt hệ thống</Text>
         </Pressable>
         <View style={s.flex} />
-        <View style={layout.sideNote}><Icon name="shield-checkmark-outline" color={colors.yellow} />
-          <Text style={layout.sideNoteTitle}>Cộng đồng an toàn</Text><Text style={layout.sideNoteText}>Quyền: Quản trị viên</Text></View>
+        <View style={layout.sideNote}><Icon name="shield-checkmark-outline" color={colors.green} />
+          <Text style={layout.sideNoteTitle}>{me.name}</Text><Text style={layout.sideNoteText}>Quản trị viên</Text></View>
         <Pressable accessibilityRole="button" accessibilityLabel="Đăng xuất" onPress={logout} disabled={logoutBusy} style={layout.navItem}>
-          <Icon name="log-out-outline" color="#d1dee8" /><Text style={layout.navText}>Đăng xuất</Text>
+          <Icon name="log-out-outline" color={colors.muted} /><Text style={layout.navText}>Đăng xuất</Text>
         </Pressable>
-      </View>}
+      </ScrollView>}
       <View style={s.flex}>
         <View style={[layout.top, !desktop && layout.mobileTop]}>
           {desktop ? <><Text style={[s.body, s.flex]}>Quản trị  /  <Text style={s.bold}>{header}</Text></Text>
-            <View style={layout.globalSearch}><Search value={globalQuery} onChange={setGlobalQuery} placeholder="Tìm kiếm tài liệu, người dùng…" onSubmit={() => {
+            <View style={layout.globalSearch}><Search value={globalQuery} onChange={setGlobalQuery} placeholder={tab === 'users' ? 'Tìm thành viên…' : 'Tìm tài liệu hoặc người đăng…'} onSubmit={() => {
               if (globalQuery.trim()) go(tab === 'users' ? 'users' : 'posts', globalQuery.trim());
             }} /></View>
             <Pressable accessibilityRole="button" accessibilityLabel="Báo cáo vi phạm" onPress={() => go('reports')}><Icon name="notifications-outline" size={22} /></Pressable>
-          </> : <View style={[layout.brand, s.flex]}><View style={layout.logo}><Icon name="book-outline" size={20} /></View>
+          </> : <View style={[layout.brand, s.flex]}><View style={layout.logo}><Icon name="book-outline" color={colors.white} size={20} /></View>
             <View><Text style={layout.mobileBrand}>EduShare</Text><Text style={s.label}>QUẢN TRỊ</Text></View></View>}
           <Pressable accessibilityRole="button" accessibilityLabel="Phiên quản trị" style={s.row} onPress={() => go('settings')}>
             <Avatar person={me} />{desktop && <View><Text style={s.bold}>{me.name}</Text><Text style={s.muted}>Quản trị viên</Text></View>}
@@ -297,9 +297,10 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           {tab === 'settings' && <>{heading(header, headings.settings.subtitle)}<Panel title="Tài khoản quản trị">
             <View style={s.row}><Avatar person={me} size={48} /><View><Text style={s.bold}>{me.name}</Text><Text style={s.muted}>Quản trị viên</Text></View></View>
             <View style={s.wrap}><Action label="Cập nhật dữ liệu" icon="refresh" onPress={update} /><Action label="Đăng xuất" icon="log-out-outline" disabled={logoutBusy} onPress={logout} /></View>
-          </Panel><HandoffPlaces api={api} /></>}
+          </Panel>{!desktop && <HandoffPlaces api={api} />}</>}
+          {tab === 'places' && <>{heading(header, headings.places.subtitle)}<HandoffPlaces api={api} /></>}
         </ScrollView>
-        {!desktop && <View style={layout.bottom}>{nav.map(navItem)}</View>}
+        {!desktop && <View style={layout.bottom}>{nav.map(navItem)}{desktop && navItem({ key: 'places', title: 'Điểm hẹn', icon: 'location-outline' })}</View>}
       </View>
     </View>
     <Modal visible={createOpen} animationType="fade" transparent onRequestClose={() => setCreateOpen(false)}>

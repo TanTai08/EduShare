@@ -5,9 +5,9 @@ import { LabeledField, TextButton } from '../components/FormControls';
 import { labels, number, type Post, type Stats } from './models';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
-export const colors = { navy: '#203448', yellow: '#ffcd12', ink: '#171b20', muted: '#657384',
-  line: '#e6ebf0', bg: '#f5f7fa', white: '#ffffff', pale: '#fff3c0', blue: '#e7f0ff',
-  red: '#ad3d36', pink: '#fce9e7', green: '#18754c', mint: '#e1f3e9' };
+export const colors = { navy: '#075d48', yellow: '#7cd3b2', ink: '#142f2a', muted: '#586e69',
+  line: '#dfe8e5', bg: '#f5f8f7', white: '#ffffff', pale: '#fff3de', blue: '#edf6f3',
+  red: '#ad3d36', pink: '#fce9e7', green: '#087457', mint: '#e4f6ef' };
 export function Icon({ name, size = 19, color = colors.navy }: { name: IconName; size?: number; color?: string }) {
   return <Ionicons name={name} size={size} color={color} />;
 }
@@ -15,8 +15,8 @@ export function Action({ label, onPress, icon, kind = 'plain', disabled = false 
   label: string; onPress: () => void; icon?: IconName; kind?: 'plain' | 'strong' | 'danger' | 'text'; disabled?: boolean;
 }) {
   return <TextButton label={label} accessibilityLabel={label} disabled={disabled} onPress={onPress}
-    leading={icon && <Icon name={icon} size={16} color={kind === 'danger' ? colors.red : colors.navy} />}
-    labelStyle={[s.actionText, kind === 'danger' && { color: colors.red }]}
+    leading={icon && <Icon name={icon} size={16} color={kind === 'danger' ? colors.red : kind === 'strong' ? colors.white : colors.navy} />}
+    labelStyle={[s.actionText, kind === 'strong' && { color: colors.white }, kind === 'danger' && { color: colors.red }]}
     style={({ pressed }) => [
       s.action, kind === 'strong' && s.strong, kind === 'danger' && s.danger, kind === 'text' && s.textAction,
       (disabled || pressed) && { opacity: disabled ? 0.45 : 0.72 },
@@ -67,10 +67,10 @@ export function Choices({ options, selected, choose }: { options: { key: string;
     <Text style={[s.choiceText, key === selected && s.choiceTextActive]}>{label}</Text></Pressable>)}</View>;
 }
 export function MetricGrid({ items, wide }: { items: { title: string; value: string | number; hint?: string; icon?: IconName }[]; wide: boolean }) {
-  return <View style={[s.metricGrid, wide && s.metricWide]}>{items.map(({ title, value, hint, icon }) => <View key={title} style={[s.metric, wide && { flexBasis: 0 }]}>
-    <View style={s.between}><Text style={[s.muted, s.flex]}>{title}</Text>{icon && <View style={s.metricIcon}><Icon name={icon} size={17} /></View>}</View>
-    <Text style={s.metricValue}>{typeof value === 'number' ? number(value) : value}</Text>
-    {!!hint && <Text style={s.hint}>{hint}</Text>}
+  return <View style={[s.metricGrid, wide && s.metricWide]}>{items.map(({ title, value, hint, icon }, index) => <View key={title} style={[s.metric, !index && { backgroundColor: colors.navy }, wide && { flexBasis: 0 }]}>
+    <View style={s.between}><Text style={[s.muted, s.flex, !index && { color: colors.mint }]}>{title}</Text>{icon && <View style={s.metricIcon}><Icon name={icon} size={17} /></View>}</View>
+    <Text style={[s.metricValue, !index && { color: colors.white }]}>{typeof value === 'number' ? number(value) : value}</Text>
+    {!!hint && <Text style={[s.hint, !index && { color: colors.mint }]}>{hint}</Text>}
   </View>)}</View>;
 }
 export function Chart({ rows, both }: { rows: Stats['timeline']; both?: boolean }) {
@@ -117,16 +117,16 @@ export const s = StyleSheet.create({
   panel: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 16, gap: 14, minWidth: 0 },
   action: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 39, gap: 6,
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 8 },
-  strong: { backgroundColor: colors.yellow, borderColor: colors.yellow },
+  strong: { backgroundColor: colors.green, borderColor: colors.green },
   danger: { backgroundColor: colors.pink, borderColor: colors.pink },
   textAction: { backgroundColor: 'transparent', borderColor: 'transparent', paddingHorizontal: 4 },
-  actionText: { fontSize: 12, color: colors.navy, fontWeight: '700' },
+  actionText: { fontSize: 13, color: colors.navy, fontWeight: '700' },
   avatar: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blue },
   thumb: { width: 38, height: 48, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blue, gap: 2 },
   thumbText: { fontSize: 7, fontWeight: '800', color: colors.navy },
   bigThumb: { width: '100%', height: 215, backgroundColor: colors.navy, gap: 14, padding: 22, borderRadius: 12 },
   previewTitle: { color: colors.white, fontSize: 22, fontWeight: '800', textAlign: 'center' },
-  pill: { alignSelf: 'flex-start', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5 },
+  pill: { alignSelf: 'flex-start', borderRadius: 16, paddingHorizontal: 8, paddingVertical: 5 },
   search: { flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: 42, borderWidth: 1, borderColor: colors.line,
     borderRadius: 9, backgroundColor: colors.white, paddingHorizontal: 11 },
   searchInput: { flex: 1, minWidth: 0, fontSize: 13, minHeight: 40, color: colors.ink },
@@ -134,16 +134,16 @@ export const s = StyleSheet.create({
   input: { fontSize: 14, borderWidth: 1, minHeight: 42, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 11, color: colors.ink },
   multiline: { minHeight: 78, paddingVertical: 10, textAlignVertical: 'top' },
   choice: { borderRadius: 8, minHeight: 36, justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
-  choiceActive: { backgroundColor: colors.pale, borderColor: '#f2da7c' },
+  choiceActive: { backgroundColor: colors.mint, borderColor: colors.green },
   choiceText: { fontSize: 12, color: colors.muted, fontWeight: '600' },
-  choiceTextActive: { color: '#6b4a06' },
+  choiceTextActive: { color: colors.green },
   metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   metricWide: { flexWrap: 'nowrap' },
-  metric: { flexBasis: '46%', flexGrow: 1, borderRadius: 12, borderWidth: 1, borderColor: colors.line, gap: 4, padding: 12, backgroundColor: colors.white, minHeight: 89 },
-  metricValue: { color: colors.navy, fontSize: 25, fontWeight: '800' },
-  metricIcon: { padding: 6, borderRadius: 7, backgroundColor: colors.pale },
+  metric: { flexBasis: '46%', flexGrow: 1, borderRadius: 12, borderWidth: 1, borderColor: colors.line, gap: 4, padding: 12, backgroundColor: colors.white, minHeight: 110 },
+  metricValue: { color: colors.navy, fontSize: 29, fontWeight: '800' },
+  metricIcon: { padding: 6, borderRadius: 7, backgroundColor: colors.mint },
   hint: { color: colors.muted, fontSize: 11, fontWeight: '600' },
-  legend: { color: '#805b08', fontSize: 12 },
+  legend: { color: colors.green, fontSize: 12 },
   chart: { flexDirection: 'row', position: 'relative', height: 126, alignItems: 'flex-end', gap: 3 },
   chartColumn: { flex: 1, minWidth: 0, alignItems: 'center', gap: 5 },
   bars: { flexDirection: 'row', width: '84%', height: 101, alignItems: 'flex-end', justifyContent: 'center', gap: 3 },
