@@ -71,13 +71,14 @@ const scanningQueue = (data: Queue) =>
   data.mode !== 'off' && data.rows.some((row) => row.job?.state === 'queued' || row.job?.state === 'running');
 
 export function Screening({
+  controls, scope,
   api,
   version,
   update,
   desktop,
   open,
   hidden,
-}: Props & { hidden: boolean; open: (id: string) => void }) {
+}: Props & { controls: React.ReactNode; scope:string; hidden: boolean; open: (id: string) => void }) {
   const { width } = useWindowDimensions();
   const wide = desktop && width >= 1080;
   const [filter, setFilter] = useState('pending'),
@@ -86,7 +87,7 @@ export function Screening({
   const debounced = useDebounced(q);
   const data = useData<Queue>(
     api,
-    hidden ? '' : '/admin/screening?filter=' + filter + '&page=' + page + '&q=' + encodeURIComponent(debounced),
+    hidden ? '' : '/admin/screening?filter=' + filter + '&page=' + page + '&q=' + encodeURIComponent(debounced)+'&'+scope,
     version,
     scanningQueue,
   );
@@ -115,6 +116,7 @@ export function Screening({
           : 'Ưu tiên bài có rủi ro cao. Chế độ hiện tại cần admin xác nhận.',
         <Action label="Cập nhật" kind="strong" icon="refresh" onPress={update} />,
       )}
+      {controls}
       {data.data && (
         <MetricGrid
           wide={desktop}

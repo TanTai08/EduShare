@@ -1,3 +1,4 @@
+import { adminScope, filterOptions, activity } from './scope.js';
 import { schoolRoutes } from './schools.js';
 import { riskTier } from '../moderation/scoring.js';
 import { operations } from './operations.js';
@@ -91,6 +92,10 @@ export function createAdminRouter() {
   router.use(moderationRouter);
   router.use(operations);
   router.use(schoolRoutes(dateRange));
+  router.get('/admin/filter-options',async(req,res)=>{
+    await requireAdmin(req);
+    res.json(await filterOptions());
+  });
   async function decide(req: Request, res: Response, legacy = false) {
     const admin = await requireAdmin(req);
     const id = objectId.parse(req.params.id);
@@ -131,6 +136,7 @@ export function createAdminRouter() {
     const query = z.object({ ...paging, status: z.enum(postStates).optional(), category: z.string().max(70).optional(),
       type: z.enum(listingTypes).optional() }).parse(req.query);
     const { status, category, type, q, order, limit } = query;
+    const scope = await adminScope(req.query);
     const filter: mongoose.FilterQuery<Doc> = { ...(status && { status }), ...(type && { type }) };
     if (category && listingCategories.some(label => label === category)) {
       filter.$expr = { $eq: [listingCategoryExpression, category] };
@@ -140,6 +146,7 @@ export function createAdminRouter() {
       const owners = await models.users.find({ name: regex }).distinct('_id');
       filter.$or = [{ title: regex }, { subject: regex }, { owner: { $in: owners.map(String) } }];
     }
+    if (Object.keys(scope.posts).length) filter.$and = [scope.posts];
     const [rows, total] = await Promise.all([
       models.docs.find(filter).sort({ submittedAt: sortBy(order), createdAt: sortBy(order), _id: sortBy(order) }).skip(offset(query)).limit(limit),
       models.docs.countDocuments(filter),
@@ -192,7 +199,7 @@ export function createAdminRouter() {
     await requireAdmin(req);
     const query = z.object({ ...paging, status: z.enum(accountStates).optional(), role: z.enum(['student', 'admin']).optional() }).parse(req.query);
     const { role, status, q, limit, order } = query;
-    const criteria: mongoose.FilterQuery<User>[] = [accountMatch(status)];
+    const criteria: mongoose.FilterQuery<User>[] = [accountMatch(status), (await adminScope(req.query)).users];
     if (role) criteria.push(role === 'student' ? { $or: [{ role }, { role: null }] } : { role });
     if (q) {
       const regex = matchText(q);
@@ -243,7 +250,7 @@ export function createAdminRouter() {
     const query = z.object({ ...paging, status: z.enum(['pending', 'reviewing', 'resolved']).default('pending'),
       priority: z.enum(['high', 'normal']).optional() }).parse(req.query);
     const { status, q, priority, limit, order } = query;
-    const criteria: mongoose.FilterQuery<InstanceType<typeof models.reports>>[] = [{ status }];
+    const criteria: mongoose.FilterQuery<InstanceType<typeof models.reports>>[] = [{ status }, (await adminScope(req.query)).reports];
     if (priority) criteria.push({ reason: priority === 'high' ? highPriority : { $not: highPriority } });
     if (q) {
       const regex = matchText(q);
@@ -300,16 +307,18 @@ export function createAdminRouter() {
 
   router.get('/admin/overview', async (req, res) => {
     await requireAdmin(req);
+    const scope = await adminScope(req.query);
     const { from: today } = dateRange(1, new Date());
-    const [users, restricted, locked, approved, pending, pendingToday, revision, reports, reviewing, high] = await Promise.all([
-      models.users.countDocuments(), models.users.countDocuments({ status: 'restricted' }), models.users.countDocuments({ status: 'locked' }),
-      models.docs.countDocuments({ status: 'approved' }), models.docs.countDocuments({ status: 'pending' }),
-      models.docs.countDocuments({ status: 'pending', $or: [{ submittedAt: { $gte: today } }, { submittedAt: null, createdAt: { $gte: today } }] }),
-      models.docs.countDocuments({ status: 'revision' }), models.reports.countDocuments({ status: 'pending' }),
-      models.reports.countDocuments({ status: 'reviewing' }),
-      models.reports.countDocuments({ status: { $in: ['pending', 'reviewing'] }, reason: highPriority }),
+    const [users, restricted, locked, approved, pending, pendingToday, revision, reports, reviewing, high, timeline] = await Promise.all([
+      models.users.countDocuments(scope.users), models.users.countDocuments({ ...scope.users, status: 'restricted' }), models.users.countDocuments({ ...scope.users, status: 'locked' }),
+      models.docs.countDocuments({ ...scope.posts, status: 'approved' }), models.docs.countDocuments({ ...scope.posts, status: 'pending' }),
+      models.docs.countDocuments({ ...scope.posts, status: 'pending', $or: [{ submittedAt: { $gte: today } }, { submittedAt: null, createdAt: { $gte: today } }] }),
+      models.docs.countDocuments({ ...scope.posts, status: 'revision' }), models.reports.countDocuments({ ...scope.reports, status: 'pending' }),
+      models.reports.countDocuments({ ...scope.reports, status: 'reviewing' }),
+      models.reports.countDocuments({ ...scope.reports, status: { $in: ['pending', 'reviewing'] }, reason: highPriority }),
+      req.query.trend === '1' ? activity(scope) : undefined,
     ]);
-    res.json({ users, active: users - restricted - locked, restricted, locked, approved, pending, pendingToday, revision, reports, reviewing, high, categories: listingCategories });
+    res.json({ timeline, users, active: users - restricted - locked, restricted, locked, approved, pending, pendingToday, revision, reports, reviewing, high, categories: listingCategories });
   });
 
   router.get('/admin/stats', async (req, res) => {

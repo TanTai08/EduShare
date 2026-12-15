@@ -9,10 +9,10 @@ import { listingCategoryExpression } from '../documents/service.js';
 import { academicRegions } from '../../../../../packages/contracts/index.js';
 
 type Period = { from: Date; to: Date };
-type Identity = { schoolId?: string; customSchool?: string; region?: string };
+type Identity = { schoolId?: string | null; customSchool?: string | null; region?: string | null };
 const identity = { schoolId: '$schoolId', customSchool: '$customSchool', region: '$region' };
 
-function directory() {
+export function directory() {
   const catalog = new Map(listSchools().map((school) => [school.id, school]));
   const rows = new Map<
     string,

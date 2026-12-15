@@ -1,3 +1,4 @@
+import { adminScope } from '../admin/scope.js';
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
@@ -61,7 +62,9 @@ moderationRouter.get('/admin/screening',async(req,res)=>{
   const owners=q?(await models.users.distinct('_id',{name:regex})).map(String):[];
   const where=filter==='auto'?{'job.auto':true}:filter==='history'?{status:{$ne:'pending'}}:
     {status:'pending',...filter==='recommended'?{'job.state':'done','job.priority':0,'job.sampled':false,'job.result.score':{$exists:true}}:filter==='high'?{'job.priority':{$gte:2}}:filter==='sample'?{'job.sampled':true}:{}};
+  const scope=await adminScope(req.query);
   const [data]=await models.docs.aggregate([
+    {$match:scope.posts},
     {$project:{title:1,type:1,category:1,pdfPageCount:1,owner:1,status:1,updatedAt:1,submittedAt:1,id:{$toString:'$_id'}}},
     {$lookup:{from:models.moderationJobs.collection.name,localField:'id',foreignField:'_id',as:'job'}},
     {$set:{job:{$first:'$job'}}},{$unset:'job.token'},

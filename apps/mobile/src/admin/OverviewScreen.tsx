@@ -1,30 +1,35 @@
 import type { ReactNode } from 'react';
 import { PostRow } from './PostRow';
 import { Pressable,Text,View } from 'react-native';
-import { type Overview,type Page,type Post,type Stats,date,number } from './models';
+import { type Overview,type Page,type Post,date,number } from './models';
 import { Action,Chart,Empty,Icon,MetricGrid,Panel,colors,s } from './ui';
 import { layout } from './layout';
 import { headings } from './navigation';
 import { heading,renderResult,tableHead,type Resource } from './screenParts';
 
-export function OverviewScreen({ desktop, columns, name, overview, stats, recent, go, highPriority, openPost, update }: {
-  desktop: boolean; columns: boolean; name: string; overview?: Overview; stats: Resource<Stats>; recent: Resource<Page<Post>>;
+export function OverviewScreen({ desktop, columns, name, overview, controls, activePeriod, recent, go, highPriority, openPost, update }: {
+  desktop: boolean; columns: boolean; name: string; overview?: Overview; controls: ReactNode; activePeriod: boolean; recent: Resource<Page<Post>>;
   go: (view: 'posts' | 'users') => void; highPriority: () => void; openPost: (id: string) => void; update: () => void;
 }) {
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
+  const rows=overview?.timeline||[];
+  const recentCount=(key:'members'|'posts')=>rows.reduce((sum,r)=>sum+r[key],0);
+  const bucket=rows[0]?.until && rows[0].date!==rows[0].until;
+  const period=activePeriod && rows.length ? date(rows[0].date)+' – '+date(rows[rows.length-1].until) : '7 ngày gần nhất';
   return <>
     {heading('Tổng quan', headings.overview.subtitle, <Text style={s.muted}>{date(new Date().toISOString())}</Text>)}
+    {controls}
     {overview && <MetricGrid highlight={2} wide={desktop} items={[
-      { title: 'Người dùng', icon: 'people-outline', value: overview.users, hint: stats.data && '+' + number(stats.data.members.count) + ' trong 7 ngày' },
-      { title: 'Tài liệu đã duyệt', icon: 'book-outline', value: overview.approved, hint: stats.data && number(stats.data.posts.count) + ' bài được duyệt trong 7 ngày' },
+      { title: 'Người dùng', icon: 'people-outline', value: overview.users, hint: activePeriod?'Đăng ký trong kỳ':'+' + number(recentCount('members')) + ' trong 7 ngày' },
+      { title: 'Tài liệu đã duyệt', icon: 'book-outline', value: overview.approved, hint: activePeriod?'Bài gửi trong kỳ':number(recentCount('posts')) + ' bài được duyệt trong 7 ngày' },
       { title: 'Chờ duyệt', icon: 'time-outline', value: overview.pending, hint: number(overview.pendingToday) + ' bài gửi hôm nay còn chờ' },
       { title: 'Báo cáo đang mở', icon: 'flag-outline', value: overview.reports + overview.reviewing, hint: number(overview.high) + ' ưu tiên cao' },
     ]} />}
     <View style={[layout.split, columns && layout.splitRow]}>
-      <View style={columns && { flex: 2 }}><Panel title="Hoạt động cộng đồng" subtitle="Tài liệu và thành viên mới trong 7 ngày">
-        {result(stats, value => <Chart rows={value.timeline} both />)}
+      <View style={columns && { flex: 2 }}><Panel title="Hoạt động cộng đồng" subtitle={period + (bucket?' · Mốc dưới cột là ngày đầu mỗi nhóm':'') + ' · Theo ngày đăng ký và ngày duyệt'}>
+        {!!rows.length && <Chart rows={rows} both />}
       </Panel></View>
-      <View style={columns && s.flex}><Panel title="Ưu tiên hôm nay">
+      <View style={columns && s.flex}><Panel title="Ưu tiên xử lý">
         {overview ? <>
           {[
             { count: overview.pending, title: 'Bài đăng chờ duyệt', body: 'Kiểm tra nội dung và danh mục', press: () => go('posts') },

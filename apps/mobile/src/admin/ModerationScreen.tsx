@@ -12,9 +12,9 @@ import { check,heading,keyValue,options,renderResult,tableHead,type Resource } f
 
 const postFilters = ['pending', 'approved', 'revision', 'rejected', 'removed'];
 
-export function ModerationScreen({ desktop, overview, stats, busy, postStatus, query, showFilters, ascending, category, postType, posts, selected, page, limit,
+export function ModerationScreen({ controls, scoped, desktop, overview, stats, busy, postStatus, query, showFilters, ascending, category, postType, posts, selected, page, limit,
   onStatus, search, toggleFilters, toggleOrder, onCategory, onType, bulkApprove, onSelect, openPost, pageTo, postsExport, update }: {
-  desktop: boolean; overview?: Overview; stats: Resource<Stats>; busy: boolean; postStatus: string; query: string; showFilters: boolean; ascending: boolean;
+  controls: ReactNode; scoped: boolean; desktop: boolean; overview?: Overview; stats: Resource<Stats>; busy: boolean; postStatus: string; query: string; showFilters: boolean; ascending: boolean;
   category: string; postType: string; posts: Resource<Page<Post>>; selected: string[]; page: number; limit: number;
   onStatus: (key: string) => void; search: (value: string) => void; toggleFilters: () => void; toggleOrder: () => void;
   onCategory: (key: string) => void; onType: (key: string) => void; bulkApprove: () => void;
@@ -23,9 +23,10 @@ export function ModerationScreen({ desktop, overview, stats, busy, postStatus, q
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
   return <>
     {heading('Duyệt bài đăng', headings.posts.subtitle, <Action label="Xuất danh sách" kind="strong" icon="download-outline" disabled={busy} onPress={postsExport} />)}
+    {controls}
     {desktop && overview && <MetricGrid wide items={[
       { icon: 'time-outline', title: 'Chờ duyệt', value: overview.pending }, { icon: 'today-outline', title: 'Bài gửi hôm nay còn chờ', value: overview.pendingToday },
-      { icon: 'checkmark-circle-outline', title: 'Đã duyệt trong 7 ngày', value: stats.data?.posts.count ?? '—' }, { icon: 'create-outline', title: 'Yêu cầu chỉnh sửa', value: overview.revision },
+      { icon: 'checkmark-circle-outline', title: scoped?'Đã duyệt':'Đã duyệt trong 7 ngày', value: scoped?overview.approved:stats.data?.posts.count ?? '—' }, { icon: 'create-outline', title: 'Yêu cầu chỉnh sửa', value: overview.revision },
     ]} />}
     <Panel>
       <Choices options={[{ key: '', label: 'Tất cả' }, ...postFilters.map(key => ({ key, label: labels[key] + (key === 'pending' && overview ? ' (' + number(overview.pending) + ')' : '') }))]}

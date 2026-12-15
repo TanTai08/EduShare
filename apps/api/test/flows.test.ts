@@ -371,6 +371,29 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     const school = custom.find((r:School)=>r.region==='Huế');
     assert.deepEqual([school.members,school.posts,school.pending],[2,2,1]);
     assert.equal((await admin.call(path+'?days=7')).rows.find((r:School)=>r.id===school.id).posts,1);
+    await seller.call('/admin/filter-options',undefined,403);
+    const options = await admin.call('/admin/filter-options');
+    assert.ok(options.find((r:School)=>r.id===school.id).majors.includes('Tin học'));
+    const scope = '?region='+encodeURIComponent('Huế')+'&school='+school.id;
+    const summary = await admin.call('/admin/overview'+scope+'&trend=1&period=7');
+    assert.equal(summary.users,2);
+    assert.equal(summary.timeline.length,7);
+    assert.equal(summary.pending,1);
+    assert.equal((await admin.call('/admin/users'+scope+'&major=missing')).total,0);
+    assert.equal((await admin.call('/admin/users'+scope+'&major='+encodeURIComponent('Tin học'))).total,2);
+    assert.equal((await admin.call('/admin/posts'+scope+'&status=pending')).total,summary.pending);
+    assert.equal((await admin.call('/admin/screening'+scope+'&filter=pending')).counts.pending,1);
+    assert.equal((await admin.call('/admin/users?school='+school.id+'&region='+encodeURIComponent('Đà Nẵng'))).total,0);
+    await admin.call('/admin/overview?from=2026-02-30&to=2026-03-01',undefined,400);
+    await admin.call('/admin/posts?from=2026-03-02&to=2026-03-01',undefined,400);
+    const boundary = await models.docs.create({ owner:first.id,status:'revision',title:'Mốc ngày',submittedAt:new Date('2020-01-01T17:00:00Z') });
+    for (const [date,n] of [['2020-01-01',0],['2020-01-02',1]] as const) {
+      const range=scope+'&from='+date+'&to='+date;
+      assert.equal((await admin.call('/admin/posts'+range+'&status=revision')).total,n);
+      assert.equal((await admin.call('/admin/overview'+range)).revision,n);
+      assert.equal((await admin.call('/admin/screening'+range)).counts.total,n);
+    }
+    await models.docs.deleteOne({_id:boundary.id});
     const url = path+'/'+school.id;
     const members = await admin.call(url+'/members?limit=1&page=2');
     assert.equal(members.total,2);

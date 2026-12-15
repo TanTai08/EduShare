@@ -1,3 +1,4 @@
+import { AdminFilters, scopeQuery, type Scope, type FilterSchool } from './AdminFilters';
 import { Operations } from './Operations';
 import { Screening, PolicyScreen } from './Screening';
 import { useEffect,useRef,useState } from 'react';
@@ -118,25 +119,37 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     return () => event.remove();
   }, [tab, postId, userId, reportId, returnReportId, profileId, schoolId]);
 
-  const summary = useData<Overview>(api, '/admin/overview', version);
-  const overview = summary.data;
+  const [filters,setFilters] = useState<Scope>({});
+  const filterable = ['overview','posts','users','screen','reports'].includes(tab);
+  const scope = filterable ? scopeQuery({...filters, major:tab==='users'?filters.major:''}) : '';
+  const activePeriod = !!(filters.period || filters.from);
+  const options = useData<FilterSchool[]>(api,filterable?'/admin/filter-options':'',version);
+  const summary = useData<Overview>(api, '/admin/overview'+(tab==='overview'&&!scope?'?trend=1':''), version);
+  const scoped = useData<Overview>(api, scope && tab!=='screen' ? '/admin/overview?'+scope+(tab==='overview'?'&trend=1':'') : '',version);
+  const overview = scope ? scoped.data : summary.data;
+  const controls = <AdminFilters tab={tab} desktop={desktop} options={options} retry={update}
+    value={tab==='users'?filters:{...filters,major:''}} change={next=>{
+      setFilters(next);setPage(1);setSelected([]);setReportId('');setNote('');setNotice('');
+    }}/>;
+
   const stateQuery = (status: string, extra: Record<string, string> = {}) => {
     return Object.entries({ q: debounced, order: ascending ? 'old' : 'new', status, ...extra })
       .filter(([, value]) => value).map(([key, value]) => key + '=' + encodeURIComponent(value)).join('&');
   };
-  const postsQuery = stateQuery(postStatus, { type: postType, category });
-  const usersQuery = stateQuery(userStatus, { role });
-  const reportsQuery = stateQuery(reportStatus, { priority });
+  const suffix=scope?'&'+scope:'';
+  const postsQuery = stateQuery(postStatus, { type: postType, category })+suffix;
+  const usersQuery = stateQuery(userStatus, { role })+suffix;
+  const reportsQuery = stateQuery(reportStatus, { priority })+suffix;
   const listPage = '&limit=' + limit + '&page=' + page;
 
   const posts = useData<Page<Post>>(api, tab === 'posts' && !postId ? '/admin/posts?' + postsQuery + listPage : '', version);
   const users = useData<Page<Member>>(api, tab === 'users' ? '/admin/users?' + usersQuery + listPage : '', version);
   const reports = useData<Page<Report>>(api, tab === 'reports' ? '/admin/reports?' + reportsQuery + listPage : '', version);
-  const recent = useData<Page<Post>>(api, tab === 'overview' ? '/admin/posts?status=pending&limit=3' : '', version);
+  const recent = useData<Page<Post>>(api, tab === 'overview' ? '/admin/posts?status=pending&limit=3'+suffix : '', version);
   const post = useData<Post>(api, postId ? '/admin/posts/' + postId : '', version, scanningPost);
   const account = useData<AccountDetail>(api, userId ? '/admin/users/' + userId : '', version);
   const report = useData<Report>(api, reportId ? '/admin/reports/' + reportId : '', version);
-  const stats = useData<Stats>(api, (['overview', 'reports', 'posts'].includes(tab) || (tab==='stats' && statsTab==='activity')) ? '/admin/stats?days=' + (tab === 'stats' ? days : 7) : '', version);
+  const stats = useData<Stats>(api, ((!scope && ['reports', 'posts'].includes(tab)) || (tab==='stats' && statsTab==='activity')) ? '/admin/stats?days=' + (tab === 'stats' ? days : 7) : '', version);
   const profile = useData<PublicMember>(api, profileId ? '/users/' + profileId : '', version);
 
   function decidePost(item: Post, decision: string, verifiedContentPages?: number) {
@@ -227,7 +240,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     [layout.navItem, (hovered || pressed) && layout.navHover, active && layout.navActive];
   function navItem(item: typeof desktopNav[number]) {
     const active = tab === item.key;
-    const count = item.key === 'screen' ? overview?.pending : item.key === 'reports' && overview ? overview.reports + overview.reviewing : null;
+    const count = item.key === 'screen' ? summary.data?.pending : item.key === 'reports' && summary.data ? summary.data.reports + summary.data.reviewing : null;
     return <Pressable accessibilityRole="button" accessibilityLabel={item.title} accessibilityState={{ selected: active }} key={item.key} onPress={() => go(item.key)}
       style={railStyle(active)}>
       <Icon name={item.icon} size={19} color={active ? colors.white : colors.railIcon} />
@@ -272,29 +285,29 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[layout.content, desktop && layout.contentWide]}>
           {(notice || logoutError) !== '' && <View style={layout.notice}><Icon name="information-circle-outline" /><Text accessibilityLiveRegion="polite" style={[s.body, s.flex]}>{notice || logoutError}</Text></View>}
           {busy && <ActivityIndicator accessibilityLabel="Đang xử lý" color={colors.navy} />}
-          {!!summary.error && tab !== 'settings' && <Panel><Text style={s.body}>{summary.error}</Text><Action label="Tải lại tổng quan" onPress={update} /></Panel>}
-          {tab === 'overview' && <OverviewScreen desktop={desktop} columns={columns} name={me.name} overview={overview} stats={stats} recent={recent} go={go}
+          {!!(summary.error || scoped.error) && tab !== 'settings' && <Panel><Text style={s.body}>{scoped.error || summary.error}</Text><Action label="Tải lại tổng quan" onPress={update} /></Panel>}
+          {tab === 'overview' && <OverviewScreen controls={controls} activePeriod={activePeriod} desktop={desktop} columns={columns} name={me.name} overview={overview} recent={recent} go={go}
             highPriority={() => { go('reports'); setPriority('high'); }} openPost={id => { go('posts'); openPost(id); }} update={update} />}
           {(tab==='ledger'||tab==='transactions') && <Operations key={tab} api={api} version={version} update={update} desktop={desktop} ledger={tab==='ledger'} top={()=>scroll.current?.scrollTo({y:0,animated:false})}/>}
           {tab === 'policy' && <PolicyScreen confirm={setConfirmation} api={api} version={version} update={update} desktop={desktop}/>}
-          {tab === 'screen' && <View style={postId ? {display:'none'} : s.stack}><Screening hidden={!!postId} api={api} version={version} update={update} desktop={desktop} open={openPost}/></View>}
+          {tab === 'screen' && <View style={postId ? {display:'none'} : s.stack}><Screening key={scope} controls={controls} scope={scope} hidden={!!postId} api={api} version={version} update={update} desktop={desktop} open={openPost}/></View>}
           {(tab === 'posts'||((tab==='screen'||tab==='stats')&&!!postId)) && (postId ? renderResult(post, item => <PostDetail key={item.id} item={item} retry={()=>void perform(async()=>{await api('/admin/screening/'+item.id+'/retry','POST');update()},'Đã đưa vào hàng đợi.')} compare={previewPdf} columns={columns} desktop={desktop} fromSchool={!!schoolId} fromReport={!!returnReportId}
             backPost={backPost} pdfPreview={pdfPreview} busy={busy} previewPdf={inline => previewPdf(item, inline)}
             checked={checked} toggleCheck={label => toggle(checked, label, setChecked)} note={note} setNote={setNote} decidePost={(decision, pages) => decidePost(item, decision, pages)} />, update) :
-            <ModerationScreen desktop={desktop} overview={overview} stats={stats} busy={busy} postStatus={postStatus} query={query} showFilters={showFilters}
+            <ModerationScreen controls={controls} scoped={!!scope} desktop={desktop} overview={overview} stats={stats} busy={busy} postStatus={postStatus} query={query} showFilters={showFilters}
               ascending={ascending} category={category} postType={postType} posts={posts} selected={selected} page={page} limit={limit}
               onStatus={key => applyFilter(setPostStatus, key)} search={search} toggleFilters={toggleFilters} toggleOrder={toggleOrder}
               onCategory={key => applyFilter(setCategory, key)} onType={key => applyFilter(setPostType, key)} bulkApprove={bulkApprove}
               onSelect={id => toggle(selected, id, setSelected)} openPost={openPost} pageTo={pageTo} postsExport={postsExport} update={update} />)}
           {(tab === 'users'||tab === 'stats') && !!profileId && <PublicProfile columns={columns} profile={profile} update={update} close={()=>{setProfileId('');scroll.current?.scrollTo({y:0,animated:false})}}/>}
-          {tab === 'users' && !profileId && <UsersScreen desktop={desktop} overview={overview} query={query} search={search} userStatus={userStatus}
+          {tab === 'users' && !profileId && <UsersScreen controls={controls} desktop={desktop} overview={overview} query={query} search={search} userStatus={userStatus}
             onStatus={key => applyFilter(setUserStatus, key)} showFilters={showFilters} toggleFilters={toggleFilters} ascending={ascending} toggleOrder={toggleOrder}
             role={role} onRole={key => applyFilter(setRole, key)} users={users} userId={userId} select={id => {setUserId(id);setNote('');scroll.current?.scrollTo({y:0,animated:false})}}
             details={userId && renderResult(account, item => <UserDetail columns={columns} item={item} note={note} setNote={setNote} busy={busy} setProfileId={id=>{setProfileId(id);scroll.current?.scrollTo({y:0,animated:false})}}
               statusChange={status => changeAccountStatus(item, status)} />, update)}
             close={() => { setUserId(''); scroll.current?.scrollTo({ y: 0 }); }}
             page={page} limit={limit} pageTo={pageTo} update={update} />}
-          {tab === 'reports' && <ReportsScreen desktop={desktop} columns={columns} overview={overview} stats={stats} busy={busy} reportsExport={reportsExport}
+          {tab === 'reports' && <ReportsScreen controls={controls} scoped={!!scope} desktop={desktop} columns={columns} overview={overview} stats={stats} busy={busy} reportsExport={reportsExport}
             reportStatus={reportStatus} onStatus={key => applyFilter(setReportStatus, key)} query={query} search={search} priority={priority}
             onPriority={key => applyFilter(setPriority, key)} reports={reports} reportId={reportId} select={id => selectDetail(id, reportId, setReportId)}
             details={reportId && renderResult(report, item => <ReportDetail item={item} note={note} setNote={setNote} busy={busy} setPhoto={setPhoto}
@@ -311,7 +324,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           {tab === 'settings' && <SystemSettings api={api} desktop={desktop} update={update} version={version} go={go} logout={logout} logoutBusy={logoutBusy}/>}
         </ScrollView>
         {!desktop && <MobileAdminNav tab={tab} go={go} logout={logout} logoutBusy={logoutBusy}
-          pending={overview?.pending ?? 0} reports={overview ? overview.reports + overview.reviewing : 0} />}
+          pending={summary.data?.pending ?? 0} reports={summary.data ? summary.data.reports + summary.data.reviewing : 0} />}
       </View>
     </View>
     <Modal visible={!!photo} transparent animationType="fade" onRequestClose={() => setPhoto('')}>

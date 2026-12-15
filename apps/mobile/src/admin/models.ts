@@ -8,11 +8,11 @@ export type Post = Omit<Listing, 'owner'> & { owner: PublicUser | null; createdA
 export type Report = { id: string; title: string; reason: string; description: string; status: string; priority: string;
   createdAt?: string; image?: string; document?: Post | null; reporter?: PublicUser; note?: string; resolution?: string };
 export type Page<T> = { rows: T[]; total: number };
-export type Overview = { users: number; active: number; restricted: number; locked: number; approved: number;
+export type Overview = { timeline?: Stats['timeline']; users: number; active: number; restricted: number; locked: number; approved: number;
   pending: number; pendingToday: number; revision: number; reports: number; reviewing: number; high: number; categories: string[] };
 type Count = { count: number; previous: number };
 export type Stats = { from: string; to: string; members: Count; posts: Count; opens: Count; resolved: Count;
-  timeline: { date: string; members: number; posts: number }[]; categories: { name: string; count: number }[];
+  timeline: { date: string; until?: string; members: number; posts: number }[]; categories: { name: string; count: number }[];
   schools: { name: string; members: number; posts: number }[]; averageHours: number | null; firstApproval: number | null };
 export const labels: Record<string, string> = {
   pending: 'Chờ duyệt', approved: 'Đã duyệt', revision: 'Cần chỉnh sửa', rejected: 'Đã từ chối', removed: 'Đã gỡ',

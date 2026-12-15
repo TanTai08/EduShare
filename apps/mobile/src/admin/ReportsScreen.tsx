@@ -8,9 +8,9 @@ import { heading,options,renderResult,reportLabel,type Resource } from './screen
 
 const reportFilters = ['pending', 'reviewing', 'resolved'];
 
-export function ReportsScreen({ overview, stats, desktop, columns, busy, reportsExport, reportStatus, onStatus, query, search, priority, onPriority,
+export function ReportsScreen({ controls, scoped, overview, stats, desktop, columns, busy, reportsExport, reportStatus, onStatus, query, search, priority, onPriority,
   reports, reportId, select, details, onDetailLayout, page, limit, pageTo, update }: {
-  overview?: Overview; stats: Resource<Stats>; desktop: boolean; columns: boolean; busy: boolean; reportsExport: () => void;
+  controls: ReactNode; scoped: boolean; overview?: Overview; stats: Resource<Stats>; desktop: boolean; columns: boolean; busy: boolean; reportsExport: () => void;
   reportStatus: string; onStatus: (key: string) => void; query: string; search: (value: string) => void; priority: string; onPriority: (key: string) => void;
   reports: Resource<Page<Report>>; reportId: string; select: (id: string) => void; details: ReactNode; onDetailLayout: (y: number) => void;
   page: number; limit: number; pageTo: (next: number) => void; update: () => void;
@@ -18,10 +18,11 @@ export function ReportsScreen({ overview, stats, desktop, columns, busy, reports
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
   return <>
     {heading('Báo cáo vi phạm', headings.reports.subtitle, <Action label="Xuất báo cáo" kind="strong" icon="download-outline" disabled={busy} onPress={reportsExport} />)}
+    {controls}
     {desktop && overview && <MetricGrid wide items={[
       { icon: 'flag-outline', title: 'Đang mở', value: overview.reports + overview.reviewing }, { icon: 'warning-outline', title: 'Ưu tiên cao', value: overview.high },
-      { icon: 'checkmark-circle-outline', title: 'Đã xử lý trong 7 ngày', value: stats.data?.resolved.count ?? '—' },
-      { icon: 'time-outline', title: 'Thời gian xử lý TB', value: stats.data?.averageHours == null ? '—' : number(Math.round(stats.data.averageHours * 10) / 10) + ' giờ' },
+      scoped ? {icon:'time-outline',title:'Chờ xử lý',value:overview.reports} : { icon: 'checkmark-circle-outline', title: 'Đã xử lý trong 7 ngày', value: stats.data?.resolved.count ?? '—' },
+      scoped ? {icon:'eye-outline',title:'Đang xử lý',value:overview.reviewing} : { icon: 'time-outline', title: 'Thời gian xử lý TB', value: stats.data?.averageHours == null ? '—' : number(Math.round(stats.data.averageHours * 10) / 10) + ' giờ' },
     ]} />}
     {!desktop && !!overview?.high && <View style={layout.bulk}><Icon name="flag-outline" /><View style={s.flex}><Text style={s.bold}>{number(overview.high)} báo cáo ưu tiên cao</Text><Text style={s.muted}>Xem xét bản quyền và dấu hiệu lừa đảo trước.</Text></View></View>}
     <View style={[layout.split, columns && layout.splitRow]}>

@@ -25,6 +25,7 @@ export function Identity({ person, caption }: { person: { name: string; avatar?:
   );
 }
 export function UsersScreen({
+  controls,
   desktop,
   overview,
   query,
@@ -49,6 +50,7 @@ export function UsersScreen({
 }: {
   desktop: boolean;
   overview?: Overview;
+  controls: ReactNode;
   query: string;
   search: (v: string) => void;
   userStatus: string;
@@ -81,6 +83,7 @@ export function UsersScreen({
   return (
     <>
       {heading('Người dùng', 'Theo dõi thành viên, vai trò và trạng thái tài khoản.')}
+      {controls}
       {overview && (
         <MetricGrid
           wide={desktop}
