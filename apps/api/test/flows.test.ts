@@ -239,4 +239,18 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     await admin.call('/admin/posts/'+second.id+'/decision',{decision:'approved'});
     assert.equal(await models.points.countDocuments({key:'document:'+second.id}),0);
   });
+  await t.test('only admins can inspect AI evidence or version policies',async()=>{
+    const path='/admin/screening';
+    await buyer.call(path,undefined,403);
+    const data=await admin.call(path+'?filter=auto');
+    assert.equal(data.total,2);
+    assert.ok(!data.rows[0].job.token);
+    const cfg=await admin.call(path+'/config');
+    await admin.call(path+'/config',{...cfg,settings:{...cfg.settings,maxAuto:99}},400);
+    await admin.call(path+'/config',{...cfg,settings:initial});
+    await admin.call(path+'/config',cfg,409);
+    const doc=await book(seller.id,'pending');
+    await admin.call(path+'/'+doc.id+'/retry',{});
+    await admin.call(path+'/'+doc.id+'/retry',{},409);
+  });
 });

@@ -1,3 +1,4 @@
+import { Screening, PolicyScreen } from './Screening';
 import { useEffect,useRef,useState } from 'react';
 import { ActivityIndicator,BackHandler,Image,Linking,Modal,Platform,Pressable,ScrollView,Text,View,useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,7 +7,7 @@ import { type AccountDetail,type Api,type Member,type Overview,type Page,type Po
 import { Action,Avatar,Choices,Empty,Field,Icon,Panel,Search,colors,s } from './ui';
 
 import { layout } from './layout';
-import { nav,headings,type ViewName,type Confirm } from './navigation';
+import { nav,extra,headings,type ViewName,type Confirm } from './navigation';
 import { useData,useDebounced } from './data';
 import { exportCsv,exportList } from './exportCsv';
 import { heading,renderResult,reportLabel } from './screenParts';
@@ -79,7 +80,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     scroll.current?.scrollTo({ y: 0, animated: false });
   }
   function backPost() {
-    setPostId(''); setNote(''); setNotice('');
+    update(); setPostId(''); setNote(''); setNotice('');
     if (returnReportId) {
       setTab('reports'); setReportId(returnReportId); setReturnReportId('');
     }
@@ -198,7 +199,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   }
   function bulkApprove() {
     setConfirmation({
-      title: 'Duyệt ' + selected.length + ' bài đăng?', description: 'Xác nhận bạn đã kiểm tra nội dung và quyền chia sẻ của tất cả bài đã chọn.', label: 'Xác nhận duyệt',
+      title: 'Duyệt ' + selected.length + ' bài đăng?', description: 'Xác nhận bạn đã kiểm tra nội dung và danh mục của tất cả bài đã chọn.', label: 'Xác nhận duyệt',
       action: async () => { await api('/admin/posts/bulk-approve', 'POST', { ids: selected }); pageTo(1); update(); },
     });
   }
@@ -238,7 +239,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
         <View style={layout.brand}><View style={layout.logo}><Icon name="book-outline" color={colors.white} size={22} /></View>
           <View><Text style={layout.brandText}>EduShare</Text><Text style={layout.brandKicker}>TRUNG TÂM QUẢN TRỊ</Text></View></View>
         <Text style={layout.navKicker}>KHÔNG GIAN LÀM VIỆC</Text>
-        <View style={layout.nav}>{nav.map(navItem)}{desktop && navItem({ key: 'places', title: 'Điểm hẹn', icon: 'location-outline' })}</View>
+        <View style={layout.nav}>{nav.map(navItem)}{desktop && extra.map(navItem)}</View>
         <View style={layout.sidebarRule} />
         <Pressable accessibilityRole="button" accessibilityLabel="Cài đặt hệ thống" onPress={() => go('settings')} style={[layout.navItem, tab === 'settings' && layout.navActive]}>
           <Icon name="settings-outline" color={tab === 'settings' ? colors.navy : colors.muted} />
@@ -270,7 +271,9 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           {!!summary.error && tab !== 'settings' && <Panel><Text style={s.body}>{summary.error}</Text><Action label="Tải lại tổng quan" onPress={update} /></Panel>}
           {tab === 'overview' && <OverviewScreen desktop={desktop} columns={columns} name={me.name} overview={overview} stats={stats} recent={recent} go={go}
             highPriority={() => { go('reports'); setPriority('high'); }} openPost={id => { go('posts'); openPost(id); }} update={update} />}
-          {tab === 'posts' && (postId ? renderResult(post, item => <PostDetail key={item.id} item={item} columns={columns} desktop={desktop} fromReport={!!returnReportId}
+          {tab === 'policy' && <PolicyScreen api={api} version={version} update={update} desktop={desktop}/>}
+          {tab === 'screen' && !postId && <Screening api={api} version={version} update={update} desktop={desktop} open={openPost}/>}
+          {(tab === 'posts'||(tab==='screen'&&!!postId)) && (postId ? renderResult(post, item => <PostDetail key={item.id} item={item} retry={()=>void perform(async()=>{await api('/admin/screening/'+item.id+'/retry','POST');update()},'Đã đưa vào hàng đợi.')} compare={previewPdf} columns={columns} desktop={desktop} fromReport={!!returnReportId}
             backPost={backPost} pdfPreview={pdfPreview} busy={busy} previewPdf={inline => previewPdf(item, inline)}
             checked={checked} toggleCheck={label => toggle(checked, label, setChecked)} note={note} setNote={setNote} decidePost={(decision, pages) => decidePost(item, decision, pages)} />, update) :
             <ModerationScreen desktop={desktop} overview={overview} stats={stats} busy={busy} postStatus={postStatus} query={query} showFilters={showFilters}
@@ -297,10 +300,10 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           {tab === 'settings' && <>{heading(header, headings.settings.subtitle)}<Panel title="Tài khoản quản trị">
             <View style={s.row}><Avatar person={me} size={48} /><View><Text style={s.bold}>{me.name}</Text><Text style={s.muted}>Quản trị viên</Text></View></View>
             <View style={s.wrap}><Action label="Cập nhật dữ liệu" icon="refresh" onPress={update} /><Action label="Đăng xuất" icon="log-out-outline" disabled={logoutBusy} onPress={logout} /></View>
-          </Panel>{!desktop && <HandoffPlaces api={api} />}</>}
+          </Panel>{!desktop && extra.map(link=><Action key={link.key} label={link.title} onPress={()=>go(link.key)}/>)}</>}
           {tab === 'places' && <>{heading(header, headings.places.subtitle)}<HandoffPlaces api={api} /></>}
         </ScrollView>
-        {!desktop && <View style={layout.bottom}>{nav.map(navItem)}{desktop && navItem({ key: 'places', title: 'Điểm hẹn', icon: 'location-outline' })}</View>}
+        {!desktop && <View style={layout.bottom}>{nav.map(navItem)}</View>}
       </View>
     </View>
     <Modal visible={createOpen} animationType="fade" transparent onRequestClose={() => setCreateOpen(false)}>

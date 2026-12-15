@@ -1,3 +1,4 @@
+import { moderationRouter } from '../moderation/routes.js';
 import { Router, type Request, type Response } from 'express';
 import mongoose from 'mongoose';
 import { randomBytes, scryptSync } from 'node:crypto';
@@ -85,6 +86,7 @@ export async function decidePost(actor: string, id: string, decision: string, fe
   }
 export function createAdminRouter() {
   const router = Router();
+  router.use(moderationRouter);
   async function decide(req: Request, res: Response, legacy = false) {
     const admin = await requireAdmin(req);
     const id = objectId.parse(req.params.id);
@@ -145,7 +147,9 @@ export function createAdminRouter() {
     const doc = await models.docs.findById(objectId.parse(req.params.id)) || fail(404, 'Không tìm thấy bài đăng.');
     const history = await models.moderationLog.find({ target: doc.id, $or: [{ kind: 'post' }, { kind: 'report', action: 'remove' }] })
       .sort({ createdAt: -1 }).limit(20).select('action note createdAt');
-    res.json({ ...await serializeDoc(doc), history });
+    const job = await models.moderationJobs.findById(doc.id).select('-token');
+    const matched = job?.result?.match ? await models.docs.findById(job.result.match) : null;
+    res.json({ ...await serializeDoc(doc), history, job, match: matched ? await serializeDoc(matched) : undefined });
   });
   router.post('/admin/posts/:id/preview', async (req, res) => {
     const admin = await requireAdmin(req);

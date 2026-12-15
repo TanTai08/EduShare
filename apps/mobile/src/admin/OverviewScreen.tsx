@@ -27,8 +27,8 @@ export function OverviewScreen({ desktop, columns, name, overview, stats, recent
       <View style={columns && s.flex}><Panel title="Ưu tiên hôm nay">
         {overview ? <>
           {[
-            { count: overview.pending, title: 'Bài đăng chờ duyệt', body: 'Kiểm tra nội dung và quyền chia sẻ', press: () => go('posts') },
-            { count: overview.high, title: 'Báo cáo ưu tiên cao', body: 'Kiểm tra bản quyền và dấu hiệu lừa đảo', press: highPriority },
+            { count: overview.pending, title: 'Bài đăng chờ duyệt', body: 'Kiểm tra nội dung và danh mục', press: () => go('posts') },
+            { count: overview.high, title: 'Báo cáo ưu tiên cao', body: 'Xem minh chứng và lý do báo cáo', press: highPriority },
             { count: overview.restricted + overview.locked, title: 'Tài khoản đang bị giới hạn', body: 'Xem trạng thái thành viên', press: () => go('users') },
           ].map(item => <Pressable key={item.title} style={layout.priority} accessibilityRole="button" onPress={item.press}>
             <View style={layout.priorityCount}><Text style={s.bold}>{number(item.count)}</Text></View>

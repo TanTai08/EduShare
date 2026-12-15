@@ -1,3 +1,4 @@
+import { Evidence } from './Screening';
 import { createElement, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { listingLabels } from '../../../../packages/contracts';
@@ -41,7 +42,7 @@ export function ModerationScreen({ desktop, overview, stats, busy, postStatus, q
       </View>}
       {result(posts, value => <>
         {(postStatus === 'pending' || postStatus === '') && !!value.rows.length && <View style={layout.bulk}>
-          <Text style={[s.muted, s.flex]}>{selected.length ? 'Đã chọn ' + selected.length + ' bài' : 'Chỉ chọn các bài đã kiểm tra nội dung và quyền chia sẻ.'}</Text>
+          <Text style={[s.muted, s.flex]}>{selected.length ? 'Đã chọn ' + selected.length + ' bài' : 'Chỉ chọn các bài đã kiểm tra nội dung và danh mục.'}</Text>
           {!!selected.length && <Action label="Duyệt bài đã chọn" kind="strong" disabled={busy} onPress={bulkApprove} />}
         </View>}
         {desktop && !!value.rows.length && tableHead(['TÀI LIỆU', 'NGƯỜI ĐĂNG', 'HÌNH THỨC', 'THỜI GIAN GỬI', 'THAO TÁC'])}
@@ -52,8 +53,8 @@ export function ModerationScreen({ desktop, overview, stats, busy, postStatus, q
   </>;
 }
 
-export function PostDetail({ item, columns, desktop, fromReport, backPost, pdfPreview, busy, previewPdf, checked, toggleCheck, note, setNote, decidePost }: {
-  item: Post; columns: boolean; desktop: boolean; fromReport: boolean; backPost: () => void; pdfPreview?: { id: string; url: string };
+export function PostDetail({ item, retry,compare, columns, desktop, fromReport, backPost, pdfPreview, busy, previewPdf, checked, toggleCheck, note, setNote, decidePost }: {
+  item: Post; retry:()=>void; compare:(item:Post)=>void; columns: boolean; desktop: boolean; fromReport: boolean; backPost: () => void; pdfPreview?: { id: string; url: string };
   busy: boolean; previewPdf: (inline?: boolean) => void; checked: string[]; toggleCheck: (label: string) => void;
   note: string; setNote: (note: string) => void; decidePost: (decision: string, verifiedContentPages?: number) => void;
 }) {
@@ -61,8 +62,7 @@ export function PostDetail({ item, columns, desktop, fromReport, backPost, pdfPr
   const [verifiedPages, setVerifiedPages] = useState('');
   const manual = verifiedPages.trim();
   const validPages = !manual || /^\d{1,3}$/.test(manual) && Number(manual) <= 150;
-  const copyright = 'Đã xác minh quyền chia sẻ';
-  const checks = ['Nội dung hoặc tệp đính kèm rõ ràng', 'Tiêu đề và danh mục phù hợp', copyright,
+  const checks = ['Nội dung hoặc tệp đính kèm rõ ràng', 'Tiêu đề và danh mục phù hợp',
     ...(item.type === 'digital' && !wordFile ? ['Đã kiểm tra nội dung trùng, trang lặp và tài liệu bị chia nhỏ'] : [])];
   return <>
     <View style={{ alignSelf: 'flex-start' }}><Action label={fromReport ? 'Về báo cáo' : 'Về hàng chờ duyệt'} icon="arrow-back" kind="text" onPress={backPost} /></View>
@@ -78,7 +78,7 @@ export function PostDetail({ item, columns, desktop, fromReport, backPost, pdfPr
           <Action label={wordFile ? "Tải tệp Word" : "Mở PDF ↗"} icon="open-outline" disabled={busy} onPress={() => previewPdf()} />
         </View>}
       </Panel></View>
-      <View style={columns && s.flex}><Panel title="Thông tin bài đăng">
+      <View style={[s.stack,columns && s.flex]}><Evidence item={item} retry={retry} preview={compare}/><Panel title="Thông tin bài đăng">
         <Text style={s.h2}>{item.title}</Text>
         <View style={s.row}><Avatar person={item.owner} /><View style={s.flex}><Text style={s.bold}>{item.owner?.name || 'Người dùng'}</Text><Text style={s.muted}>{item.owner?.school}</Text></View></View>
         {keyValue('Danh mục', [item.category, item.subject].filter(Boolean).join(' / '))}
