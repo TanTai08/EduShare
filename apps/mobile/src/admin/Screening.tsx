@@ -170,9 +170,12 @@ export function Screening({
             />
           </View>
           {data.data && (
-            <Text style={s.muted}>
-              Chế độ · <Text style={s.bold}>{modes[data.data.mode]}</Text>
-            </Text>
+            <View style={[s.row, { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18,
+              backgroundColor: data.data.mode === 'auto' ? colors.mint : colors.pale }]}>
+              <Icon name={data.data.mode === 'auto' ? 'shield-checkmark-outline' : 'hand-left-outline'}
+                size={16} color={data.data.mode === 'auto' ? colors.navy : '#895100'} />
+              <Text style={[s.bold, { color: data.data.mode === 'auto' ? colors.navy : '#895100' }]}>{modes[data.data.mode]}</Text>
+            </View>
           )}
         </View>
         {renderResult(

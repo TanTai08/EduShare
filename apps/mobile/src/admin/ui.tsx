@@ -1,3 +1,4 @@
+import { palette } from '../components/workspacePalette';
 import type { ComponentProps, ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -5,9 +6,11 @@ import { LabeledField, TextButton } from '../components/FormControls';
 import { labels, number, type Post, type Stats } from './models';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
-export const colors = { navy: '#075d48', yellow: '#7cd3b2', ink: '#142f2a', muted: '#586e69',
-  line: '#dfe8e5', bg: '#f5f8f7', white: '#ffffff', pale: '#fff3de', blue: '#edf6f3',
-  red: '#ad3d36', pink: '#fce9e7', green: '#087457', mint: '#e4f6ef' };
+export const colors = {
+  ...palette, bg: palette.canvas, white: palette.surface, green: palette.primary,
+  mint: palette.yellow, yellow: '#55B58B', pale: '#fff3de', blue: '#edf6f3',
+  red: '#ad3d36', pink: '#fce9e7',
+};
 export function Icon({ name, size = 19, color = colors.navy }: { name: IconName; size?: number; color?: string }) {
   return <Ionicons name={name} size={size} color={color} />;
 }
@@ -68,7 +71,8 @@ export function Choices({ options, selected, choose }: { options: { key: string;
 }
 export function MetricGrid({ items, wide, highlight=0 }: { highlight?: number; items: { title: string; value: string | number; hint?: string; icon?: IconName }[]; wide: boolean }) {
   return <View style={[s.metricGrid, wide && s.metricWide]}>{items.map(({ title, value, hint, icon }, index) => <View key={title} style={[s.metric, index===highlight && { backgroundColor: colors.navy }, wide && { flexBasis: 0 }]}>
-    <View style={s.between}><Text style={[s.muted, s.flex, index===highlight && { color: colors.mint }]}>{title}</Text>{icon && <View style={s.metricIcon}><Icon name={icon} size={17} /></View>}</View>
+    <View style={s.between}><Text style={[s.muted, s.flex, index===highlight && { color: colors.mint }]}>{title}</Text>{icon && <View style={[s.metricIcon, icon === 'warning-outline' && { backgroundColor: colors.pink }, icon === 'time-outline' && { backgroundColor: colors.pale }]}>
+      <Icon name={icon} size={17} color={icon === 'warning-outline' ? colors.red : icon === 'time-outline' ? '#895100' : colors.navy} /></View>}</View>
     <Text style={[s.metricValue, index===highlight && { color: colors.white }]}>{typeof value === 'number' ? number(value) : value}</Text>
     {!!hint && <Text style={[s.hint, index===highlight && { color: colors.mint }]}>{hint}</Text>}
   </View>)}</View>;
@@ -128,7 +132,7 @@ export const s = StyleSheet.create({
   previewTitle: { color: colors.navy, fontSize: 22, fontWeight: '800', textAlign: 'center' },
   pill: { alignSelf: 'flex-start', borderRadius: 16, paddingHorizontal: 8, paddingVertical: 5 },
   search: { flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: 42, borderWidth: 1, borderColor: colors.line,
-    borderRadius: 9, backgroundColor: colors.white, paddingHorizontal: 11 },
+    borderRadius: 9, backgroundColor: colors.search, paddingHorizontal: 11 },
   searchInput: { flex: 1, minWidth: 0, fontSize: 13, minHeight: 40, color: colors.ink },
   field: { gap: 5 },
   input: { fontSize: 14, borderWidth: 1, minHeight: 42, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 11, color: colors.ink },

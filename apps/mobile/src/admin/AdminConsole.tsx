@@ -217,12 +217,14 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     });
   }
 
+  const railStyle = (active: boolean) => ({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) =>
+    [layout.navItem, (hovered || pressed) && layout.navHover, active && layout.navActive];
   function navItem(item: typeof nav[number]) {
     const active = tab === item.key;
     const count = (desktop ? item.key === 'screen' : item.key === 'posts') ? overview?.pending : item.key === 'reports' && overview ? overview.reports + overview.reviewing : null;
     return <Pressable accessibilityRole="button" accessibilityLabel={item.title} accessibilityState={{ selected: active }} key={item.key} onPress={() => go(item.key)}
-      style={desktop ? [layout.navItem, active && layout.navActive] : layout.bottomItem}>
-      <Icon name={item.icon} size={desktop ? 19 : 21} color={desktop && !active ? colors.muted : colors.navy} />
+      style={desktop ? railStyle(active) : layout.bottomItem}>
+      <Icon name={item.icon} size={desktop ? 19 : 21} color={desktop ? (active ? colors.white : colors.railIcon) : colors.navy} />
       <Text numberOfLines={1} style={desktop ? [layout.navText, active && layout.navTextActive] : [layout.bottomLabel, active && layout.bottomActive]}>{item.title}</Text>
       {desktop && !!count && <Text style={[layout.navBadge, active && layout.navBadgeActive]}>{number(count)}</Text>}
     </Pressable>;
@@ -231,20 +233,20 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   return <SafeAreaView style={layout.safe} edges={desktop ? [] : ['top', 'bottom']}>
     <View style={layout.shell}>
       {desktop && <ScrollView style={{ width: 232, flexGrow: 0 }} contentContainerStyle={[layout.sidebar, { flexGrow: 1 }]}>
-        <View style={layout.brand}><View style={layout.logo}><Icon name="book-outline" color={colors.white} size={22} /></View>
+        <View style={layout.brand}><View style={layout.logo}><Icon name="book-outline" color={colors.navy} size={22} /></View>
           <View><Text style={layout.brandText}>EduShare</Text><Text style={layout.brandKicker}>TRUNG TÂM QUẢN TRỊ</Text></View></View>
         <Text style={layout.navKicker}>QUẢN TRỊ</Text>
         <View style={layout.nav}>{desktopNav.map(navItem)}</View>
         <View style={layout.sidebarRule} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Cài đặt hệ thống" onPress={() => go('settings')} style={[layout.navItem, tab === 'settings' && layout.navActive]}>
-          <Icon name="settings-outline" color={tab === 'settings' ? colors.navy : colors.muted} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Cài đặt hệ thống" onPress={() => go('settings')} accessibilityState={{ selected: tab === 'settings' }} style={railStyle(tab === 'settings')}>
+          <Icon name="settings-outline" color={tab === 'settings' ? colors.white : colors.railIcon} />
           <Text style={[layout.navText, tab === 'settings' && layout.navTextActive]}>Cài đặt hệ thống</Text>
         </Pressable>
         <View style={s.flex} />
-        <View style={[s.row,{borderTopWidth:1,borderColor:colors.line,paddingTop:12}]}>
-          <Avatar person={me}/><View style={s.flex}><Text style={s.bold} numberOfLines={1}>{me.name}</Text><Text style={s.muted}>Quản trị viên</Text></View>
+        <View style={[s.row,layout.account]}>
+          <Avatar person={me}/><View style={s.flex}><Text style={layout.accountName} numberOfLines={1}>{me.name}</Text><Text style={layout.accountRole}>Quản trị viên</Text></View>
           <Pressable accessibilityRole="button" accessibilityLabel="Đăng xuất" onPress={logout} disabled={logoutBusy} style={{padding:8}}>
-            <Icon name="log-out-outline" color={colors.muted} />
+            <Icon name="log-out-outline" color={colors.railIcon} />
           </Pressable>
         </View>
       </ScrollView>}
