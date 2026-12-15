@@ -25,8 +25,8 @@ export function Action({ label, onPress, icon, kind = 'plain', disabled = false 
       (disabled || pressed) && { opacity: disabled ? 0.45 : 0.72 },
     ]} />;
 }
-export function Panel({ children, title, subtitle, action }: { children: ReactNode; title?: string; subtitle?: string; action?: ReactNode }) {
-  return <View style={s.panel}>
+export function Panel({ children, title, subtitle, action, stretch }: { stretch?: boolean; children: ReactNode; title?: string; subtitle?: string; action?: ReactNode }) {
+  return <View style={[s.panel, stretch && { flexGrow: 1 }]}>
     {!!title && <View style={s.between}><View style={s.flex}><Text accessibilityRole="header" style={s.h2}>{title}</Text>
       {!!subtitle && <Text style={s.muted}>{subtitle}</Text>}</View>{action}</View>}
     {children}

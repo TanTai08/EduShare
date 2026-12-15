@@ -24,7 +24,7 @@ export function ModerationScreen({ desktop, overview, stats, busy, postStatus, q
   return <>
     {heading('Duyệt bài đăng', headings.posts.subtitle, <Action label="Xuất danh sách" kind="strong" icon="download-outline" disabled={busy} onPress={postsExport} />)}
     {desktop && overview && <MetricGrid wide items={[
-      { icon: 'time-outline', title: 'Chờ duyệt', value: overview.pending }, { icon: 'today-outline', title: 'Bài mới hôm nay', value: overview.pendingToday },
+      { icon: 'time-outline', title: 'Chờ duyệt', value: overview.pending }, { icon: 'today-outline', title: 'Bài gửi hôm nay còn chờ', value: overview.pendingToday },
       { icon: 'checkmark-circle-outline', title: 'Đã duyệt trong 7 ngày', value: stats.data?.posts.count ?? '—' }, { icon: 'create-outline', title: 'Yêu cầu chỉnh sửa', value: overview.revision },
     ]} />}
     <Panel>

@@ -16,8 +16,8 @@ export function OverviewScreen({ desktop, columns, name, overview, stats, recent
     {heading('Tổng quan', headings.overview.subtitle, <Text style={s.muted}>{date(new Date().toISOString())}</Text>)}
     {overview && <MetricGrid highlight={2} wide={desktop} items={[
       { title: 'Người dùng', icon: 'people-outline', value: overview.users, hint: stats.data && '+' + number(stats.data.members.count) + ' trong 7 ngày' },
-      { title: 'Tài liệu đã duyệt', icon: 'book-outline', value: overview.approved, hint: stats.data && '+' + number(stats.data.posts.count) + ' trong 7 ngày' },
-      { title: 'Chờ duyệt', icon: 'time-outline', value: overview.pending, hint: number(overview.pendingToday) + ' bài mới hôm nay' },
+      { title: 'Tài liệu đã duyệt', icon: 'book-outline', value: overview.approved, hint: stats.data && number(stats.data.posts.count) + ' bài được duyệt trong 7 ngày' },
+      { title: 'Chờ duyệt', icon: 'time-outline', value: overview.pending, hint: number(overview.pendingToday) + ' bài gửi hôm nay còn chờ' },
       { title: 'Báo cáo đang mở', icon: 'flag-outline', value: overview.reports + overview.reviewing, hint: number(overview.high) + ' ưu tiên cao' },
     ]} />}
     <View style={[layout.split, columns && layout.splitRow]}>

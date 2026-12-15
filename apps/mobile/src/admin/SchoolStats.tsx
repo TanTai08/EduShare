@@ -92,6 +92,7 @@ function SchoolList({
   version,
   update,
   schoolId,
+  columns,
   profile,
   post,
   kind,
@@ -108,7 +109,7 @@ function SchoolList({
   );
   const title = people ? (days ? 'Thành viên mới' : 'Thành viên') : 'Tài liệu đã duyệt';
   return (
-    <Panel title={title} action={<Text style={layout.navBadge}>{result.data?.total ?? '…'}</Text>}>
+    <Panel stretch={columns} title={title} action={<Text style={layout.navBadge}>{result.data?.total ?? '…'}</Text>}>
       <Search
         value={q}
         onChange={(v) => {
@@ -124,20 +125,25 @@ function SchoolList({
             {!data.rows.length && (
               <Empty label={term ? 'Không có kết quả phù hợp.' : 'Chưa có dữ liệu trong khoảng thời gian này.'} />
             )}
-            <View>
+            <View style={columns && { flexGrow: 1 }}>
               {data.rows.map((row) => {
                 const member = 'name' in row;
                 return (
                   <Pressable
                     accessibilityRole="button"
                     key={row.id}
-                    style={layout.tableRow}
+                    accessibilityLabel={member ? row.name : row.title}
+                    style={[layout.tableRow, columns && { minHeight: 72, paddingVertical: 6 }]}
                     onPress={() => (member ? profile(row.id) : post(row.id))}
                   >
                     {member ? <Avatar person={row} /> : <Cover post={row} />}
                     <View style={s.flex}>
-                      <Text style={s.bold}>{member ? row.name : row.title}</Text>
-                      <Text style={s.muted}>{member ? row.major || 'Chưa cập nhật ngành' : row.owner}</Text>
+                      <Text numberOfLines={columns ? 2 : undefined} style={[s.bold, columns && { lineHeight: 20 }]}>
+                        {member ? row.name : row.title}
+                      </Text>
+                      <Text numberOfLines={columns ? 1 : undefined} style={s.muted}>
+                        {member ? row.major || 'Chưa cập nhật ngành' : row.owner}
+                      </Text>
                     </View>
                     {!member && (
                       <Text
@@ -304,7 +310,7 @@ export function SchoolStats(props: Props) {
                 wide={desktop}
                 items={[people, approved, { title: 'Chờ duyệt', value: school.pending, icon: 'time-outline' }]}
               />
-              <View style={[layout.split, columns && layout.splitRow]}>
+              <View style={[layout.split, columns && { flexDirection: 'row', alignItems: 'stretch' }]}>
                 <View style={columns && s.flex}>
                   <SchoolList {...props} days={days} kind="members" />
                 </View>
