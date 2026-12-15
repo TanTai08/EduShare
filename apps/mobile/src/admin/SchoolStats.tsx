@@ -1,14 +1,15 @@
+import { ListEnd, useFeed } from './InfiniteList';
 import {PeriodSelect} from './PeriodSelect';
 import {type Period,periodQuery,timeLabel} from './dateSelection';
 import { useState } from 'react';
-import { Switch, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { bookListingCategory } from '../../../../packages/contracts';
 import { useData, useDebounced } from './data';
 import { exportCsv } from './exportCsv';
 import { layout } from './layout';
 import { type Api, type Page, type Post, number } from './models';
 import { heading, renderResult } from './screenParts';
-import { Action, Avatar, Cover, Empty, Icon, MetricGrid, Pagination, Panel, Search, colors, s } from './ui';
+import { Action, Avatar, Cover, Empty, Icon, MetricGrid, Panel, Search, colors, s } from './ui';
 
 type School = { id: string; name: string; region: string; members: number; posts: number; pending: number };
 type Directory = { rows: School[]; regions: string[] };
@@ -102,12 +103,11 @@ function SchoolList({
   days,
 }: Props & { kind: 'members' | 'posts'; days: string }) {
   const [q, search] = useState('');
-  const [page, go] = useState(1);
   const term = useDebounced(q);
   const people = kind === 'members';
-  const result = useData<Page<Row>>(
+  const result = useFeed<Page<Row>>(
     api,
-    endpoint(schoolId, kind, days) + '&page=' + page + '&q=' + encodeURIComponent(term),
+    endpoint(schoolId, kind, days) + '&q=' + encodeURIComponent(term),
     version,
   );
   const title = people ? (days !== 'days=0' ? 'Thành viên mới' : 'Thành viên') : 'Tài liệu đã duyệt';
@@ -115,10 +115,7 @@ function SchoolList({
     <Panel stretch={columns} title={title} action={<Text style={layout.navBadge}>{result.data?.total ?? '…'}</Text>}>
       <Search
         value={q}
-        onChange={(v) => {
-          search(v);
-          go(1);
-        }}
+        onChange={search}
         placeholder={people ? 'Tìm thành viên...' : 'Tìm tài liệu...'}
       />
       {renderResult(
@@ -163,7 +160,7 @@ function SchoolList({
                 );
               })}
             </View>
-            <Pagination total={data.total} page={page} limit={6} go={go} />
+            <ListEnd feed={result} />
           </>
         ),
         update,
@@ -183,7 +180,6 @@ async function allRows<T>(api: Api, path: string) {
 
 export function SchoolStats(props: Props) {
   const { api, version, desktop, columns, schoolId, select, update } = props;
-  const [activeOnly,setActiveOnly]=useState(false);
   const all = 'Toàn quốc';
   const [region, setRegion] = useState(all);
   const [selection,setSelection]=useState<Period>({});
@@ -223,7 +219,6 @@ export function SchoolStats(props: Props) {
         .filter(
           (r) =>
             (region === all || r.region === region) &&
-            (!activeOnly || r.members+r.posts+r.pending>0) &&
             fold(r.name + ' ' + (r.id.startsWith('other-') ? '' : r.id)).includes(fold(q)),
         )
         .sort(
@@ -355,7 +350,6 @@ export function SchoolStats(props: Props) {
                   <PeriodSelect value={selection} change={v=>{setSelection(v);reset()}}/>
                   </View>
                 </View>
-                <View style={s.between}><Text style={s.bold}>Chỉ trường có hoạt động</Text><Switch accessibilityLabel="Chỉ trường có hoạt động" value={activeOnly} onValueChange={v=>{setActiveOnly(v);reset()}} trackColor={{true:colors.green}}/></View>
                 <View
                   style={[
                     desktop ? layout.tableHeading : s.wrap,

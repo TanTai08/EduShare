@@ -1,3 +1,4 @@
+import { ListScroll, useFeed } from './InfiniteList';
 import {type Period,periodQuery,timeLabel} from './dateSelection';
 import { AdminFilters, scopeQuery, type Scope, type FilterSchool } from './AdminFilters';
 import { Operations } from './Operations';
@@ -22,7 +23,7 @@ import { ReportsScreen,ReportDetail } from './ReportsScreen';
 import { SystemSettings } from './SystemSettings';
 import { StatsScreen } from './StatsScreen';
 
-const limit = 6;
+
 const scanningPost = (post: Post) => post.job?.state === 'queued' || post.job?.state === 'running';
 
 export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, logoutError }: {
@@ -36,7 +37,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   const top = () => scroll.current?.scrollTo({y:0,animated:false});
   const [tab, setTab] = useState<ViewName>('overview');
   const [version, reload] = useState(0);
-  const [page, setPage] = useState(1);
+  const listeners = useRef(new Set<() => void>()).current;
   const [query, setQuery] = useState('');
   const [globalQuery, setGlobalQuery] = useState('');
   const [postStatus, setPostStatus] = useState('pending');
@@ -93,7 +94,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   }
 
   function go(next: ViewName, search = '') {
-    resetSchools(); setSchoolId(''); setStatsTab('schools'); setProfileId(''); setTab(next); setPage(1); setQuery(search); setAscending(false); setShowFilters(false);
+    resetSchools(); setSchoolId(''); setStatsTab('schools'); setProfileId(''); setTab(next); setQuery(search); setAscending(false); setShowFilters(false);
     setPostStatus(search ? '' : 'pending'); setUserStatus(''); setReportStatus('pending');
     setPostType(''); setCategory(''); setRole(''); setPriority('');
     setPostId(''); setReportId(''); setReturnReportId(''); setUserId(''); setNotice(''); setNote(''); setChecked([]); setSelected([]);
@@ -120,14 +121,14 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     finally { inFlight.current = false; setBusy(false); }
   }
   function applyFilter(set: (key: string) => void, key: string) {
-    set(key); setPage(1); setSelected([]); setReportId(''); setUserId(''); setNote('');
+    set(key); setSelected([]); setReportId(''); setUserId(''); setNote('');
   }
-  function pageTo(next: number) {
-    setPage(next); setSelected([]); setReportId(''); setUserId(''); setNote('');
+  function resetList() {
+    setSelected([]); setReportId(''); setUserId(''); setNote('');
     scroll.current?.scrollTo({ y: 0, animated: false });
   }
   function search(value: string) {
-    setQuery(value); setPage(1); setSelected([]); setUserId(''); setReportId(''); setNote('');
+    setQuery(value); setSelected([]); setUserId(''); setReportId(''); setNote('');
   }
   function toggle(list: string[], key: string, set: (list: string[]) => void) {
     set(list.includes(key) ? list.filter(entry => entry !== key) : [...list, key]);
@@ -160,7 +161,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     extra={{role,category,postType,ascending}} categories={overview?.categories || summary.data?.categories || []}
     applyExtra={v=>{setRole(v.role);setCategory(v.category);setPostType(v.postType);setAscending(v.ascending)}}
     value={visibleFilters} change={next=>{
-      setFilters(next);setPage(1);setSelected([]);setReportId('');setNote('');setNotice('');
+      setFilters(next);setSelected([]);setReportId('');setNote('');setNotice('');
     }}/>;
 
   const stateQuery = (status: string, extra: Record<string, string> = {}) => {
@@ -171,11 +172,11 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   const postsQuery = stateQuery(postStatus, { type: postType, category })+suffix;
   const usersQuery = stateQuery(userStatus, { role })+suffix;
   const reportsQuery = stateQuery(reportStatus, { priority })+suffix;
-  const listPage = '&limit=' + limit + '&page=' + page;
+  const listLimit = '&limit=16';
 
-  const posts = useData<Page<Post>>(api, tab === 'posts' && !postId ? '/admin/posts?' + postsQuery + listPage + (desktop?'':'&cards=1') : '', version);
-  const users = useData<Page<Member>>(api, tab === 'users' ? '/admin/users?' + usersQuery + listPage : '', version);
-  const reports = useData<Page<Report>>(api, tab === 'reports' ? '/admin/reports?' + reportsQuery + listPage : '', version);
+  const posts = useFeed<Page<Post>>(api, tab === 'posts' && !postId ? '/admin/posts?' + postsQuery + listLimit + (desktop?'':'&cards=1') : '', version);
+  const users = useFeed<Page<Member>>(api, tab === 'users' ? '/admin/users?' + usersQuery + listLimit : '', version);
+  const reports = useFeed<Page<Report>>(api, tab === 'reports' ? '/admin/reports?' + reportsQuery + listLimit : '', version);
   const recent = useData<Page<Post>>(api, tab === 'overview' ? '/admin/posts?status=pending&limit=3'+suffix+(desktop?'':'&cards=1') : '', version);
   const post = useData<Post>(api, postId ? '/admin/posts/' + postId : '', version, scanningPost);
   const account = useData<AccountDetail>(api, userId ? '/admin/users/' + userId : '', version);
@@ -233,7 +234,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   }
 
   function toggleFilters() { setShowFilters(value => !value); }
-  function toggleOrder() { pageTo(1); setAscending(value => !value); }
+  function toggleOrder() { resetList(); setAscending(value => !value); }
   function scrollToDetail(y: number) {
     detailOffset.current = y;
     scroll.current?.scrollTo({ y });
@@ -245,7 +246,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   function bulkApprove() {
     setConfirmation({
       title: 'Duyệt ' + selected.length + ' bài đăng?', description: 'Xác nhận bạn đã kiểm tra nội dung và danh mục của tất cả bài đã chọn.', label: 'Xác nhận duyệt',
-      action: async () => { await api('/admin/posts/bulk-approve', 'POST', { ids: selected }); pageTo(1); update(); },
+      action: async () => { await api('/admin/posts/bulk-approve', 'POST', { ids: selected }); resetList(); update(); },
     });
   }
   function changeAccountStatus(item: AccountDetail, status: string) {
@@ -258,7 +259,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   }
   async function decideReport(item: Report, action: string) {
     await api('/admin/reports/' + item.id + '/decision', 'POST', { action, note });
-    setNote(''); setReportStatus(action === 'review' ? 'reviewing' : 'resolved'); setPage(1); update();
+    setNote(''); setReportStatus(action === 'review' ? 'reviewing' : 'resolved'); update();
   }
   function confirmRemoval(item: Report) {
     setConfirmation({
@@ -313,12 +314,15 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
             <Avatar person={me} />{desktop && <View><Text style={s.bold}>{me.name}</Text><Text style={s.muted}>Quản trị viên</Text></View>}
           </Pressable>
         </View>
+        <ListScroll.Provider value={listeners}>
         <ScrollView ref={scroll} scrollEventThrottle={64}
-          onScroll={directoryOpen ? ({nativeEvent:e})=>{
+          onScroll={({nativeEvent:e})=>{
+            listeners.forEach(check=>check());
+            if(!directoryOpen)return;
             if(schoolScroll.current.restore)return;
             schoolScroll.current.y=e.contentOffset.y;
             loadMoreSchools(e.contentSize.height,e.contentOffset.y+e.layoutMeasurement.height);
-          }:undefined}
+          }}
           keyboardShouldPersistTaps="handled" contentContainerStyle={[layout.content, desktop && layout.contentWide]}>
           {(notice || logoutError) !== '' && <View style={layout.notice}><Icon name="information-circle-outline" /><Text accessibilityLiveRegion="polite" style={[s.body, s.flex]}>{notice || logoutError}</Text></View>}
           {busy && <ActivityIndicator accessibilityLabel="Đang xử lý" color={colors.navy} />}
@@ -332,10 +336,13 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
             backPost={backPost} pdfPreview={pdfPreview} busy={busy} previewPdf={inline => previewPdf(item, inline)}
             checked={checked} toggleCheck={label => toggle(checked, label, setChecked)} note={note} setNote={setNote} decidePost={(decision, pages) => decidePost(item, decision, pages)} />, update) :
             <ModerationScreen controls={controls} scoped={!!scope} desktop={desktop} overview={overview} stats={stats} busy={busy} postStatus={postStatus} query={query} showFilters={showFilters}
-              ascending={ascending} category={category} postType={postType} posts={posts} selected={selected} page={page} limit={limit}
+              ascending={ascending} category={category} postType={postType} posts={posts} selected={selected}
               onStatus={key => applyFilter(setPostStatus, key)} search={search} toggleFilters={toggleFilters} toggleOrder={toggleOrder}
               onCategory={key => applyFilter(setCategory, key)} onType={key => applyFilter(setPostType, key)} bulkApprove={bulkApprove}
-              onSelect={id => toggle(selected, id, setSelected)} openPost={openPost} pageTo={pageTo} postsExport={postsExport} update={update} />)}
+              onSelect={id => {
+                if(selected.length>=25 && !selected.includes(id)){setNotice('Mỗi lần chỉ duyệt tối đa 25 bài.');return;}
+                toggle(selected, id, setSelected);
+              }} openPost={openPost} postsExport={postsExport} update={update} />)}
           {(tab === 'users'||tab === 'stats') && !!profileId && <PublicProfile columns={columns} profile={profile} update={update} close={()=>{setProfileId('');scroll.current?.scrollTo({y:0,animated:false})}}/>}
           {tab === 'users' && !profileId && <UsersScreen controls={controls} desktop={desktop} overview={overview} query={query} search={search} userStatus={userStatus}
             onStatus={key => applyFilter(setUserStatus, key)} showFilters={showFilters} toggleFilters={toggleFilters} ascending={ascending} toggleOrder={toggleOrder}
@@ -343,7 +350,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
             details={userId && renderResult(account, item => <UserDetail columns={columns} item={item} note={note} setNote={setNote} busy={busy} setProfileId={id=>{setProfileId(id);scroll.current?.scrollTo({y:0,animated:false})}}
               statusChange={status => changeAccountStatus(item, status)} />, update)}
             close={() => { setUserId(''); scroll.current?.scrollTo({ y: 0 }); }}
-            page={page} limit={limit} pageTo={pageTo} update={update} />}
+            update={update} />}
           {tab === 'reports' && <ReportsScreen controls={controls} scoped={!!scope} desktop={desktop} columns={columns} overview={overview} stats={stats} busy={busy} reportsExport={reportsExport}
             reportStatus={reportStatus} onStatus={key => applyFilter(setReportStatus, key)} query={query} search={search} priority={priority}
             onPriority={key => applyFilter(setPriority, key)} reports={reports} reportId={reportId} select={id => {selectDetail(id,reportId,setReportId);if(!desktop)top()}}
@@ -351,7 +358,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
               openPost={(id, source) => { setTab('posts'); openPost(id, source); }} onRemove={() => confirmRemoval(item)}
               onReview={() => void perform(() => decideReport(item, 'review'), 'Đã chuyển sang đang xử lý.')}
               onDismiss={() => void perform(() => decideReport(item, 'dismiss'), 'Đã xử lý báo cáo.')} />, update)}
-            onDetailLayout={scrollToDetail} page={page} limit={limit} pageTo={pageTo} update={update} />}
+            onDetailLayout={scrollToDetail} update={update} />}
           {tab === 'stats' && !schoolId && <Choices options={[{key:'schools',label:'Theo trường'},{key:'activity',label:'Hoạt động chung'}]} selected={statsTab} choose={v=>{resetSchools();setStatsTab(v);top()}}/>}
           {tab === 'stats' && statsTab==='schools' && <View style={postId||profileId?{display:'none'}:s.stack}>
             <SchoolStats api={api} version={version} update={update} desktop={desktop} columns={columns}
@@ -360,6 +367,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           {tab === 'stats' && statsTab==='activity' && <StatsScreen stats={stats} busy={busy} desktop={desktop} columns={columns} period={statsPeriod} setPeriod={setStatsPeriod} statsExport={statsExport} update={update} />}
           {tab === 'settings' && <SystemSettings api={api} desktop={desktop} update={update} version={version} go={go} logout={logout} logoutBusy={logoutBusy}/>}
         </ScrollView>
+        </ListScroll.Provider>
         {!desktop && <MobileAdminNav tab={tab} go={go} logout={logout} logoutBusy={logoutBusy}
           pending={summary.data?.pending ?? 0} reports={summary.data ? summary.data.reports + summary.data.reviewing : 0} />}
       </View>

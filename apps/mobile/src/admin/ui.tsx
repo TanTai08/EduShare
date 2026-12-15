@@ -123,15 +123,6 @@ export function Chart({ rows, both }: { rows: Stats['timeline']; both?: boolean 
     </View>
   </>;
 }
-export function Pagination({ page, total, limit, go }: { page: number; total: number; limit: number; go: (n: number) => void }) {
-  const first = (page - 1) * limit + 1;
-  return <View style={s.between}><Text style={s.muted}>{total ? first + '–' + Math.min(page * limit, total) + ' trong ' + number(total) : '0 kết quả'}</Text>
-    <View style={s.wrap}>
-      <Action label="Trước" icon="chevron-back" disabled={page <= 1} onPress={() => go(page - 1)} />
-      <Action label="Sau" icon="chevron-forward" disabled={page * limit >= total} onPress={() => go(page + 1)} />
-    </View>
-  </View>;
-}
 export function Empty({ label }: { label: string }) {
   return <View style={s.empty}><Icon name="folder-open-outline" size={25} /><Text style={s.muted}>{label}</Text></View>;
 }

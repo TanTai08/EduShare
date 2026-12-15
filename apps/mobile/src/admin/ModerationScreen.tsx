@@ -1,3 +1,4 @@
+import { ListEnd, type Feed } from './InfiniteList';
 import { Evidence } from './Screening';
 import { createElement, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -5,20 +6,18 @@ import { listingLabels } from '../../../../packages/contracts';
 import { PostRow } from './PostRow';
 import { Text,View } from 'react-native';
 import { type Overview,type Page,type Post,type Stats,dateTime,labels,number,price,shortId } from './models';
-import { Action,Avatar,Choices,Cover,Empty,Field,MetricGrid,Pagination,Panel,Pill,Search,s } from './ui';
+import { Action,Avatar,Choices,Cover,Empty,Field,MetricGrid,Panel,Pill,Search,s } from './ui';
 import { layout } from './layout';
 import { headings } from './navigation';
 import { check,heading,keyValue,options,renderResult,tableHead,type Resource } from './screenParts';
 
 const postFilters = ['pending', 'approved', 'revision', 'rejected', 'removed'];
 
-export function ModerationScreen({ controls, scoped, desktop, overview, stats, busy, postStatus, query, showFilters, ascending, category, postType, posts, selected, page, limit,
-  onStatus, search, toggleFilters, toggleOrder, onCategory, onType, bulkApprove, onSelect, openPost, pageTo, postsExport, update }: {
+export function ModerationScreen({ controls, scoped, desktop, overview, stats, busy, postStatus, query, showFilters, ascending, category, postType, posts, selected, onStatus, search, toggleFilters, toggleOrder, onCategory, onType, bulkApprove, onSelect, openPost, postsExport, update }: {
   controls: ReactNode; scoped: boolean; desktop: boolean; overview?: Overview; stats: Resource<Stats>; busy: boolean; postStatus: string; query: string; showFilters: boolean; ascending: boolean;
-  category: string; postType: string; posts: Resource<Page<Post>>; selected: string[]; page: number; limit: number;
-  onStatus: (key: string) => void; search: (value: string) => void; toggleFilters: () => void; toggleOrder: () => void;
+  category: string; postType: string; posts: Feed<Page<Post>>; selected: string[]; onStatus: (key: string) => void; search: (value: string) => void; toggleFilters: () => void; toggleOrder: () => void;
   onCategory: (key: string) => void; onType: (key: string) => void; bulkApprove: () => void;
-  onSelect: (id: string) => void; openPost: (id: string) => void; pageTo: (next: number) => void; postsExport: () => void; update: () => void;
+  onSelect: (id: string) => void; openPost: (id: string) => void; postsExport: () => void; update: () => void;
 }) {
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
   return <>
@@ -50,7 +49,7 @@ export function ModerationScreen({ controls, scoped, desktop, overview, stats, b
         </View>}
         {desktop && !!value.rows.length && tableHead(['TÀI LIỆU', 'NGƯỜI ĐĂNG', 'HÌNH THỨC', 'THỜI GIAN GỬI', 'THAO TÁC'])}
         {value.rows.length ? value.rows.map(item => <PostRow key={item.id} item={item} desktop={desktop} selected={selected.includes(item.id)} showStatus={!postStatus} onSelect={() => onSelect(item.id)} onOpen={() => openPost(item.id)} />) : <Empty label="Không tìm thấy bài đăng." />}
-        <Pagination page={page} limit={limit} total={value.total} go={pageTo} />
+        <ListEnd feed={posts} />
       </>)}
     </Panel>
   </>;

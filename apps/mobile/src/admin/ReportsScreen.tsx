@@ -1,7 +1,8 @@
+import { ListEnd, type Feed } from './InfiniteList';
 import type { ReactNode } from 'react';
 import { Image,Pressable,Text,View } from 'react-native';
 import { type Overview,type Page,type Report,type Stats,dateTime,labels,number,shortId } from './models';
-import { Action,Avatar,Cover,Choices,Empty,Field,Icon,MetricGrid,Pagination,Panel,Pill,Search,s } from './ui';
+import { Action,Avatar,Cover,Choices,Empty,Field,Icon,MetricGrid,Panel,Pill,Search,s } from './ui';
 import { layout } from './layout';
 import { headings } from './navigation';
 import { heading,options,renderResult,reportLabel,type Resource } from './screenParts';
@@ -9,11 +10,11 @@ import { heading,options,renderResult,reportLabel,type Resource } from './screen
 const reportFilters = ['pending', 'reviewing', 'resolved'];
 
 export function ReportsScreen({ controls, scoped, overview, stats, desktop, columns, busy, reportsExport, reportStatus, onStatus, query, search, priority, onPriority,
-  reports, reportId, select, details, onDetailLayout, page, limit, pageTo, update }: {
+  reports, reportId, select, details, onDetailLayout, update }: {
   controls: ReactNode; scoped: boolean; overview?: Overview; stats: Resource<Stats>; desktop: boolean; columns: boolean; busy: boolean; reportsExport: () => void;
   reportStatus: string; onStatus: (key: string) => void; query: string; search: (value: string) => void; priority: string; onPriority: (key: string) => void;
-  reports: Resource<Page<Report>>; reportId: string; select: (id: string) => void; details: ReactNode; onDetailLayout: (y: number) => void;
-  page: number; limit: number; pageTo: (next: number) => void; update: () => void;
+  reports: Feed<Page<Report>>; reportId: string; select: (id: string) => void; details: ReactNode; onDetailLayout: (y: number) => void;
+  update: () => void;
 }) {
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
   if (!desktop && reportId) return <>
@@ -42,7 +43,7 @@ export function ReportsScreen({ controls, scoped, overview, stats, desktop, colu
               <Text style={s.bold}>{item.title}</Text><Text style={s.body}>{item.reason}</Text><Text style={s.muted}>{dateTime(item.createdAt)}</Text></View>
             <Icon name="chevron-forward" size={16} />
           </Pressable>) : <Empty label="Không tìm thấy báo cáo." />}
-          <Pagination page={page} limit={limit} total={value.total} go={pageTo} />
+          <ListEnd feed={reports} />
         </>)}
       </Panel></View>
       {reportId && columns ? <View style={{ flex: 1.12 }}>{details}</View> :

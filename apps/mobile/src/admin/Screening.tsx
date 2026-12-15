@@ -1,9 +1,10 @@
+import { ListEnd, useFeed } from './InfiniteList';
 import type { Confirm } from './navigation';
 import { useState } from 'react';
 import { ScrollView, Switch, Text, View, Pressable, useWindowDimensions } from 'react-native';
 import { useData, useDebounced } from './data';
 import { type Api, type Page, type Post, dateTime } from './models';
-import { Action, Icon, Cover, colors, Empty, Field, MetricGrid, Pagination, Panel, Pill, Search, s } from './ui';
+import { Action, Icon, Cover, colors, Empty, Field, MetricGrid, Panel, Pill, Search, s } from './ui';
 import { heading, keyValue, renderResult } from './screenParts';
 import { layout } from './layout';
 
@@ -82,19 +83,18 @@ export function Screening({
   const { width } = useWindowDimensions();
   const wide = desktop && width >= 1080;
   const [filter, setFilter] = useState('pending'),
-    [page, setPage] = useState(1),
     [q, search] = useState('');
   const debounced = useDebounced(q);
-  const data = useData<Queue>(
+  const data = useFeed<Queue>(
     api,
-    hidden ? '' : '/admin/screening?filter=' + filter + '&page=' + page + '&q=' + encodeURIComponent(debounced)+'&'+scope,
+    hidden ? '' : '/admin/screening?filter=' + filter + '&q=' + encodeURIComponent(debounced)+'&'+scope,
     version,
     scanningQueue,
   );
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
   const rows = data.data?.rows || [];
-  const ids = rows.filter((row) => row.status === 'pending' && !row.job).map((row) => row.id);
+  const ids = rows.filter((row) => row.status === 'pending' && !row.job).slice(0,10).map((row) => row.id);
   async function scan() {
     setBusy(true);
     try {
@@ -145,7 +145,6 @@ export function Screening({
               accessibilityState={{ selected: key === filter }}
               onPress={() => {
                 setFilter(key);
-                setPage(1);
                 setMessage('');
               }}
               style={{
@@ -167,10 +166,7 @@ export function Screening({
           <View style={desktop && { flex: 1, maxWidth: 450 }}>
             <Search
               value={q}
-              onChange={(v) => {
-                search(v);
-                setPage(1);
-              }}
+              onChange={search}
               placeholder="Tìm bài hoặc người đăng"
             />
           </View>
@@ -191,7 +187,7 @@ export function Screening({
               {d.mode === 'off' && <Text style={s.body}>Đang tạm dừng. Bật quét AI trong Cấu hình AI để quét.</Text>}
               {ids.length > 0 && (
                 <Action
-                  label={'Quét ' + ids.length + ' bài chưa quét trên trang này'}
+                  label={'Quét ' + ids.length + ' bài chưa quét'}
                   kind="strong"
                   disabled={busy || d.mode === 'off'}
                   onPress={scan}
@@ -293,7 +289,7 @@ export function Screening({
                   </View>
                 );
               })}
-              <Pagination page={page} go={setPage} total={d.total} limit={10} />
+              <ListEnd feed={data} />
             </>
           ),
           update,

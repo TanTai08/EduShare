@@ -1,9 +1,10 @@
+import { ListEnd, useFeed } from './InfiniteList';
 import {PeriodSelect} from './PeriodSelect';
 import {type Period,periodQuery} from './dateSelection';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { type Api, type Page, dateTime, number } from './models';
-import { Action, Choices, Empty, Field, MetricGrid, Pagination, Panel, Search, colors, s } from './ui';
+import { Action, Choices, Empty, Field, MetricGrid, Panel, Search, colors, s } from './ui';
 import { layout } from './layout';
 import { heading, keyValue, renderResult } from './screenParts';
 import { useData, useDebounced } from './data';
@@ -58,20 +59,19 @@ const menu = (v: Record<string, string>) => Object.entries(v).map(([key, label])
 export function Operations(props: Props) {
   const { ledger, api, desktop, update, version, top } = props;
   const [q, search] = useState(''),
-    [status, select] = useState('all'),
-    [page, go] = useState(1);
+    [status, select] = useState('all');
   const [detail, show] = useState<Entry | Deal>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [period,setPeriod]=useState<Period>({});
   const path = ledger ? '/admin/ledger' : '/admin/transactions';
   const query = 'q=' + encodeURIComponent(useDebounced(q)) + '&status=' + status+'&'+periodQuery(period);
-  const data = useData<
+  const data = useFeed<
     Page<Entry | Deal> & {
       counts: Record<string, number>;
       duplicates?: { _id: { source: string; user: string }; n: number }[];
     }
-  >(api, path + '?' + query + '&page=' + page, version);
+  >(api, path + '?' + query, version);
   const counters = ledger
     ? { issued: 'Đã phát hành', held: 'Đang giữ', paid: 'Đã chuyển', refunded: 'Đã hoàn' }
     : { all: 'Tổng giao dịch', live: 'Đang xử lý', completed: 'Hoàn tất', disputed: 'Tranh chấp' };
@@ -156,7 +156,6 @@ export function Operations(props: Props) {
                 search(detail.user);
                 show(undefined);
                 select('all');
-                go(1);
               }}
             />
           </Panel>
@@ -173,7 +172,7 @@ export function Operations(props: Props) {
         ledger?'Số dư toàn hệ thống · Lọc sổ điểm và CSV theo ngày ghi nhận':'Theo ngày tạo giao dịch · CSV theo bộ lọc hiện tại',
         <Action label="Xuất CSV" icon="download-outline" kind="strong" disabled={busy} onPress={download} />,
       )}
-      <PeriodSelect value={period} change={v=>{setPeriod(v);go(1)}}/>
+      <PeriodSelect value={period} change={setPeriod}/>
       {!!error && <Text style={s.body}>{error}</Text>}
       {data.data && (
         <MetricGrid
@@ -198,7 +197,6 @@ export function Operations(props: Props) {
               onPress={() => {
                 select('all');
                 search(item._id.source);
-                go(1);
               }}
             />
           ))}
@@ -208,17 +206,11 @@ export function Operations(props: Props) {
         <Choices
           selected={status}
           options={options}
-          choose={(x) => {
-            select(x);
-            go(1);
-          }}
+          choose={select}
         />
         <Search
           value={q}
-          onChange={(v) => {
-            search(v);
-            go(1);
-          }}
+          onChange={search}
           placeholder={
             ledger ? 'Tên, mã thành viên, mã bút toán hoặc lý do' : 'Tài liệu, thành viên, mã giao dịch hoặc điểm hẹn'
           }
@@ -275,7 +267,7 @@ export function Operations(props: Props) {
                   /></View>
                 </View>
               ))}
-              <Pagination page={page} total={d.total} limit={10} go={go} />
+              <ListEnd feed={data} />
             </>
           ),
           update,

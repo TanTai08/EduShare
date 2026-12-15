@@ -1,7 +1,8 @@
+import { ListEnd, type Feed } from './InfiniteList';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { type AccountDetail, type Member, type Overview, type Page, date, labels, number, shortId } from './models';
-import { Action, Icon, Avatar, Choices, Empty, Field, MetricGrid, Pagination, Panel, Pill, Search, s, colors } from './ui';
+import { Action, Icon, Avatar, Choices, Empty, Field, MetricGrid, Panel, Pill, Search, s, colors } from './ui';
 import { layout } from './layout';
 import { heading, options, renderResult, type Resource } from './screenParts';
 
@@ -43,9 +44,6 @@ export function UsersScreen({
   select,
   details,
   close,
-  page,
-  limit,
-  pageTo,
   update,
 }: {
   desktop: boolean;
@@ -61,14 +59,11 @@ export function UsersScreen({
   toggleOrder: () => void;
   role: string;
   onRole: (key: string) => void;
-  users: Resource<Page<Member>>;
+  users: Feed<Page<Member>>;
   userId: string;
   select: (id: string) => void;
   details: ReactNode;
   close: () => void;
-  page: number;
-  limit: number;
-  pageTo: (next: number) => void;
   update: () => void;
 }) {
   if (userId)
@@ -157,7 +152,7 @@ export function UsersScreen({
                   </View>
                 </View>
               ))}
-              <Pagination page={page} limit={limit} total={value.total} go={pageTo} />
+              <ListEnd feed={users} />
             </>
           ),
           update,
