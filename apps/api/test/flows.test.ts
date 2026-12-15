@@ -253,6 +253,25 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     await admin.call(path+'/'+doc.id+'/retry',{});
     await admin.call(path+'/'+doc.id+'/retry',{},409);
   });
+  await t.test('admin batch screens only unscanned pending posts and never publishes',async()=>{
+    const url='/admin/screening/batch';
+    const doc=await models.docs.create({owner:other.id,title:'Toán ứng dụng',type:'sale',status:'pending',cover:'data:image/png;base64,AQ=='});
+    const approved=await book();
+    const ids=[doc.id,approved.id,doc.id];
+    await buyer.call(url,{ids},403);
+    await admin.call(url,{ids:[]},400);
+    await models.moderationConfigs.updateOne({_id:'policy'},{settings:{...initial,mode:'off'}});
+    await admin.call(url,{ids},409);
+    await models.moderationConfigs.updateOne({_id:'policy'},{settings:{...initial,mode:'auto',sample:0}});
+    assert.equal((await admin.call(url,{ids})).queued,1);
+    assert.equal((await admin.call(url,{ids})).queued,0);
+    const good=async()=>({content:0,quality:0,mismatch:0,issues:[],complete:true});
+    while(await processNext(good)) {}
+    assert.equal((await models.moderationJobs.findById(doc.id))?.priority,0);
+    assert.equal((await models.docs.findById(doc.id))?.status,'pending');
+    assert.equal((await admin.call(url,{ids})).queued,0);
+    assert.equal(await models.moderationJobs.findById(approved.id),null);
+  });
   await t.test('transaction oversight is private, versioned and cannot change wallets',async()=>{
     const path='/admin/transactions';
     await seller.call(path,undefined,403);

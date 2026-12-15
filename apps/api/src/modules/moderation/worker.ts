@@ -24,8 +24,8 @@ export async function processNext(ask?:typeof gemini) {
       return true;
     }
     const {result,vector}=await analyze(doc,settings,ask);
-    const sampled=!result.priority && settings.mode==='auto' && Math.random()*100<settings.sample;
-    const auto=!result.priority && settings.mode==='auto' && !sampled;
+    const sampled=!job.reviewOnly && !result.priority && settings.mode==='auto' && Math.random()*100<settings.sample;
+    const auto=!job.reviewOnly && !result.priority && settings.mode==='auto' && !sampled;
     const inspection=auto?await inspectPendingPdf(id):undefined;
     await mongoose.connection.transaction(async session=>{
       // Serializes concurrent workers against config changes and duplicate approvals.

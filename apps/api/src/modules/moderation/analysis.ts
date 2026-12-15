@@ -1,6 +1,7 @@
 import { PDFParse } from 'pdf-parse';
 import { z } from 'zod';
 import { models } from '../../models.js';
+import { HttpError } from '../../middlewares/errors.js';
 import { gemini } from '../ai/gemini.js';
 import { pdfBytes } from '../media/storage.js';
 import { activeCopies } from './physical.js';
@@ -73,9 +74,11 @@ export async function analyze(doc:Doc,cfg:Config,ask=gemini) {
   let ai;
   try {
     const media=bytes?{mimeType:'application/pdf',data:bytes.toString('base64')}:await coverData(doc.cover||'');
-    ai=reply.parse(await ask(prompt,{title:doc.title,subject:doc.subject,category:doc.category},media));
-  } catch {
-    reasons.push('Chưa phân tích được bằng Gemini. Admin cần kiểm tra.');
+    ai=reply.parse(await ask(prompt,{title:doc.title,subject:doc.subject,category:doc.category,description:doc.description},media));
+  } catch (err) {
+    reasons.push(err instanceof HttpError ? err.message : ask===gemini && !process.env.GEMINI_API_KEY?.trim()
+      ? 'Máy chủ thiếu GEMINI_API_KEY. Admin cần kiểm tra.'
+      : 'Không đọc được ảnh bìa hoặc phản hồi Gemini. Admin cần kiểm tra.');
     return {vector,result:{...stats,priority:duplicate>=cfg.verySimilar?2:1,reasons,error:true}};
   }
   if(!ai.complete) reasons.push('AI chưa đánh giá đầy đủ.');

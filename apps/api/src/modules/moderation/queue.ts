@@ -18,8 +18,8 @@ export async function config() {
   return {version:row.version,settings:settingsSchema.parse(row.settings)};
 }
 
-export async function enqueue(doc:InstanceType<typeof models.docs>,session:ClientSession) {
-  await models.moderationJobs.updateOne({_id:doc.id},{$set:{state:'queued',revision:doc.updatedAt,auto:false,priority:0,sampled:false},
+export async function enqueue(doc:InstanceType<typeof models.docs>,session:ClientSession, reviewOnly=false) {
+  await models.moderationJobs.updateOne({_id:doc.id},{$set:{state:'queued',reviewOnly,revision:doc.updatedAt,auto:false,priority:0,sampled:false},
     $unset:{token:1,result:1,lease:1,configVersion:1}},{upsert:true,session});
   await models.vectors.deleteOne({_id:doc.id},{session});
 }

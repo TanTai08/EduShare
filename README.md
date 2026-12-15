@@ -267,3 +267,9 @@ Chạy API bằng `npm run api` và mở web bằng `npm run web` ở terminal t
 3. Thử đăng trùng sách hoặc tài liệu photo cùng tài khoản, cùng loại và tiêu đề chuẩn hóa khi bài trước còn mở. Sau khi bán xong có thể đăng bản tiếp theo.
 4. Để so khớp với PDF cũ đã duyệt, chạy `npm run db:index-moderation -w @edushare/api` từ thư mục gốc. Lệnh đọc tệp và ghi chỉ mục MongoDB, bỏ qua mục đã có, không phát điểm. Kiểm tra số lỗi trước khi cân nhắc bật **Tự duyệt**. Chế độ này có thể công khai bài và cấp thưởng theo quy định, mặc định giữ lại ngẫu nhiên 10% bài đủ điều kiện để kiểm tra thủ công.
 5. Mở **Giao dịch**, tìm mã giao dịch, xem lịch hẹn, mở và đóng hồ sơ tranh chấp. Ghi chú nội bộ không tự hủy giao dịch hay thay đổi ví. Trong **EduPoints**, đối chiếu giữ, chuyển, hoàn, thưởng và kiểm tra cảnh báo trùng. Biến động cũ có thể thiếu số dư sau giao dịch. Xuất CSV theo bộ lọc trên web, các chỉ số đầu trang tính cho toàn hệ thống.
+
+#### Kiểm tra rủi ro trên dữ liệu mẫu
+
+- Bài cũ có trạng thái **Chưa quét**. Trong **Kiểm duyệt AI**, chọn **Quét … bài chưa quét trên trang này**. Chỉ bài chờ duyệt chưa có lượt quét trên trang hiện tại được thêm. Quét thủ công chỉ đưa ra đề xuất, kể cả khi bật Tự duyệt. Nếu lần trước gặp lỗi, mở chi tiết và quét lại.
+- Trên database demo có sinh viên `demo.danang@edushare.example`, chọn **Thử nghiệm**, cấu hình khóa Gemini ở API rồi chạy `npm run seed:moderation -w @edushare/api`. Lệnh ghi 5 bài chờ duyệt kèm PDF mẫu vào MongoDB đang cấu hình. Các bài này được đưa thẳng vào hàng đợi. Không dùng database thật cho bước tạo mẫu. Chạy lại sẽ bỏ qua tệp mẫu đã có.
+- Tìm `[Demo` để xem bài bình thường, bản trùng tệp, trang lặp, trang ít chữ và tài liệu sinh học gắn tiêu đề Java. Khi có khóa, Gemini nhận nội dung PDF và thông tin bài để đánh giá. Khi thiếu khóa, kiểm tra tệp trùng và thống kê trang vẫn chạy. Không phê duyệt các bài mẫu nếu muốn tránh phát điểm.

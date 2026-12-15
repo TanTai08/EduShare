@@ -25,9 +25,23 @@ function verdict(job?:Job){
   if(!job.result) return job.state==='running'?'Đang quét':job.state==='queued'?'Chờ quét':'Đã đóng';
   return ['Đề xuất duyệt','Cần kiểm tra','Ưu tiên cao','Tạm giữ'][job.priority];
 }
+const scanningQueue = (data: Queue) => data.mode !== 'off' &&
+  data.rows.some(row => row.job?.state === 'queued' || row.job?.state === 'running');
+
 export function Screening({api,version,update,desktop,open}:Props&{open:(id:string)=>void}){
   const [filter,setFilter]=useState('pending'),[page,setPage]=useState(1),[q,search]=useState('');
-  const data=useData<Queue>(api,'/admin/screening?filter='+filter+'&page='+page+'&q='+encodeURIComponent(useDebounced(q)),version);
+  const data=useData<Queue>(api,'/admin/screening?filter='+filter+'&page='+page+'&q='+encodeURIComponent(useDebounced(q)),version,scanningQueue);
+  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  const rows=data.data?.rows||[];
+  const ids=rows.filter(row=>row.status==='pending'&&!row.job).map(row=>row.id);
+  async function scan(){
+    setBusy(true);
+    try{
+      const result=await api<{queued:number}>('/admin/screening/batch','POST',{ids});
+      setMessage('Đã đưa '+result.queued+' bài vào hàng đợi. Admin quyết định duyệt.');
+      update();
+    }catch(e){setMessage((e as Error).message)}finally{setBusy(false)}
+  }
   return <>
     {heading('Kiểm duyệt AI','Ưu tiên các bài có rủi ro cao.',<Action label="Cập nhật" icon="refresh" onPress={update}/>)}
     {data.data && <MetricGrid wide={desktop} items={[
@@ -38,6 +52,9 @@ export function Screening({api,version,update,desktop,open}:Props&{open:(id:stri
         selected={filter} choose={v=>{setFilter(v);setPage(1)}}/>
       <Search value={q} onChange={v=>{search(v);setPage(1)}} placeholder="Tìm bài hoặc người đăng"/>
       {renderResult(data,d=><>
+        {message!=='' && <Text style={s.body}>{message}</Text>}
+        {d.mode==='off' && <Text style={s.body}>Đang tạm dừng. Bật Thử nghiệm trong Cấu hình AI để quét.</Text>}
+        {ids.length>0 && <Action label={'Quét '+ids.length+' bài chưa quét trên trang này'} kind="strong" disabled={busy||d.mode==='off'} onPress={scan}/>}
         {!d.rows.length && <Empty label="Không có bài phù hợp."/>}
         {d.rows.map(row=><View key={row.id} style={[layout.tableRow,!desktop&&layout.mobileRow]}>
           <View style={desktop&&s.flex}><Text style={s.bold}>{row.title}</Text><Text style={s.muted}>{row.name} · {dateTime(row.updatedAt)}</Text></View>

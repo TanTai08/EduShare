@@ -22,13 +22,32 @@ moderationRouter.post('/admin/screening/config',async(req,res)=>{
   });
   res.json({ok:true});
 });
+// Scan only the pending rows visible to the admin. Never publish from a manual scan.
+moderationRouter.post('/admin/screening/batch',async(req,res)=>{
+  const actor=await requireAdmin(req);
+  const {ids}=z.object({ids:z.array(objectId).min(1).max(10)}).parse(req.body);
+  if((await config()).settings.mode==='off') fail(409,'Hãy bật chế độ Thử nghiệm trong Cấu hình AI.');
+  const queued=await mongoose.connection.transaction(async session=>{
+    const docs=await models.docs.find({_id:{$in:ids},status:'pending'}).select('updatedAt').session(session);
+    let count=0;
+    for(const doc of docs){
+      if(await models.moderationJobs.exists({_id:doc.id}).session(session)) continue;
+      await enqueue(doc,session,true);
+      await models.moderationLog.create([{actor:actor.id,kind:'screen',action:'batch',target:doc.id}],{session});
+      count++;
+    }
+    return count;
+  });
+  res.json({queued});
+});
+
 moderationRouter.post('/admin/screening/:id/retry',async(req,res)=>{
   const user=await requireAdmin(req);
   const id=objectId.parse(req.params.id);
   await mongoose.connection.transaction(async session=>{
     const doc=await models.docs.findOne({_id:id,status:'pending'}).session(session)||fail(409,'Bài đã xử lý.');
     if(await models.moderationJobs.exists({_id:id,state:{$in:['running','queued']}}).session(session)) fail(409,'Bài đã nằm trong hàng đợi.');
-    await enqueue(doc,session);
+    await enqueue(doc,session,true);
     await models.moderationLog.create([{actor:user.id,kind:'screen',action:'retry',target:id}],{session});
   });
   res.json({ok:true});

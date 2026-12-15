@@ -21,6 +21,8 @@ import { StatsScreen } from './StatsScreen';
 
 const memberBlank = { name: '', email: '', password: '', schoolId: legacySchools[0].id as string };
 const limit = 6;
+const scanningPost = (post: Post) => post.job?.state === 'queued' || post.job?.state === 'running';
+
 export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, logoutError }: {
   api: Api; endpoint: string; me: { name: string; avatar?: string }; logout: () => void; logoutBusy: boolean; logoutError: string;
 }) {
@@ -109,6 +111,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     set(list.includes(key) ? list.filter(entry => entry !== key) : [...list, key]);
   }
   useEffect(() => {
+    if (Platform.OS !== 'android') return;
     const event = BackHandler.addEventListener('hardwareBackPress', () => {
       if (postId) { backPost(); return true; }
       if (userId || reportId) { setUserId(''); setReportId(''); setNote(''); return true; }
@@ -133,7 +136,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   const users = useData<Page<Member>>(api, tab === 'users' ? '/admin/users?' + usersQuery + listPage : '', version);
   const reports = useData<Page<Report>>(api, tab === 'reports' ? '/admin/reports?' + reportsQuery + listPage : '', version);
   const recent = useData<Page<Post>>(api, tab === 'overview' ? '/admin/posts?status=pending&limit=3' : '', version);
-  const post = useData<Post>(api, postId ? '/admin/posts/' + postId : '', version);
+  const post = useData<Post>(api, postId ? '/admin/posts/' + postId : '', version, scanningPost);
   const account = useData<AccountDetail>(api, userId ? '/admin/users/' + userId : '', version);
   const report = useData<Report>(api, reportId ? '/admin/reports/' + reportId : '', version);
   const stats = useData<Stats>(api, ['overview', 'stats', 'reports', 'posts'].includes(tab) ? '/admin/stats?days=' + (tab === 'stats' ? days : 7) : '', version);

@@ -7,7 +7,7 @@ export const models = {
   },{timestamps:true})),
   moderationJobs: mongoose.model('ModerationJob', new Schema({
     _id:String, state:String, lease:Date, token:String, revision:Date, result:Schema.Types.Mixed,
-    priority:Number, auto:Boolean, configVersion:Number, sampled:Boolean,
+    reviewOnly:Boolean, priority:Number, auto:Boolean, configVersion:Number, sampled:Boolean,
   },{timestamps:true}).index({state:1,lease:1})),
   vectors: mongoose.model('DocumentVector', new Schema({
     _id:String, hash:String, terms:Schema.Types.Mixed, revision:Date,
