@@ -17,11 +17,11 @@ export function ReportsScreen({ overview, stats, desktop, columns, busy, reports
 }) {
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
   return <>
-    {heading('Báo cáo vi phạm', headings.reports.subtitle, <Action label="Xuất báo cáo" icon="download-outline" disabled={busy} onPress={reportsExport} />)}
+    {heading('Báo cáo vi phạm', headings.reports.subtitle, <Action label="Xuất báo cáo" kind="strong" icon="download-outline" disabled={busy} onPress={reportsExport} />)}
     {desktop && overview && <MetricGrid wide items={[
-      { title: 'Đang mở', value: overview.reports + overview.reviewing }, { title: 'Ưu tiên cao', value: overview.high },
-      { title: 'Đã xử lý trong 7 ngày', value: stats.data?.resolved.count ?? '—' },
-      { title: 'Thời gian xử lý TB', value: stats.data?.averageHours == null ? '—' : number(Math.round(stats.data.averageHours * 10) / 10) + ' giờ' },
+      { icon: 'flag-outline', title: 'Đang mở', value: overview.reports + overview.reviewing }, { icon: 'warning-outline', title: 'Ưu tiên cao', value: overview.high },
+      { icon: 'checkmark-circle-outline', title: 'Đã xử lý trong 7 ngày', value: stats.data?.resolved.count ?? '—' },
+      { icon: 'time-outline', title: 'Thời gian xử lý TB', value: stats.data?.averageHours == null ? '—' : number(Math.round(stats.data.averageHours * 10) / 10) + ' giờ' },
     ]} />}
     {!desktop && !!overview?.high && <View style={layout.bulk}><Icon name="flag-outline" /><View style={s.flex}><Text style={s.bold}>{number(overview.high)} báo cáo ưu tiên cao</Text><Text style={s.muted}>Xem xét bản quyền và dấu hiệu lừa đảo trước.</Text></View></View>}
     <View style={[layout.split, columns && layout.splitRow]}>
@@ -68,7 +68,7 @@ export function ReportDetail({ item, note, setNote, busy, openPost, setPhoto, on
     {item.status === 'resolved' ? <><Pill value={item.resolution || 'resolved'} />{!!item.note && <Text style={s.body}>{item.note}</Text>}</> : <>
       <Field label="Ghi chú xử lý" value={note} onChange={setNote} multiline />
       <View style={s.wrap}>
-        {item.status === 'pending' && <Action label="Nhận xử lý" disabled={busy} onPress={onReview} />}
+        {item.status === 'pending' && <Action label="Nhận xử lý" kind="strong" disabled={busy} onPress={onReview} />}
         <Action label="Bỏ qua báo cáo" disabled={busy} onPress={onDismiss} />
         <Action label="Gỡ bài đăng" kind="danger" disabled={busy || !note.trim() || item.document?.status !== 'approved'} onPress={onRemove} />
       </View>

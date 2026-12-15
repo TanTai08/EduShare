@@ -14,7 +14,7 @@ export function OverviewScreen({ desktop, columns, name, overview, stats, recent
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
   return <>
     {heading('Tổng quan', headings.overview.subtitle, <Text style={s.muted}>{date(new Date().toISOString())}</Text>)}
-    {overview && <MetricGrid wide={desktop} items={[
+    {overview && <MetricGrid highlight={2} wide={desktop} items={[
       { title: 'Người dùng', icon: 'people-outline', value: overview.users, hint: stats.data && '+' + number(stats.data.members.count) + ' trong 7 ngày' },
       { title: 'Tài liệu đã duyệt', icon: 'book-outline', value: overview.approved, hint: stats.data && '+' + number(stats.data.posts.count) + ' trong 7 ngày' },
       { title: 'Chờ duyệt', icon: 'time-outline', value: overview.pending, hint: number(overview.pendingToday) + ' bài mới hôm nay' },

@@ -69,12 +69,12 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
 
   return <SafeAreaView style={auth.shell}>
     <KeyboardAvoidingView style={auth.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView key={page + (register ? step : '')} keyboardShouldPersistTaps="handled" contentContainerStyle={[auth.scroll, desktop && auth.web]}>
+      <ScrollView key={page + (register ? step : '')} keyboardShouldPersistTaps="handled" contentContainerStyle={[auth.scroll, desktop && auth.web, desktop && !register && {alignItems: 'center'}]}>
         {desktop && <View style={auth.webArt}>
           <Image source={require('../../../../assets/library-hero.webp')} style={auth.webImage} resizeMode="cover" />
           <View style={auth.webCaption}>
             <Ionicons name="book-outline" color="#F4AC35" size={29} />
-            <Text style={auth.webBrand}>EduShare</Text>
+            <Text style={auth.webBrand}>Học liệu ngay trong tầm tay.</Text>
             <Text style={auth.welcomeCaption}>Học liệu toàn quốc · Giao dịch nội vùng</Text>
           </View>
         </View>}
@@ -91,8 +91,9 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
             </View>}
             {!register && <View style={auth.backSpace} />}
           </View>
-          <View style={[auth.content, !register && auth.loginContent]}>
+          <View style={[auth.content, !register && auth.loginContent, desktop && !register && auth.webLogin]}>
             <View style={auth.intro}>
+              {desktop && !register && <Text style={{color: '#226448', fontSize: 11, fontWeight: '800', letterSpacing: 1.2}}>TÀI KHOẢN EDUSHARE</Text>}
               <Text accessibilityRole="header" style={auth.heading}>{academic ? 'Khu vực & Trường học' : register ? 'Tạo tài khoản mới' : 'Chào mừng trở lại'}</Text>
               <Text style={auth.description}>{academic ? 'Chọn trường và ngành để tìm học liệu phù hợp tại khu vực của bạn.' :
                 register ? 'Điền thông tin cá nhân để bắt đầu chia sẻ và trao đổi học liệu.' :
@@ -118,7 +119,7 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
             {!!(notice || (register && !academic && basicError)) &&
               <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.notice}>{notice || basicError}</Text>}
             {!register && <AuthButton label={busy ? 'Đang xử lý…' : 'Đăng nhập'} onPress={submit} disabled={busy} />}
-            <View style={auth.footer}>
+            <View style={[auth.footer, desktop && !register && {marginTop: 6}]}>
               {academic && <AuthButton label={busy ? 'Đang xử lý…' : 'Hoàn tất & Khám phá'} onPress={submit} disabled={busy || !educationReady} />}
               {register && !academic && <AuthButton label="Tiếp tục" icon="arrow-forward" onPress={advance} disabled={busy} />}
               {!academic && <SwitchAuth prompt={register ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}
@@ -196,9 +197,9 @@ const auth = StyleSheet.create({
   webArt: { width: '43%', borderRadius: 21, minHeight: 610, justifyContent: 'flex-end', overflow: 'hidden', backgroundColor: '#0F3D2E' },
   webImage: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   webCaption: { backgroundColor: '#0f3d2ef2', alignItems: 'flex-start', padding: 23, gap: 8 },
-  webBrand: { fontSize: 31, color: '#fff', fontWeight: '800' },
+  webBrand: { fontSize: 26, color: '#fff', fontWeight: '800' },
   main: { flexGrow: 1, minWidth: 0 },
-  webMain: { flex: 1, minHeight: 610, borderRadius: 21, borderWidth: 1, borderColor: '#D6E8DF', overflow: 'hidden' },
+  webMain: { flex: 1, backgroundColor: '#fff', boxShadow: '0 8px 28px rgba(15,61,46,0.08)', minHeight: 610, borderRadius: 21, borderWidth: 1, borderColor: '#D6E8DF', overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, paddingBottom: 15, paddingHorizontal: 18 },
   back: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D6E8DF', backgroundColor: '#fff' },
   backSpace: { width: 38 },
@@ -210,6 +211,7 @@ const auth = StyleSheet.create({
   progressComplete: { width: '100%' },
   progressLabel: { color: '#1B7F5A', fontSize: 12, fontWeight: '700' },
   content: { flexGrow: 1, gap: 12, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, backgroundColor: '#F6FAF8' },
+  webLogin: { backgroundColor: '#fff', paddingHorizontal: 38, paddingTop: 50, gap: 18 },
   loginContent: { paddingTop: 24, borderTopLeftRadius: 27, borderTopRightRadius: 27 },
   intro: { gap: 5, paddingBottom: 6 },
   heading: { color: '#10241B', fontSize: 26, lineHeight: 31, fontWeight: '800', letterSpacing: -0.3 },

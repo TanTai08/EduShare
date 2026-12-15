@@ -22,18 +22,20 @@ export function ModerationScreen({ desktop, overview, stats, busy, postStatus, q
 }) {
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
   return <>
-    {heading('Duyệt bài đăng', headings.posts.subtitle, <Action label="Xuất danh sách" icon="download-outline" disabled={busy} onPress={postsExport} />)}
+    {heading('Duyệt bài đăng', headings.posts.subtitle, <Action label="Xuất danh sách" kind="strong" icon="download-outline" disabled={busy} onPress={postsExport} />)}
     {desktop && overview && <MetricGrid wide items={[
-      { title: 'Chờ duyệt', value: overview.pending }, { title: 'Bài mới hôm nay', value: overview.pendingToday },
-      { title: 'Đã duyệt trong 7 ngày', value: stats.data?.posts.count ?? '—' }, { title: 'Yêu cầu chỉnh sửa', value: overview.revision },
+      { icon: 'time-outline', title: 'Chờ duyệt', value: overview.pending }, { icon: 'today-outline', title: 'Bài mới hôm nay', value: overview.pendingToday },
+      { icon: 'checkmark-circle-outline', title: 'Đã duyệt trong 7 ngày', value: stats.data?.posts.count ?? '—' }, { icon: 'create-outline', title: 'Yêu cầu chỉnh sửa', value: overview.revision },
     ]} />}
     <Panel>
       <Choices options={[{ key: '', label: 'Tất cả' }, ...postFilters.map(key => ({ key, label: labels[key] + (key === 'pending' && overview ? ' (' + number(overview.pending) + ')' : '') }))]}
         selected={postStatus} choose={onStatus} />
-      <Search value={query} onChange={search} placeholder="Tìm tên tài liệu, người đăng…" />
+      <View style={desktop ? s.row : s.stack}>
+      <View style={desktop && s.flex}><Search value={query} onChange={search} placeholder="Tìm tên tài liệu, người đăng…" /></View>
       <View style={s.wrap}>
         <Action label="Bộ lọc" icon="options-outline" onPress={toggleFilters} />
         <Action label={ascending ? 'Cũ nhất ↑' : 'Mới nhất ↓'} onPress={toggleOrder} />
+      </View>
       </View>
       {showFilters && <View style={s.stack}>
         <Text style={s.label}>DANH MỤC</Text><Choices options={options(['', ...(overview?.categories || [])])} selected={category} choose={onCategory} />

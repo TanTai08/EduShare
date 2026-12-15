@@ -73,7 +73,13 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
       </Pressable>
     </View>
 
-    <View style={s.search}>
+    <View style={desktop ? s.discoveryHero : undefined}>
+      {desktop && <>
+        <Image accessible={false} source={require('../../../../assets/library-hero.webp')} resizeMode="cover" style={s.heroArt} />
+        <Text style={s.heroTitle}>Bạn muốn học gì hôm nay?</Text>
+        <Text style={s.heroCaption}>Tìm giáo trình, đề cương và tài liệu từ cộng đồng sinh viên.</Text>
+      </>}
+    <View style={[s.search, desktop && {width: '70%'}]}>
       <Ionicons name="search-outline" color="#46645A" size={19} />
       <TextInput accessibilityLabel="Tìm tài liệu" placeholder="Tìm tài liệu, giáo trình..." placeholderTextColor="#5C756C"
         value={q} onChangeText={setQ} returnKeyType="search" maxLength={100} style={s.input} />
@@ -86,15 +92,17 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
       </Pressable>
     </View>
 
+    </View>
+
     <View style={s.categoryRow}>
       {categories.map(item => {
         const selected = item.id === category;
         return <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title}
           accessibilityState={{ selected }} aria-pressed={selected} onPress={() => onCategory(item.id)}
           style={({ pressed }) => [s.category, desktop && s.categoryWide, { backgroundColor: selected ? '#136851' : item.surface }, pressed && s.pressed]}>
-          {'image' in item ? <Image accessible={false} source={item.image} resizeMode="contain" style={s.categoryImage} /> :
-            <View style={s.digitalArt}><Ionicons name="document-text" size={46} color={selected ? '#D6F2F7' : '#227ABD'} /></View>}
-          <Text style={[s.categoryLabel, selected && s.onPrimary]}>{item.title}</Text>
+          {'image' in item ? <Image accessible={false} source={item.image} resizeMode="contain" style={[s.categoryImage, desktop && {width: 38, height: 38}]} /> :
+            <View style={desktop ? undefined : s.digitalArt}><Ionicons name="document-text" size={desktop ? 30 : 46} color={selected ? '#D6F2F7' : '#227ABD'} /></View>}
+          <Text style={[s.categoryLabel, desktop && {flexShrink: 1}, selected && s.onPrimary]}>{item.title}</Text>
           {selected && <View pointerEvents="none" style={s.check}>
             <Ionicons name="checkmark" color="#136851" size={11} />
           </View>}
@@ -127,7 +135,7 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recentRow}>
         {newest.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Tài liệu mới: ' + item.title}
-          onPress={() => onOpen(item)} style={({ pressed }) => [s.recentCard, pressed && s.pressed]}>
+          onPress={() => onOpen(item)} style={({ pressed }) => [s.recentCard, desktop && {width: 292, minHeight: 144}, pressed && s.pressed]}>
           <View style={s.recentCover}><BookCover doc={item} /></View>
           <View style={s.recentBody}>
             <Text numberOfLines={2} style={s.cardTitle}>{item.title}</Text>
@@ -266,7 +274,11 @@ const s = StyleSheet.create({
   categoryRow: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
   category: { flex: 1, minWidth: 0, minHeight: 108, paddingHorizontal: 4, paddingVertical: 7,
     alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 15 },
-  categoryWide: { minHeight: 128 },
+  categoryWide: { flexDirection: 'row', minHeight: 70, paddingHorizontal: 14, gap: 8 },
+  discoveryHero: { backgroundColor: '#0F3D2E', padding: 24, borderRadius: 18, overflow: 'hidden', gap: 10 },
+  heroArt: {position: 'absolute', right: 0, top: 0, width: '29%', height: '100%' },
+  heroTitle: {color: '#fff', fontSize: 28, fontWeight: '800', width: '70%' },
+  heroCaption: {color: '#D8F2E2', width: '70%', fontSize: 14, marginBottom: 5 },
   categoryImage: { width: '94%', maxWidth: 75, height: 57 },
   digitalArt: { height: 57, justifyContent: 'center', alignItems: 'center' },
   categoryLabel: { textAlign: 'center', color: '#182E27', fontSize: 12, lineHeight: 16, fontWeight: '800' },

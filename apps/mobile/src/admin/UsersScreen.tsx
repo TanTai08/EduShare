@@ -84,6 +84,7 @@ export function UsersScreen({
       {overview && (
         <MetricGrid
           wide={desktop}
+          highlight={Math.max(0, ['', 'active', 'restricted', 'locked'].indexOf(userStatus))}
           items={[
             { title: 'Tổng tài khoản', value: overview.users, icon: 'people-outline' },
             { title: 'Hoạt động', value: overview.active, icon: 'person-circle-outline' },

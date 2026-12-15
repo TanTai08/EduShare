@@ -7,7 +7,7 @@ export function PostRow({ item, desktop, compact = false, selected = false, show
   item: Post; desktop: boolean; compact?: boolean; selected?: boolean; showStatus?: boolean; onSelect?: () => void; onOpen: () => void;
 }) {
   const canSelect = !compact && item.status === 'pending';
-  return <View key={item.id} style={[layout.tableRow, !desktop && layout.mobileRow]}>
+  return <View key={item.id} style={[layout.tableRow, !desktop && layout.mobileRow, selected && layout.selected]}>
     <View style={[s.row, { flex: desktop ? 2 : undefined, minWidth: 0 }]}>
       {canSelect && <Pressable accessibilityRole="checkbox" accessibilityLabel={'Chọn ' + item.title} accessibilityState={{ checked: selected }}
         onPress={onSelect}><Icon name={selected ? 'checkbox' : 'square-outline'} /></Pressable>}

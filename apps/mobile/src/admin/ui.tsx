@@ -15,13 +15,13 @@ export function Icon({ name, size = 19, color = colors.navy }: { name: IconName;
   return <Ionicons name={name} size={size} color={color} />;
 }
 export function Action({ label, onPress, icon, kind = 'plain', disabled = false }: {
-  label: string; onPress: () => void; icon?: IconName; kind?: 'plain' | 'strong' | 'danger' | 'text'; disabled?: boolean;
+  label: string; onPress: () => void; icon?: IconName; kind?: 'plain' | 'strong' | 'danger' | 'text' | 'destructive'; disabled?: boolean;
 }) {
   return <TextButton label={label} accessibilityLabel={label} disabled={disabled} onPress={onPress}
     leading={icon && <Icon name={icon} size={16} color={kind === 'danger' ? colors.red : kind === 'strong' ? colors.white : colors.navy} />}
-    labelStyle={[s.actionText, kind === 'strong' && { color: colors.white }, kind === 'danger' && { color: colors.red }]}
+    labelStyle={[s.actionText, (kind === 'strong' || kind === 'destructive') && { color: colors.white }, kind === 'danger' && { color: colors.red }]}
     style={({ pressed }) => [
-      s.action, kind === 'strong' && s.strong, kind === 'danger' && s.danger, kind === 'text' && s.textAction,
+      s.action, kind === 'destructive' && { backgroundColor: colors.red, borderColor: colors.red }, kind === 'strong' && s.strong, kind === 'danger' && s.danger, kind === 'text' && s.textAction,
       (disabled || pressed) && { opacity: disabled ? 0.45 : 0.72 },
     ]} />;
 }
@@ -80,14 +80,18 @@ export function MetricGrid({ items, wide, highlight=0 }: { highlight?: number; i
 export function Chart({ rows, both }: { rows: Stats['timeline']; both?: boolean }) {
   const max = Math.max(1, ...rows.flatMap(row => both ? [row.members, row.posts] : [row.members]));
   return <>
-    <View style={s.wrap}>{both && <Text style={s.muted}>● Thành viên</Text>}<Text style={s.legend}>{both ? '● Tài liệu đã duyệt' : '● Thành viên mới'}</Text></View>
+    <View style={s.wrap}>{both && <Text style={s.muted}><Text style={{color: colors.navy}}>●</Text> Thành viên</Text>}<Text style={s.legend}><Text style={{color: colors.yellow}}>●</Text>{both ? ' Tài liệu đã duyệt' : ' Thành viên mới'}</Text></View>
     <View style={s.chart}>
       <View pointerEvents="none" style={s.chartLines}>{[0, 1, 2, 3].map(n => <View key={n} style={s.chartLine} />)}</View>
       {rows.map((row, i) => <View key={row.date} style={s.chartColumn} accessible
         accessibilityLabel={row.date + ', ' + row.members + ' thành viên' + (both ? ', ' + row.posts + ' tài liệu' : '')}>
         <View style={s.bars}>
-          <View style={[s.bar, { height: row.members ? Math.max(2, row.members / max * 95) : 0, backgroundColor: both ? colors.navy : colors.yellow }]} />
-          {both && <View style={[s.bar, { height: row.posts ? Math.max(2, row.posts / max * 95) : 0, backgroundColor: colors.yellow }]} />}
+          <View style={[s.bar, { height: row.members ? Math.max(2, row.members / max * 95) : 0, backgroundColor: both ? colors.navy : colors.yellow }]}>
+            {rows.length <= 7 && row.members > 0 && <Text style={s.barValue}>{row.members}</Text>}
+          </View>
+          {both && <View style={[s.bar, { height: row.posts ? Math.max(2, row.posts / max * 95) : 0, backgroundColor: colors.yellow }]}>
+            {rows.length <= 7 && row.posts > 0 && <Text style={s.barValue}>{row.posts}</Text>}
+          </View>}
         </View>
         <Text style={s.chartDate}>{rows.length <= 7 || i % 7 === 0 || i === rows.length - 1 ? row.date.slice(8) + '/' + row.date.slice(5, 7) : ''}</Text>
       </View>)}
@@ -118,7 +122,7 @@ export const s = StyleSheet.create({
   muted: { fontSize: 12, color: colors.muted, lineHeight: 18 },
   body: { fontSize: 14, color: colors.navy, lineHeight: 21 },
   label: { fontSize: 11, fontWeight: '700', letterSpacing: 0.9, color: colors.muted },
-  panel: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 16, gap: 14, minWidth: 0 },
+  panel: { boxShadow: '0 3px 12px rgba(15,61,46,0.05)', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 16, gap: 14, minWidth: 0 },
   action: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 39, gap: 6,
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 8 },
   strong: { backgroundColor: colors.green, borderColor: colors.green },
@@ -137,10 +141,10 @@ export const s = StyleSheet.create({
   field: { gap: 5 },
   input: { fontSize: 14, borderWidth: 1, minHeight: 42, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 11, color: colors.ink },
   multiline: { minHeight: 78, paddingVertical: 10, textAlignVertical: 'top' },
-  choice: { borderRadius: 8, minHeight: 36, justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
-  choiceActive: { backgroundColor: colors.mint, borderColor: colors.green },
+  choice: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 9, borderBottomWidth: 3, borderColor: 'transparent' },
+  choiceActive: { borderColor: colors.green },
   choiceText: { fontSize: 12, color: colors.muted, fontWeight: '600' },
-  choiceTextActive: { color: colors.green },
+  choiceTextActive: { color: colors.railActive, fontWeight: '800' },
   metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   metricWide: { flexWrap: 'nowrap' },
   metric: { flexBasis: '46%', flexGrow: 1, borderRadius: 12, borderWidth: 1, borderColor: colors.line, gap: 5, padding: 15, backgroundColor: colors.white, minHeight: 106 },
@@ -151,6 +155,7 @@ export const s = StyleSheet.create({
   chart: { flexDirection: 'row', position: 'relative', height: 126, alignItems: 'flex-end', gap: 3 },
   chartColumn: { flex: 1, minWidth: 0, alignItems: 'center', gap: 5 },
   bars: { flexDirection: 'row', width: '84%', height: 101, alignItems: 'flex-end', justifyContent: 'center', gap: 3 },
+  barValue: { position: 'absolute', top: -15, alignSelf: 'center', color: colors.navy, fontSize: 10, fontWeight: '700' },
   bar: { flex: 1, maxWidth: 24, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   chartDate: { minHeight: 16, color: colors.muted, fontSize: 9 },
   chartLines: { position: 'absolute', top: 6, bottom: 20, left: 0, right: 0, justifyContent: 'space-between' },

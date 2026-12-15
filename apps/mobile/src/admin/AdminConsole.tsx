@@ -200,7 +200,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   }
   function changeAccountStatus(item: AccountDetail, status: string) {
     setConfirmation({ title: (status==='active'?'Khôi phục':status==='locked'?'Khóa':'Hạn chế') + ' tài khoản?', description: item.name + '\nLý do xử lý · ' + note.trim(),
-      label: 'Xác nhận', danger: status === 'locked', action: async () => {
+      label: status === 'active' ? 'Khôi phục' : status === 'locked' ? 'Khóa tài khoản' : 'Hạn chế', danger: status === 'locked', action: async () => {
         await api('/admin/users/' + item.id + '/status', 'PATCH', { status, reason: note });
         setNote(''); update();
       },
@@ -257,7 +257,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
               if (globalQuery.trim()) go(tab === 'users' ? 'users' : 'posts', globalQuery.trim());
             }} /></View>
             <Pressable accessibilityRole="button" accessibilityLabel="Báo cáo vi phạm" onPress={() => go('reports')}><Icon name="notifications-outline" size={22} /></Pressable>
-          </> : <View style={[layout.brand, s.flex]}><View style={layout.logo}><Icon name="book-outline" color={colors.white} size={20} /></View>
+          </> : <View style={[layout.brand, s.flex]}><View style={layout.logo}><Icon name="book-outline" color={colors.navy} size={20} /></View>
             <View><Text style={layout.mobileBrand}>EduShare</Text><Text style={s.label}>QUẢN TRỊ</Text></View></View>}
           <Pressable accessibilityRole="button" accessibilityLabel="Phiên quản trị" style={s.row} onPress={() => go('settings')}>
             <Avatar person={me} />{desktop && <View><Text style={s.bold}>{me.name}</Text><Text style={s.muted}>Quản trị viên</Text></View>}
@@ -310,9 +310,18 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     </Modal>
     <Modal visible={!!confirmation} transparent animationType="fade" onRequestClose={() => setConfirmation(undefined)}>
       {!!confirmation && <View style={layout.overlay}><View style={layout.dialog}>
-        <Text accessibilityRole="header" style={s.h2}>{confirmation.title}</Text><Text style={s.body}>{confirmation.description}</Text>
-        <View style={s.wrap}><Action label="Hủy" onPress={() => setConfirmation(undefined)} />
-          <Action label={confirmation.label} disabled={busy} kind={confirmation.danger ? 'danger' : 'strong'} onPress={() => {
+        <View style={s.between}>
+          <View style={[s.metricIcon, confirmation.danger && {backgroundColor: colors.pink}]}>
+            <Icon name={confirmation.danger ? 'warning-outline' : 'shield-checkmark-outline'} color={confirmation.danger ? colors.red : colors.navy} size={24} />
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Đóng hộp thoại" onPress={() => setConfirmation(undefined)} style={{padding: 9}}>
+            <Icon name="close" color={colors.muted} />
+          </Pressable>
+        </View>
+        <Text accessibilityRole="header" style={s.h2}>{confirmation.title}</Text>
+        <ScrollView style={{flexShrink: 1}}><Text style={s.body}>{confirmation.description}</Text></ScrollView>
+        <View style={[s.wrap, {justifyContent: 'flex-end'}]}><Action label="Hủy" onPress={() => setConfirmation(undefined)} />
+          <Action label={confirmation.label} disabled={busy} kind={confirmation.danger ? 'destructive' : 'strong'} onPress={() => {
             const action = confirmation.action;
             setConfirmation(undefined);
             void perform(action, 'Đã lưu quyết định.');

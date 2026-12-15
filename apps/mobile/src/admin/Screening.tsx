@@ -112,12 +112,12 @@ export function Screening({
         data.data?.mode === 'auto'
           ? 'Bài 0–19 điểm không có cảnh báo sẽ tự duyệt, kể cả khi quét lại.'
           : 'Ưu tiên bài có rủi ro cao. Chế độ hiện tại cần admin xác nhận.',
-        <Action label="Cập nhật" icon="refresh" onPress={update} />,
+        <Action label="Cập nhật" kind="strong" icon="refresh" onPress={update} />,
       )}
       {data.data && (
         <MetricGrid
           wide={desktop}
-          highlight={1}
+          highlight={filter === 'auto' ? 1 : filter === 'high' ? 3 : filter === 'history' ? 0 : 2}
           items={[
             { title: 'Tổng bài gửi', value: data.data.counts.total, icon: 'file-tray-outline' },
             { title: 'AI tự duyệt', value: data.data.counts.auto, icon: 'checkmark-circle-outline' },
@@ -153,7 +153,9 @@ export function Screening({
               }}
             >
               <Text style={[s.bold, { fontSize: 13, color: filter === key ? colors.green : colors.muted }]}>
-                {label}
+                {label}{data.data && key !== 'history' && key !== 'recommended'
+                  ? '  ' + (key === 'high' ? data.data.counts.high : key === 'auto' ? data.data.counts.auto : data.data.counts.pending)
+                  : ''}
               </Text>
             </Pressable>
           ))}
@@ -485,7 +487,10 @@ function Editor({ api, data, update, desktop }: Props & { data: Policy }) {
                   <Text style={s.bold}>{weights[key]}</Text>
                   <Text style={s.muted}>{descriptions[key]}</Text>
                 </View>
-                <Text style={[s.bold, { color: colors.green }]}>{v.weights[key] || 0}%</Text>
+                {desktop && <View style={[layout.progressTrack, {width: '23%'}]}>
+                  <View style={[layout.progressBar, {width: `${Math.max(0, Math.min(100, v.weights[key] || 0))}%`}]} />
+                </View>}
+                <Text style={[s.bold, {color: colors.railActive, minWidth: 44, textAlign: 'right'}]}>{v.weights[key] || 0}%</Text>
               </View>
             ))}
             <Text style={s.muted}>

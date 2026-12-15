@@ -14,15 +14,15 @@ export function StatsScreen({ stats, busy, desktop, columns, days, setDays, stat
 }) {
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
   return <>
-    {heading('Thống kê', headings.stats.subtitle, stats.data && <Action label="Xuất báo cáo" icon="download-outline" disabled={busy} onPress={() => statsExport(stats.data!)} />)}
+    {heading('Thống kê', headings.stats.subtitle, stats.data && <Action label="Xuất báo cáo" kind="strong" icon="download-outline" disabled={busy} onPress={() => statsExport(stats.data!)} />)}
     <Choices options={[7, 14, 30].map(n => ({ key: String(n), label: n + ' ngày' }))} selected={String(days)} choose={key => setDays(Number(key))} />
     {result(stats, value => <>
       <Text style={s.muted}>{date(value.from)} – {date(new Date(new Date(value.to).getTime() - 1).toISOString())}</Text>
       <MetricGrid wide={desktop} items={[
-        { title: 'Thành viên mới', value: value.members.count, hint: change(value.members.count, value.members.previous) },
-        { title: 'Tài liệu đã duyệt', value: value.posts.count, hint: change(value.posts.count, value.posts.previous) },
-        { title: 'Lượt mở tài liệu', value: value.opens.count, hint: change(value.opens.count, value.opens.previous) },
-        { title: 'Báo cáo đã xử lý', value: value.resolved.count, hint: change(value.resolved.count, value.resolved.previous) },
+        { icon: 'people-outline', title: 'Thành viên mới', value: value.members.count, hint: change(value.members.count, value.members.previous) },
+        { icon: 'documents-outline', title: 'Tài liệu đã duyệt', value: value.posts.count, hint: change(value.posts.count, value.posts.previous) },
+        { icon: 'eye-outline', title: 'Lượt mở tài liệu', value: value.opens.count, hint: change(value.opens.count, value.opens.previous) },
+        { icon: 'shield-checkmark-outline', title: 'Báo cáo đã xử lý', value: value.resolved.count, hint: change(value.resolved.count, value.resolved.previous) },
       ]} />
       <View style={[layout.split, columns && layout.splitRow]}>
         <View style={columns && { flex: 1.5 }}><Panel title="Tăng trưởng thành viên" subtitle={number(value.members.count) + ' thành viên mới trong kỳ'}><Chart rows={value.timeline} /></Panel></View>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { type Api, type Page, dateTime, number } from './models';
-import { Action, Choices, Empty, Field, MetricGrid, Pagination, Panel, Search, s } from './ui';
+import { Action, Choices, Empty, Field, MetricGrid, Pagination, Panel, Search, colors, s } from './ui';
 import { layout } from './layout';
 import { heading, keyValue, renderResult } from './screenParts';
 import { useData, useDebounced } from './data';
@@ -133,7 +133,9 @@ export function Operations(props: Props) {
           />
         </View>
         {'amount' in detail ? (
-          <Panel title="Chi tiết biến động điểm">
+          <>
+          {heading('Chi tiết biến động điểm', 'EduPoints')}
+          <Panel title="Thông tin bút toán">
             {keyValue('Thành viên', detail.name)}
             {keyValue('Mã người dùng', detail.user)}
             {keyValue('Nguồn', detail.reason)}
@@ -146,7 +148,7 @@ export function Operations(props: Props) {
               detail.balanceAfter != null ? number(detail.balanceAfter) : 'Bản ghi cũ chưa lưu số dư',
             )}
             <Action
-              label="Lịch sử thành viên"
+              label="Lịch sử thành viên" kind="strong"
               onPress={() => {
                 search(detail.user);
                 show(undefined);
@@ -155,6 +157,7 @@ export function Operations(props: Props) {
               }}
             />
           </Panel>
+          </>
         ) : (
           <Transaction {...props} deal={detail} />
         )}
@@ -171,7 +174,12 @@ export function Operations(props: Props) {
       {data.data && (
         <MetricGrid
           wide={desktop}
-          items={Object.entries(counters).map(([key, title]) => ({ title, value: data.data!.counts[key] }))}
+          items={Object.entries(counters).map(([key, title], index) => ({
+            title, value: data.data!.counts[key],
+            icon: ledger
+              ? (['wallet-outline', 'lock-closed-outline', 'swap-horizontal-outline', 'return-down-back-outline'] as const)[index]
+              : (['swap-horizontal-outline', 'time-outline', 'checkmark-circle-outline', 'warning-outline'] as const)[index],
+          }))}
         />
       )}
       {ledger && data.data && (
@@ -216,6 +224,14 @@ export function Operations(props: Props) {
           (d) => (
             <>
               {!d.rows.length && <Empty label="Không có kết quả phù hợp." />}
+              {desktop && d.rows.length > 0 && (
+                <View style={layout.tableHeading}>
+                  <Text style={[s.label, s.flex]}>{ledger ? 'THÀNH VIÊN' : 'TÀI LIỆU'}</Text>
+                  <Text style={[s.label, s.flex]}>{ledger ? 'NỘI DUNG' : 'NGƯỜI GIAO → NGƯỜI NHẬN'}</Text>
+                  <Text style={[s.label, {width: 108}]}>{ledger ? 'BIẾN ĐỘNG' : 'TRẠNG THÁI'}</Text>
+                  <Text style={[s.label, {width: 90, textAlign: 'center'}]}>THAO TÁC</Text>
+                </View>
+              )}
               {d.rows.map((row) => (
                 <View key={row.id} style={[layout.tableRow, !desktop && layout.mobileRow]}>
                   {'amount' in row ? (
@@ -227,7 +243,7 @@ export function Operations(props: Props) {
                       <View style={desktop && s.flex}>
                         <Text style={s.body}>{row.reason}</Text>
                       </View>
-                      <Text style={s.bold}>{signed(row)} điểm</Text>
+                      <Text style={[s.bold, desktop && {width: 108}, {color: row.amount < 0 ? colors.red : colors.railActive}]}>{signed(row)} điểm</Text>
                     </>
                   ) : (
                     <>
@@ -243,16 +259,16 @@ export function Operations(props: Props) {
                         </Text>
                         <Text style={s.muted}>{row.time}</Text>
                       </View>
-                      <Text style={s.bold}>{row.disputed ? 'Tranh chấp' : states[row.status] || row.status}</Text>
+                      <Text style={[s.bold, desktop && {width: 108}, row.disputed && {color: colors.red}]}>{row.disputed ? 'Tranh chấp' : states[row.status] || row.status}</Text>
                     </>
                   )}
-                  <Action
+                  <View style={desktop && {width: 90}}><Action
                     label="Chi tiết"
                     onPress={() => {
                       show(row);
                       top();
                     }}
-                  />
+                  /></View>
                 </View>
               ))}
               <Pagination page={page} total={d.total} limit={10} go={go} />
