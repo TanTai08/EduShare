@@ -3,9 +3,8 @@ import { Screening, PolicyScreen } from './Screening';
 import { useEffect,useRef,useState } from 'react';
 import { ActivityIndicator,BackHandler,Image,Linking,Modal,Platform,Pressable,ScrollView,Text,View,useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { schools as legacySchools, type AcademicSchool } from '../../../../packages/contracts';
 import { type AccountDetail,type Api,type Member,type Overview,type Page,type Post,type Report,type Stats,dateTime,labels,number,price } from './models';
-import { Action,Avatar,Choices,Empty,Field,Icon,Panel,Search,colors,s } from './ui';
+import { Action,Avatar,Icon,Panel,Search,colors,s } from './ui';
 
 import { layout } from './layout';
 import { nav,extra,desktopNav,headings,type ViewName,type Confirm } from './navigation';
@@ -14,17 +13,16 @@ import { exportCsv,exportList } from './exportCsv';
 import { heading,renderResult,reportLabel } from './screenParts';
 import { OverviewScreen } from './OverviewScreen';
 import { ModerationScreen,PostDetail } from './ModerationScreen';
-import { UsersScreen,UserDetail } from './UsersScreen';
+import { UsersScreen,UserDetail,PublicProfile,type PublicMember } from './UsersScreen';
 import { ReportsScreen,ReportDetail } from './ReportsScreen';
-import { HandoffPlaces } from './HandoffPlaces';
+import { SystemSettings } from './SystemSettings';
 import { StatsScreen } from './StatsScreen';
 
-const memberBlank = { name: '', email: '', password: '', schoolId: legacySchools[0].id as string };
 const limit = 6;
 const scanningPost = (post: Post) => post.job?.state === 'queued' || post.job?.state === 'running';
 
 export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, logoutError }: {
-  api: Api; endpoint: string; me: { name: string; avatar?: string }; logout: () => void; logoutBusy: boolean; logoutError: string;
+  api: Api; endpoint: string; me: { name: string; avatar?: string; email?:string }; logout: () => void; logoutBusy: boolean; logoutError: string;
 }) {
   const { width } = useWindowDimensions();
   const desktop = Platform.OS === 'web' && width >= 900;
@@ -54,15 +52,6 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [confirmation, setConfirmation] = useState<Confirm>();
-  const [createOpen, setCreateOpen] = useState(false);
-  const [schools, setSchools] = useState<AcademicSchool[]>([...legacySchools]);
-  useEffect(() => {
-    if (!createOpen) return;
-    let active = true;
-    void api<AcademicSchool[]>('/schools').then(rows => { if (active) setSchools(rows); }).catch(() => {});
-    return () => { active = false; };
-  }, [api, createOpen]);
-  const [member, setMember] = useState(memberBlank);
   const [photo, setPhoto] = useState('');
   const [pdfPreview, setPdfPreview] = useState<{ id: string; url: string }>();
   const [profileId, setProfileId] = useState('');
@@ -72,7 +61,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   const debounced = useDebounced(query);
 
   function go(next: ViewName, search = '') {
-    setTab(next); setPage(1); setQuery(search); setAscending(false); setShowFilters(false);
+    setProfileId(''); setTab(next); setPage(1); setQuery(search); setAscending(false); setShowFilters(false);
     setPostStatus(search ? '' : 'pending'); setUserStatus(''); setReportStatus('pending');
     setPostType(''); setCategory(''); setRole(''); setPriority('');
     setPostId(''); setReportId(''); setReturnReportId(''); setUserId(''); setNotice(''); setNote(''); setChecked([]); setSelected([]);
@@ -114,13 +103,14 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const event = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (profileId) { setProfileId(''); return true; }
       if (postId) { backPost(); return true; }
       if (userId || reportId) { setUserId(''); setReportId(''); setNote(''); return true; }
       if (tab !== 'overview') { go('overview'); return true; }
       return false;
     });
     return () => event.remove();
-  }, [tab, postId, userId, reportId, returnReportId]);
+  }, [tab, postId, userId, reportId, returnReportId, profileId]);
 
   const summary = useData<Overview>(api, '/admin/overview', version);
   const overview = summary.data;
@@ -141,7 +131,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   const account = useData<AccountDetail>(api, userId ? '/admin/users/' + userId : '', version);
   const report = useData<Report>(api, reportId ? '/admin/reports/' + reportId : '', version);
   const stats = useData<Stats>(api, ['overview', 'stats', 'reports', 'posts'].includes(tab) ? '/admin/stats?days=' + (tab === 'stats' ? days : 7) : '', version);
-  const profile = useData<Member & { reviews: { _id: string; rating: number; text: string }[] }>(api, profileId ? '/users/' + profileId : '', version);
+  const profile = useData<PublicMember>(api, profileId ? '/users/' + profileId : '', version);
 
   function decidePost(item: Post, decision: string, verifiedContentPages?: number) {
     void perform(async () => {
@@ -209,7 +199,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
     });
   }
   function changeAccountStatus(item: AccountDetail, status: string) {
-    setConfirmation({ title: labels[status] + ' tài khoản?', description: 'Tài khoản: ' + item.name,
+    setConfirmation({ title: (status==='active'?'Khôi phục':status==='locked'?'Khóa':'Hạn chế') + ' tài khoản?', description: item.name + '\nLý do xử lý · ' + note.trim(),
       label: 'Xác nhận', danger: status === 'locked', action: async () => {
         await api('/admin/users/' + item.id + '/status', 'PATCH', { status, reason: note });
         setNote(''); update();
@@ -237,7 +227,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
       {desktop && !!count && <Text style={[layout.navBadge, active && layout.navBadgeActive]}>{number(count)}</Text>}
     </Pressable>;
   }
-  const header = postId ? 'Chi tiết duyệt bài' : headings[tab].title;
+  const header = profileId ? 'Hồ sơ công khai' : userId ? 'Hồ sơ thành viên' : postId ? 'Chi tiết duyệt bài' : headings[tab].title;
   return <SafeAreaView style={layout.safe} edges={desktop ? [] : ['top', 'bottom']}>
     <View style={layout.shell}>
       {desktop && <ScrollView style={{ width: 232, flexGrow: 0 }} contentContainerStyle={[layout.sidebar, { flexGrow: 1 }]}>
@@ -272,7 +262,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           </Pressable>
         </View>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[layout.content, desktop && layout.contentWide]}>
-          {!createOpen && (notice || logoutError) !== '' && <View style={layout.notice}><Icon name="information-circle-outline" /><Text accessibilityLiveRegion="polite" style={[s.body, s.flex]}>{notice || logoutError}</Text></View>}
+          {(notice || logoutError) !== '' && <View style={layout.notice}><Icon name="information-circle-outline" /><Text accessibilityLiveRegion="polite" style={[s.body, s.flex]}>{notice || logoutError}</Text></View>}
           {busy && <ActivityIndicator accessibilityLabel="Đang xử lý" color={colors.navy} />}
           {!!summary.error && tab !== 'settings' && <Panel><Text style={s.body}>{summary.error}</Text><Action label="Tải lại tổng quan" onPress={update} /></Panel>}
           {tab === 'overview' && <OverviewScreen desktop={desktop} columns={columns} name={me.name} overview={overview} stats={stats} recent={recent} go={go}
@@ -288,13 +278,14 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
               onStatus={key => applyFilter(setPostStatus, key)} search={search} toggleFilters={toggleFilters} toggleOrder={toggleOrder}
               onCategory={key => applyFilter(setCategory, key)} onType={key => applyFilter(setPostType, key)} bulkApprove={bulkApprove}
               onSelect={id => toggle(selected, id, setSelected)} openPost={openPost} pageTo={pageTo} postsExport={postsExport} update={update} />)}
-          {tab === 'users' && <UsersScreen desktop={desktop} columns={columns} overview={overview} query={query} search={search} userStatus={userStatus}
+          {tab === 'users' && !!profileId && <PublicProfile columns={columns} profile={profile} update={update} close={()=>{setProfileId('');scroll.current?.scrollTo({y:0,animated:false})}}/>}
+          {tab === 'users' && !profileId && <UsersScreen desktop={desktop} overview={overview} query={query} search={search} userStatus={userStatus}
             onStatus={key => applyFilter(setUserStatus, key)} showFilters={showFilters} toggleFilters={toggleFilters} ascending={ascending} toggleOrder={toggleOrder}
-            role={role} onRole={key => applyFilter(setRole, key)} users={users} userId={userId} select={id => selectDetail(id, userId, setUserId)}
-            details={userId && renderResult(account, item => <UserDetail item={item} note={note} setNote={setNote} busy={busy} setProfileId={setProfileId}
+            role={role} onRole={key => applyFilter(setRole, key)} users={users} userId={userId} select={id => {setUserId(id);setNote('');scroll.current?.scrollTo({y:0,animated:false})}}
+            details={userId && renderResult(account, item => <UserDetail columns={columns} item={item} note={note} setNote={setNote} busy={busy} setProfileId={id=>{setProfileId(id);scroll.current?.scrollTo({y:0,animated:false})}}
               statusChange={status => changeAccountStatus(item, status)} />, update)}
-            onDetailLayout={scrollToDetail} close={() => { setUserId(''); scroll.current?.scrollTo({ y: 0 }); }}
-            newMember={() => { setMember(memberBlank); setCreateOpen(true); }} page={page} limit={limit} pageTo={pageTo} update={update} />}
+            close={() => { setUserId(''); scroll.current?.scrollTo({ y: 0 }); }}
+            page={page} limit={limit} pageTo={pageTo} update={update} />}
           {tab === 'reports' && <ReportsScreen desktop={desktop} columns={columns} overview={overview} stats={stats} busy={busy} reportsExport={reportsExport}
             reportStatus={reportStatus} onStatus={key => applyFilter(setReportStatus, key)} query={query} search={search} priority={priority}
             onPriority={key => applyFilter(setPriority, key)} reports={reports} reportId={reportId} select={id => selectDetail(id, reportId, setReportId)}
@@ -304,45 +295,16 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
               onDismiss={() => void perform(() => decideReport(item, 'dismiss'), 'Đã xử lý báo cáo.')} />, update)}
             onDetailLayout={scrollToDetail} page={page} limit={limit} pageTo={pageTo} update={update} />}
           {tab === 'stats' && <StatsScreen stats={stats} busy={busy} desktop={desktop} columns={columns} days={days} setDays={setDays} statsExport={statsExport} update={update} />}
-          {tab === 'settings' && <>{heading(header, headings.settings.subtitle)}<Panel title="Tài khoản quản trị">
-            <View style={s.row}><Avatar person={me} size={48} /><View><Text style={s.bold}>{me.name}</Text><Text style={s.muted}>Quản trị viên</Text></View></View>
-            <View style={s.wrap}><Action label="Cập nhật dữ liệu" icon="refresh" onPress={update} /><Action label="Đăng xuất" icon="log-out-outline" disabled={logoutBusy} onPress={logout} /></View>
-          </Panel>{!desktop && extra.map(link=><Action key={link.key} label={link.title} onPress={()=>go(link.key)}/>)}</>}
-          {tab === 'places' && <>{heading(header, headings.places.subtitle)}<HandoffPlaces api={api} /></>}
+          {tab === 'settings' && <SystemSettings api={api} desktop={desktop} update={update} version={version} go={go} logout={logout} logoutBusy={logoutBusy}/>}
         </ScrollView>
         {!desktop && <View style={layout.bottom}>{nav.map(navItem)}</View>}
       </View>
     </View>
-    <Modal visible={createOpen} animationType="fade" transparent onRequestClose={() => setCreateOpen(false)}>
-      <View style={layout.overlay}><View style={layout.dialog}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.stack}>
-        <Text accessibilityRole="header" style={s.h2}>Thêm thành viên</Text>
-        {(['name', 'email', 'password'] as const).map((key, i) => <Field key={key} label={['Họ và tên', 'Email', 'Mật khẩu'][i]}
-          value={member[key]} secret={key === 'password'} onChange={value => setMember(current => ({ ...current, [key]: value }))} />)}
-        <Text style={s.bold}>Trường</Text><Choices options={schools.map(item => ({ key: item.id, label: item.name }))} selected={member.schoolId}
-          choose={schoolId => setMember(current => ({ ...current, schoolId }))} />
-        {createOpen && !!notice && <Text accessibilityLiveRegion="polite" style={s.body}>{notice}</Text>}
-        <View style={s.wrap}><Action label="Hủy" onPress={() => { setCreateOpen(false); setNotice(''); }} />
-          <Action label="Tạo tài khoản" kind="strong" disabled={busy || !member.name.trim() || !member.email.trim() || member.password.length < 8}
-            onPress={() => void perform(async () => {
-              const created = await api<Member>('/admin/users', 'POST', member);
-              go('users'); setUserId(created.id); setCreateOpen(false); setMember(memberBlank); update();
-            }, 'Đã tạo tài khoản thành viên.')} /></View>
-      </ScrollView></View></View>
-    </Modal>
     <Modal visible={!!photo} transparent animationType="fade" onRequestClose={() => setPhoto('')}>
       <View style={layout.overlay}><View style={layout.dialog}>
         {!!photo && <Image source={{ uri: photo }} accessibilityLabel="Ảnh minh chứng" style={layout.fullEvidence} resizeMode="contain" />}
         <Action label="Đóng ảnh" icon="close" onPress={() => setPhoto('')} />
       </View></View>
-    </Modal>
-    <Modal visible={!!profileId} transparent animationType="fade" onRequestClose={() => setProfileId('')}>
-      <View style={layout.overlay}><View style={layout.dialog}><ScrollView contentContainerStyle={s.stack}>
-        <Action label="Đóng hồ sơ công khai" icon="close" onPress={() => setProfileId('')} />
-        {renderResult(profile, item => <><View style={s.row}><Avatar person={item} size={56} /><View style={s.flex}><Text style={s.h2}>{item.name}</Text><Text style={s.muted}>{item.school}</Text></View></View>
-          <Text style={s.h2}>Đánh giá từ giao dịch</Text>
-          {item.reviews.length ? item.reviews.map(review => <Panel key={review._id}><Text style={s.bold}>{review.rating} ★</Text><Text style={s.body}>{review.text}</Text></Panel>) :
-            <Empty label="Chưa có đánh giá." />}</>, update)}
-      </ScrollView></View></View>
     </Modal>
     <Modal visible={!!confirmation} transparent animationType="fade" onRequestClose={() => setConfirmation(undefined)}>
       {!!confirmation && <View style={layout.overlay}><View style={layout.dialog}>

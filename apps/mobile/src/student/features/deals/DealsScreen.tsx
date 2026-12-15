@@ -42,7 +42,7 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
             </View>
             <Text numberOfLines={1} style={s.historyCounterparty}>{[deal.counterparty?.name, cost].filter(Boolean).join(' · ')}</Text>
             {!!deal.time && <HistoryFact icon="time-outline" text={deal.time} />}
-            {!!deal.location && <HistoryFact icon="location-outline" text={(deal.pickupKind === 'locker' ? 'Smart Locker · ' : '') + deal.location} />}
+            {!!deal.location && <HistoryFact icon="location-outline" text={deal.location} />}
           </View>
           <Ionicons name="chevron-forward" size={16} color="#105E48" />
         </Pressable>;
@@ -77,8 +77,8 @@ export function DealSummary({ deal, review = false, onProfile }: {
       </View>
     </View>
     <View style={s.facts}>
-      {!review && deal.pickupKind !== 'locker' && !!deal.location && <Fact icon="location-outline" value={deal.location} />}
-      {!review && deal.pickupKind !== 'locker' && !!deal.time && <Fact icon="calendar-outline" value={deal.time} />}
+      {!review && !!deal.location && <Fact icon="location-outline" value={deal.location} />}
+      {!review && !!deal.time && <Fact icon="calendar-outline" value={deal.time} />}
       {deal.counterparty && (onProfile ? <Pressable accessibilityRole="button" accessibilityLabel={'Xem hồ sơ ' + deal.counterparty.name}
         style={s.fact} onPress={() => onProfile(deal.counterparty!)}><Party deal={deal} />
         <Ionicons name="chevron-forward" size={15} color="#1B7F5A" /></Pressable> : <View style={s.fact}><Party deal={deal} /></View>)}
@@ -138,12 +138,6 @@ export function DealProgress({ deal, viewerId, busy, onProfile, onCancel, onHist
       </View>}
     </>)}
     {!!deal.cancellationReason && <Text style={styles.small}>{deal.cancellationReason}</Text>}
-    {deal.pickupKind === 'locker' && <View style={s.card}>
-      <Text accessibilityRole="header" style={styles.bold}>Lịch hẹn Smart Locker{deal.pickupDemo ? ' · Mô phỏng' : ''}</Text>
-      {!!deal.location && <Fact icon="location-outline" value={deal.location} />}
-      {!!deal.time && <Fact icon="calendar-outline" value={deal.time} />}
-      {!complete && !cancelled && <Text style={styles.small}>Gặp tại điểm hẹn và quét QR trao tay để xác nhận giao nhận.</Text>}
-    </View>}
     {!cancelled && <View style={s.card}>
       {stages.map((stage, index) => <View key={stage.title} style={s.step}>
         <View style={s.rail}>

@@ -44,7 +44,7 @@ async function rewardHandoff(deal: InstanceType<typeof models.deals>, now: Date,
     { rewardKind: exchange ? exchangeBonus : handoffBonus, ...(exchange && { pair }) });
 }
 
-export function createDeal(user: User, input: { doc: string; location: string; time: string; pickup?: string }) {
+export function createDeal(user: User, input: { doc: string; location: string; time: string }) {
   return mongoose.connection.transaction(async session => {
     if (expired(input.time)) return fail(400, 'Hãy chọn giờ hẹn trong tương lai.');
     const doc = await models.docs.findOne({ _id: input.doc, status: 'approved' }).session(session) || fail(404, 'Không tìm thấy tài liệu.');
@@ -62,9 +62,7 @@ export function createDeal(user: User, input: { doc: string; location: string; t
     if (await models.deals.exists({ doc: doc.id, status: 'completed' }).session(session)) return fail(409, 'Tài liệu đã được giao.');
     const available = await models.docs.updateOne({ _id: doc.id, status: 'approved' }, { $inc: { dealVersion: 1 } }, { session });
     if (!available.matchedCount) return fail(409, 'Tài liệu đã bị gỡ.');
-    const place = input.pickup ? await models.pickupPlaces.findOne({ _id: input.pickup, region: userRegion(buyer), active: true }).session(session)
-      || fail(404, 'Điểm hẹn không còn hoạt động trong khu vực.') : undefined;
-    const [entry] = await models.deals.create([{ ...input, ...(place && { location: place.name + ' · ' + place.address, pickupKind: place.kind, pickupDemo: place.demo }), seller: seller.id, buyer: user.id, type: doc.type, price: doc.price, status: 'requested', qrRequired: true }], { session });
+    const [entry] = await models.deals.create([{ ...input, seller: seller.id, buyer: user.id, type: doc.type, price: doc.price, status: 'requested', qrRequired: true }], { session });
     return entry;
   });
 }

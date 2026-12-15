@@ -2,7 +2,7 @@ import type { Listing, PublicUser } from '../../../../packages/contracts';
 
 export type { Api } from '../services/api';
 export type Member = Partial<PublicUser> & { id: string; name: string; email: string; role: string; status: string; createdAt?: string };
-export type AccountDetail = Member & { posts: number; deals: number; rating?: number; reviewCount: number };
+export type AccountDetail = Member & { points: number; major?: string; posts: number; deals: number; rating?: number; reviewCount: number };
 export type Post = Omit<Listing, 'owner'> & { owner: PublicUser | null; createdAt?: string; submittedAt?: string;
   job?:import('./Screening').Job; match?:Post; history?: { _id: string; action: string; note?: string; createdAt: string }[] };
 export type Report = { id: string; title: string; reason: string; description: string; status: string; priority: string;

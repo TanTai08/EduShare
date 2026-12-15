@@ -15,7 +15,7 @@ const samples = [
 if (!process.env.MONGODB_URI) throw Error('Thiếu MONGODB_URI');
 await mongoose.connect(process.env.MONGODB_URI);
 try {
-  if ((await config()).settings.mode !== 'shadow') throw Error('Chọn Thử nghiệm trong Cấu hình AI trước khi thêm bài mẫu.');
+  if ((await config()).settings.mode !== 'manual') throw Error('Bật quét AI và tắt tự động duyệt trong Cấu hình AI trước khi thêm bài mẫu.');
   const owner = await models.users.findOne({ email: 'demo.danang@edushare.example', role: 'student' });
   if (!owner) throw Error('Chỉ chạy trên dữ liệu demo có sinh viên demo.danang@edushare.example.');
   const fixtures: {pdf:Buffer;title:string;subject:string;pdfPageCount:number}[] = [];

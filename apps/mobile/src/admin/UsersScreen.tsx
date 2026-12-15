@@ -1,78 +1,329 @@
 import type { ReactNode } from 'react';
-import { Pressable,Text,View } from 'react-native';
-import { type AccountDetail,type Member,type Overview,type Page,date,labels,number,shortId } from './models';
-import { Action,Avatar,Choices,Empty,Field,MetricGrid,Pagination,Panel,Pill,Search,s } from './ui';
+import { Text, View } from 'react-native';
+import { type AccountDetail, type Member, type Overview, type Page, date, labels, number, shortId } from './models';
+import { Action, Avatar, Choices, Empty, Field, MetricGrid, Pagination, Panel, Pill, Search, s, colors } from './ui';
 import { layout } from './layout';
-import { headings } from './navigation';
-import { heading,keyValue,options,renderResult,tableHead,type Resource } from './screenParts';
+import { heading, options, renderResult, type Resource } from './screenParts';
 
-const accountFilters = ['', 'active', 'restricted', 'locked'];
-
-export function UsersScreen({ desktop, columns, overview, query, search, userStatus, onStatus, showFilters, toggleFilters, ascending, toggleOrder,
-  role, onRole, users, userId, select, details, onDetailLayout, close, newMember, page, limit, pageTo, update }: {
-  desktop: boolean; columns: boolean; overview?: Overview; query: string; search: (value: string) => void; userStatus: string; onStatus: (key: string) => void;
-  showFilters: boolean; toggleFilters: () => void; ascending: boolean; toggleOrder: () => void; role: string; onRole: (key: string) => void;
-  users: Resource<Page<Member>>; userId: string; select: (id: string) => void; details: ReactNode; onDetailLayout: (y: number) => void; close: () => void;
-  newMember: () => void; page: number; limit: number; pageTo: (next: number) => void; update: () => void;
-}) {
-  const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);
-  return <>
-    {heading('Người dùng', overview ? number(overview.users) + ' thành viên trong cộng đồng' : headings.users.subtitle,
-      <Action label="Thêm thành viên" icon="add" kind="strong" onPress={newMember} />)}
-    {overview && <MetricGrid wide={desktop} items={[
-      { title: 'Tổng người dùng', value: overview.users }, { title: 'Đang hoạt động', value: overview.active },
-      { title: 'Đang hạn chế', value: overview.restricted }, { title: 'Đã khóa', value: overview.locked },
-    ]} />}
-    <View style={[layout.split, columns && layout.splitRow]}>
-      <View style={columns && { flex: 2 }}><Panel title="Danh sách người dùng">
-        <Search value={query} onChange={search} placeholder="Tìm tên, email hoặc mã người dùng…" />
-        <Choices options={options(accountFilters)} selected={userStatus} choose={onStatus} />
-        <View style={s.wrap}><Action label="Vai trò" icon="options-outline" onPress={toggleFilters} />
-          <Action label={ascending ? 'Cũ nhất ↑' : 'Mới nhất ↓'} onPress={toggleOrder} /></View>
-        {showFilters && <Choices options={options(['', 'student', 'admin'])} selected={role} choose={onRole} />}
-        {result(users, value => <>
-          {desktop && !!value.rows.length && tableHead(['THÀNH VIÊN', 'VAI TRÒ', 'TRẠNG THÁI', 'THAM GIA'])}
-          {value.rows.length ? value.rows.map(item => <Pressable accessibilityRole="button" key={item.id} onPress={() => select(item.id)}
-            style={[layout.tableRow, !desktop && layout.mobileRow, item.id === userId && layout.selected]}>
-            <View style={[s.row, { flex: desktop ? 2 : undefined, minWidth: 0 }]}><Avatar person={item} /><View style={s.flex}>
-              <Text style={s.bold}>{item.name}</Text><Text style={s.muted} numberOfLines={1}>{item.email}</Text></View>{!desktop && <Pill value={item.status} />}</View>
-            {desktop ? <><Text style={[s.muted, s.flex]}>{labels[item.role]}</Text><View style={s.flex}><Pill value={item.status} /></View>
-              <Text style={[s.muted, s.flex]}>{date(item.createdAt)}</Text></> : <Text style={s.muted}>Chi tiết  →</Text>}
-          </Pressable>) : <Empty label="Không tìm thấy người dùng." />}
-          <Pagination page={page} limit={limit} total={value.total} go={pageTo} />
-        </>)}
-      </Panel></View>
-      {columns && <View style={s.flex}>{details || <Panel title="Hồ sơ thành viên"><Empty label="Chọn một người dùng để xem hồ sơ." /></Panel>}</View>}
+export function DetailRow({ label, value }: { label: string; value?: string }) {
+  return (
+    <View style={[layout.priority, { paddingVertical: 14 }]}>
+      <Text style={[s.muted, { flex: 1 }]}>{label}</Text>
+      <Text style={[s.bold, { flex: 1.6 }]}>{value || '—'}</Text>
     </View>
-    {!columns && !!userId && <View onLayout={event => onDetailLayout(event.nativeEvent.layout.y)}>
-      <Action label="Đóng hồ sơ" icon="close" onPress={close} />
-      {details}
-    </View>}
-
-  </>;
+  );
+}
+export function Identity({ person, caption }: { person: { name: string; avatar?: string }; caption: string }) {
+  return (
+    <View style={[s.row, { padding: 16, borderRadius: 12, backgroundColor: colors.mint }]}>
+      <Avatar person={person} size={48} />
+      <View style={s.flex}>
+        <Text style={s.h2}>{person.name}</Text>
+        <Text style={s.muted}>{caption}</Text>
+      </View>
+    </View>
+  );
+}
+export function UsersScreen({
+  desktop,
+  overview,
+  query,
+  search,
+  userStatus,
+  onStatus,
+  showFilters,
+  toggleFilters,
+  ascending,
+  toggleOrder,
+  role,
+  onRole,
+  users,
+  userId,
+  select,
+  details,
+  close,
+  page,
+  limit,
+  pageTo,
+  update,
+}: {
+  desktop: boolean;
+  overview?: Overview;
+  query: string;
+  search: (v: string) => void;
+  userStatus: string;
+  onStatus: (key: string) => void;
+  showFilters: boolean;
+  toggleFilters: () => void;
+  ascending: boolean;
+  toggleOrder: () => void;
+  role: string;
+  onRole: (key: string) => void;
+  users: Resource<Page<Member>>;
+  userId: string;
+  select: (id: string) => void;
+  details: ReactNode;
+  close: () => void;
+  page: number;
+  limit: number;
+  pageTo: (next: number) => void;
+  update: () => void;
+}) {
+  if (userId)
+    return (
+      <>
+        <View style={{ alignSelf: 'flex-start' }}>
+          <Action label="Về danh sách người dùng" icon="arrow-back" kind="text" onPress={close} />
+        </View>
+        {details}
+      </>
+    );
+  return (
+    <>
+      {heading('Người dùng', 'Theo dõi thành viên, vai trò và trạng thái tài khoản.')}
+      {overview && (
+        <MetricGrid
+          wide={desktop}
+          items={[
+            { title: 'Tổng tài khoản', value: overview.users, icon: 'people-outline' },
+            { title: 'Hoạt động', value: overview.active, icon: 'person-circle-outline' },
+            { title: 'Hạn chế', value: overview.restricted, icon: 'alert-circle-outline' },
+            { title: 'Đã khóa', value: overview.locked, icon: 'lock-closed-outline' },
+          ]}
+        />
+      )}
+      <Panel>
+        <View style={desktop ? s.between : s.stack}>
+          <Text style={s.h2}>Danh sách người dùng</Text>
+          <View style={desktop && { flex: 1, maxWidth: 445 }}>
+            <Search value={query} onChange={search} placeholder="Tìm tên, email hoặc mã người dùng…" />
+          </View>
+          <View style={s.wrap}>
+            <Action label={labels[role] || 'Vai trò'} icon="options-outline" onPress={toggleFilters} />
+            <Action label={ascending ? 'Cũ nhất ↑' : 'Mới nhất ↓'} onPress={toggleOrder} />
+          </View>
+        </View>
+        {showFilters && <Choices options={options(['', 'student', 'admin'])} selected={role} choose={onRole} />}
+        <Choices options={options(['', 'active', 'restricted', 'locked'])} selected={userStatus} choose={onStatus} />
+        {renderResult(
+          users,
+          (value) => (
+            <>
+              {desktop && !!value.rows.length && (
+                <View style={layout.tableHeading}>
+                  {['Thành viên', 'Trường', 'Vai trò', 'Trạng thái', 'Thao tác'].map((name, i) => (
+                    <Text key={name} style={[s.label, i === 4 ? { width: 95 } : { flex: i < 2 ? 1.8 : 1 }]}>
+                      {name}
+                    </Text>
+                  ))}
+                </View>
+              )}
+              {!value.rows.length && <Empty label="Không tìm thấy người dùng." />}
+              {value.rows.map((item) => (
+                <View key={item.id} style={[layout.tableRow, !desktop && layout.mobileRow]}>
+                  <View style={[s.row, desktop && { flex: 1.8 }]}>
+                    <Avatar person={item} />
+                    <View style={s.flex}>
+                      <Text style={s.bold}>{item.name}</Text>
+                      <Text style={s.muted}>{shortId(item.id, 'ND')}</Text>
+                    </View>
+                    {!desktop && <Pill value={item.status} />}
+                  </View>
+                  <Text style={[s.body, desktop && { flex: 1.8 }]}>{item.school || 'Chưa chọn trường'}</Text>
+                  {desktop && (
+                    <>
+                      <Text style={[s.body, s.flex]}>{labels[item.role]}</Text>
+                      <View style={[s.flex, { alignItems: 'flex-start' }]}>
+                        <Pill value={item.status} />
+                      </View>
+                    </>
+                  )}
+                  <View style={desktop ? { width: 95 } : s.between}>
+                    {!desktop && <Text style={s.muted}>{labels[item.role]}</Text>}
+                    <Action label="Chi tiết" onPress={() => select(item.id)} />
+                  </View>
+                </View>
+              ))}
+              <Pagination page={page} limit={limit} total={value.total} go={pageTo} />
+            </>
+          ),
+          update,
+        )}
+      </Panel>
+    </>
+  );
 }
 
-export function UserDetail({ item, note, setNote, busy, setProfileId, statusChange }: {
-  item: AccountDetail; note: string; setNote: (note: string) => void; busy: boolean;
-  setProfileId: (id: string) => void; statusChange: (status: string) => void;
+export function UserDetail({
+  item,
+  note,
+  setNote,
+  busy,
+  setProfileId,
+  statusChange,
+  columns,
+}: {
+  item: AccountDetail;
+  note: string;
+  setNote: (v: string) => void;
+  busy: boolean;
+  columns: boolean;
+  setProfileId: (id: string) => void;
+  statusChange: (key: string) => void;
 }) {
-  return <Panel title="Hồ sơ thành viên">
-    <View style={layout.memberIdentity}><Avatar person={item} size={64} /><Text style={s.h2}>{item.name}</Text>
-      <Text style={s.muted}>{shortId(item.id, 'ND')} · {item.school || 'Chưa có trường'}</Text><View><Pill value={item.status} /></View></View>
-    {keyValue('Email', item.email)}{keyValue('Vai trò', labels[item.role])}{keyValue('Khu vực', item.region)}
-    <View style={layout.memberStats}>
-      <View><Text style={s.h2}>{number(item.posts)}</Text><Text style={s.muted}>Bài đăng</Text></View>
-      <View><Text style={s.h2}>{number(item.deals)}</Text><Text style={s.muted}>Giao dịch</Text></View>
-      <View><Text style={s.h2}>{item.rating == null ? '—' : number(Math.round(item.rating * 10) / 10)}</Text><Text style={s.muted}>Đánh giá</Text></View>
-    </View>
-    <Action label="Xem hồ sơ công khai ↗" onPress={() => setProfileId(item.id)} />
-    {item.role !== 'admin' && <>
-      <Field label="Lý do thay đổi trạng thái" value={note} onChange={setNote} multiline />
-      <View style={s.wrap}>
-        {item.status !== 'active' && <Action label="Khôi phục" disabled={busy || !note.trim()} onPress={() => statusChange('active')} />}
-        {item.status === 'active' && <Action label="Hạn chế tài khoản" disabled={busy || !note.trim()} onPress={() => statusChange('restricted')} />}
-        {item.status !== 'locked' && <Action label="Khóa tài khoản" kind="danger" disabled={busy || !note.trim()} onPress={() => statusChange('locked')} />}
+  return (
+    <>
+      {heading(
+        'Hồ sơ thành viên',
+        shortId(item.id, 'ND'),
+        <Action label="Hồ sơ công khai" kind="strong" onPress={() => setProfileId(item.id)} />,
+      )}
+      <View style={[layout.split, columns && layout.splitRow]}>
+        <View style={columns && { flex: 1.35 }}>
+          <Panel title="Thông tin cá nhân">
+            <Identity
+              person={item}
+              caption={[labels[item.role], item.school, item.region].filter(Boolean).join(' · ')}
+            />
+            <DetailRow label="Email" value={item.email} />
+            <DetailRow label="Ngành học" value={item.major} />
+            <DetailRow label="Tài liệu đã đăng" value={number(item.posts) + ' bài'} />
+            <DetailRow label="Giao dịch hoàn tất" value={number(item.deals)} />
+            <DetailRow
+              label="Đánh giá"
+              value={item.rating == null ? 'Chưa có đánh giá' : number(Math.round(item.rating * 10) / 10) + ' / 5'}
+            />
+            <DetailRow label="Số dư" value={number(item.points ?? 0) + ' EduPoints'} />
+          </Panel>
+        </View>
+        <View style={columns && s.flex}>
+          <Panel title="Quản lý tài khoản">
+            <View style={s.between}>
+              <Text style={s.muted}>Trạng thái</Text>
+              <Pill value={item.status} />
+            </View>
+            <DetailRow label="Ngày tham gia" value={date(item.createdAt)} />
+            {item.role === 'admin' ? (
+              <Text style={s.muted}>Không thể thay đổi trạng thái quản trị viên tại đây.</Text>
+            ) : (
+              <>
+                <Field label="Lý do thay đổi trạng thái" value={note} onChange={setNote} multiline />
+                <Text style={[s.body, layout.notice]}>
+                  Nhập lý do trước khi xác nhận. Thao tác sẽ được lưu vào nhật ký quản trị.
+                </Text>
+                {item.status !== 'active' && (
+                  <Action
+                    label="Khôi phục tài khoản"
+                    kind="strong"
+                    disabled={busy || !note.trim()}
+                    onPress={() => statusChange('active')}
+                  />
+                )}
+                {item.status === 'active' && (
+                  <Action
+                    label="Hạn chế tài khoản"
+                    disabled={busy || !note.trim()}
+                    onPress={() => statusChange('restricted')}
+                  />
+                )}
+                {item.status !== 'locked' && (
+                  <Action
+                    label="Khóa tài khoản"
+                    kind="danger"
+                    disabled={busy || !note.trim()}
+                    onPress={() => statusChange('locked')}
+                  />
+                )}
+              </>
+            )}
+          </Panel>
+        </View>
       </View>
-    </>}
-  </Panel>;
+    </>
+  );
+}
+
+export type PublicMember = {
+  name: string;
+  avatar?: string;
+  school?: string;
+  region?: string;
+  major?: string;
+  joinedAt?: string;
+  rating?: number;
+  reviewCount: number;
+  books: { id: string; title: string }[];
+  reviews: { _id: string; rating: number; text?: string; author?: { name: string }; createdAt?: string }[];
+};
+export function PublicProfile({
+  profile,
+  close,
+  update,
+  columns,
+}: {
+  profile: Resource<PublicMember>;
+  close: () => void;
+  update: () => void;
+  columns: boolean;
+}) {
+  return (
+    <>
+      {heading(
+        'Hồ sơ công khai',
+        'Thông tin thành viên chia sẻ với cộng đồng.',
+        <Action label="Đóng hồ sơ công khai" icon="close" onPress={close} />,
+      )}
+      {renderResult(
+        profile,
+        (item) => (
+          <View style={[layout.split, columns && layout.splitRow]}>
+            <View style={columns && { flex: 1.35 }}>
+              <Panel title="Thông tin thành viên">
+                <Identity person={item} caption={item.school || 'Chưa chọn trường'} />
+                <DetailRow label="Khu vực" value={item.region} />
+                <DetailRow label="Ngành học" value={item.major} />
+                <DetailRow label="Ngày tham gia" value={date(item.joinedAt)} />
+                <DetailRow
+                  label="Đánh giá"
+                  value={item.rating == null ? 'Chưa có đánh giá' : number(Math.round(item.rating * 10) / 10) + ' / 5'}
+                />
+                <Text style={s.h2}>Tài liệu đang chia sẻ</Text>
+                {item.books.length ? (
+                  item.books.map((book) => (
+                    <Text key={book.id} style={s.body}>
+                      {book.title}
+                    </Text>
+                  ))
+                ) : (
+                  <Text style={s.muted}>Chưa có tài liệu.</Text>
+                )}
+              </Panel>
+            </View>
+            <View style={columns && s.flex}>
+              <Panel title="Đánh giá gần đây">
+                {item.reviews.length ? (
+                  item.reviews.map((r) => (
+                    <View
+                      key={r._id}
+                      style={{ gap: 6, paddingBottom: 12, borderBottomWidth: 1, borderColor: colors.line }}
+                    >
+                      <View style={s.between}>
+                        <Text style={s.bold}>{r.author?.name || 'Thành viên'}</Text>
+                        <Text style={s.bold}>{r.rating} / 5</Text>
+                      </View>
+                      {!!r.text && <Text style={s.body}>{r.text}</Text>}
+                      <Text style={s.muted}>{date(r.createdAt)}</Text>
+                    </View>
+                  ))
+                ) : (
+                  <Empty label="Chưa có đánh giá." />
+                )}
+              </Panel>
+            </View>
+          </View>
+        ),
+        update,
+      )}
+    </>
+  );
 }

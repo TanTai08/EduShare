@@ -90,7 +90,6 @@ export default function EduShare() {
   const [publishChecked, setPublishChecked] = useState(false);
   const [editing, setEditing] = useState('');
   const [place, setPlace] = useState('');
-  const [pickup, setPickup] = useState('');
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [peer, setPeer] = useState<PublicUser>(sample[0].owner);
   const [contacts, setContacts] = useState<Conversation[]>([]);
@@ -214,7 +213,7 @@ export default function EduShare() {
     if (!previous || token) return;
     setTurns([]); setAssistantPending(''); setAssistantBalance(undefined); setQuestion(''); setDeals([]); setOlderDeals([]); setEndHistory(false); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
     setMessage(''); setChatAttachment(undefined); setChatDocument(null); setProfilePerson(undefined); setPoints({ balance: 0, entries: [] }); publishDraft.reset(); setPublishChecked(false); setEditing('');
-    setProfileName(''); setAvatar(''); setEducation(emptyEducation); setEvidence(''); setReason(''); setRating(0); setPlace(''); setPickup(''); setAppointment(null);
+    setProfileName(''); setAvatar(''); setEducation(emptyEducation); setEvidence(''); setReason(''); setRating(0); setPlace(''); setAppointment(null);
     activeChat.current = ''; libraryDirty.current = false; setLibrary(emptyLibrary); setLibraryFilter(''); setLibraryQuery(''); setModerationNotices([]);
     afterLogin.current = 'home'; history.current = []; go(desktop ? 'home' : 'welcome');
   }, [token, desktop]);
@@ -375,7 +374,7 @@ export default function EduShare() {
     if (me && listing.owner.id === me.id) { setNotice('Đây là tài liệu của bạn.'); return; }
     if (me && listing.owner.region !== me.region) { setNotice('Tài liệu này giao nhận tại ' + listing.owner.region + '. Hãy chọn tài liệu cùng khu vực với trường của bạn.'); return; }
     if (listing.type !== 'points' && listing.type !== 'sale') { setNotice('Bài này dùng hình thức giao dịch cũ.'); return; }
-    setDoc(listing); setPlace(''); setPickup(''); setAppointment(null); secured('appointment');
+    setDoc(listing); setPlace(''); setAppointment(null); secured('appointment');
   }
   function saveListing(listing: Listing) {
     if (!me) { secured(page === 'home' ? 'home' : 'detail'); return; }
@@ -661,8 +660,8 @@ export default function EduShare() {
         <Text style={styles.bold}>{deal.cancellationReason || timeNotice(deal) || status[deal.status]}</Text><Text>{deal.document?.title || 'Tài liệu'}</Text><Text style={styles.small}>{deal.counterparty?.name} · {deal.time}</Text>
       </Pressable>) : !moderationNotices.length && <Text>Chưa có thông báo.</Text>)}
       {page === 'detail' && <DocumentScreen doc={detailDocument} api={api} viewerRegion={viewerRegion} onReport={reportListing} onProfile={showPeer} />}
-      {page === 'appointment' && <AppointmentForm doc={doc} api={api} place={place} pickup={pickup} appointment={appointment}
-        onPlace={(value, pickupId) => { setPlace(value); setPickup(pickupId || ''); setNotice(''); }}
+      {page === 'appointment' && <AppointmentForm doc={doc} place={place} appointment={appointment}
+        onPlace={value => { setPlace(value); setNotice(''); }}
         onTime={value => { setAppointment(value); setNotice(''); }} />}
       {page === 'deals' && <>
         <DealsScreen dealFilter={dealFilter} setDealFilter={setDealFilter}
@@ -758,7 +757,7 @@ export default function EduShare() {
         if (!place.trim()) throw new Error('Vui lòng nhập điểm hẹn.');
         if (!appointment) throw new Error('Vui lòng chọn ngày và giờ hẹn.');
         if (appointmentTimestamp(appointment) <= Date.now()) throw new Error(pastAppointmentMessage);
-        const created = await api<Deal>('/deals', 'POST', { doc: doc.id, location: place.trim(), pickup: pickup || undefined, time: formatAppointment(appointment) });
+        const created = await api<Deal>('/deals', 'POST', { doc: doc.id, location: place.trim(), time: formatAppointment(appointment) });
         setSelectedDeal(created._id);
         setDeals(current => [{ ...created, document: { title: doc.title, cover: doc.cover }, counterparty: doc.owner }, ...current]);
         open('dealProgress');

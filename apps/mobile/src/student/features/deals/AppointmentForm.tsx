@@ -2,22 +2,17 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { Ionicons } from '@expo/vector-icons';
 import { listingLabels, type Listing } from '../../../../../../packages/contracts';
 import type { Appointment } from '../../../../../../packages/contracts/appointment';
-import type { Api } from '../../../services/api';
 import { BookCover, PanelGradient } from '../../ui';
 import { styles } from '../../styles';
 import { price } from '../../models';
-import { useFeature } from '../network/useFeature';
 import { AppointmentPicker } from './AppointmentPicker';
 
 const suggestions = ['Thư viện trường', 'Cổng chính', 'Căng tin khu A'];
-type PickupPlace = { _id: string; name: string; address: string; kind: string; demo: boolean };
 
-export function AppointmentForm({ doc, api, place, pickup, appointment, onPlace, onTime }: {
-  doc: Listing; api: Api; place: string; pickup: string; appointment: Appointment | null;
-  onPlace: (place: string, pickup?: string) => void; onTime: (appointment: Appointment) => void;
+export function AppointmentForm({ doc, place, appointment, onPlace, onTime }: {
+  doc: Listing; place: string; appointment: Appointment | null;
+  onPlace: (place: string) => void; onTime: (appointment: Appointment) => void;
 }) {
-  const places = useFeature<PickupPlace[]>(api, '/handoff/places');
-  const selected = places.data?.find(item => item._id === pickup);
   const sample = /^\[Mẫu\] (.+) · (\d+)$/.exec(doc.title);
   const cash = doc.type === 'sale';
   const gifted = doc.type === 'gift';
@@ -45,15 +40,12 @@ export function AppointmentForm({ doc, api, place, pickup, appointment, onPlace,
       <View style={s.placeField}>
         <Ionicons name="location-outline" size={21} color="#597369" />
         <TextInput accessibilityLabel="Điểm hẹn" value={place} onChangeText={value => onPlace(value)} maxLength={160}
-          placeholder="Nhập nơi gặp mặt" placeholderTextColor="#657971" style={s.input} />
+          placeholder="Nhập địa chỉ hoặc nơi gặp cụ thể" placeholderTextColor="#657971" style={s.input} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         contentContainerStyle={s.chips}>
-        {suggestions.map(item => <PlaceChip key={item} label={item} active={!pickup && place === item} onPress={() => onPlace(item)} />)}
-        {places.data?.map(item => <PlaceChip key={item._id} label={item.kind === 'locker' ? 'Smart Locker · ' + item.name : item.name}
-          active={pickup === item._id} onPress={() => onPlace(item.name, item._id)} />)}
+        {suggestions.map(item => <PlaceChip key={item} label={item} active={place === item} onPress={() => onPlace(item)} />)}
       </ScrollView>
-      {selected && <Text style={styles.small}>{selected.address}{selected.demo ? ' · Mô phỏng' : ''}{selected.kind === 'locker' ? ' · Gặp mặt và quét QR trao tay' : ''}</Text>}
     </View>
 
     <View style={s.section}>

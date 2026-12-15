@@ -35,7 +35,7 @@ export const models = {
   })),
   deals: mongoose.model('Deal', new Schema({
     doc: String, buyer: String, seller: String, type: String, price: Number, location: String,
-    time: String, proposedTime: String, proposedBy: String, status: String, cancellationReason: String, confirmations: [String], pickup: String, pickupKind: String, pickupDemo: Boolean, qrRequired: Boolean, qrVerifiedAt: Date,
+    time: String, proposedTime: String, proposedBy: String, status: String, cancellationReason: String, confirmations: [String], qrRequired: Boolean, qrVerifiedAt: Date,
     qrHash: { type: String, select: false }, qrExpires: { type: Date, select: false },
   }, { timestamps: true })),
   pdfReviewLocks: mongoose.model('PdfReviewLock', new Schema({ _id: String, version: Number })),
@@ -53,9 +53,6 @@ export const models = {
     doc: { type: String, unique: true }, pages: [{ _id: false, page: Number, text: String }],
     pageCount: Number, paginationVersion: Number, summary: [String],
   }, { timestamps: true })),
-  pickupPlaces: mongoose.model('PickupPlace', new Schema({
-    name: String, address: String, region: String, kind: String, active: Boolean, demo: Boolean,
-  }).index({ region: 1, active: 1 })),
   swapPreferences: mongoose.model('SwapPreference', new Schema({
     user: { type: String, unique: true }, have: String, want: String, wants: [String],
   }, { timestamps: true })),

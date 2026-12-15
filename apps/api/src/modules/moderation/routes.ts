@@ -26,7 +26,7 @@ moderationRouter.post('/admin/screening/config',async(req,res)=>{
 moderationRouter.post('/admin/screening/batch',async(req,res)=>{
   const actor=await requireAdmin(req);
   const {ids}=z.object({ids:z.array(objectId).min(1).max(10)}).parse(req.body);
-  if((await config()).settings.mode==='off') fail(409,'Hãy bật chế độ Thử nghiệm trong Cấu hình AI.');
+  if((await config()).settings.mode==='off') fail(409,'Hãy bật quét AI trong Cấu hình AI.');
   const queued=await mongoose.connection.transaction(async session=>{
     const docs=await models.docs.find({_id:{$in:ids},status:'pending'}).select('updatedAt').session(session);
     let count=0;

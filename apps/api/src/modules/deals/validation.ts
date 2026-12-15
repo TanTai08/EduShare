@@ -5,7 +5,6 @@ import { objectId, text } from '../../validation.js';
 export const dealInput = z.object({
   doc: objectId,
   location: text(160),
-  pickup: objectId.optional(),
   time: text(80).superRefine((value, ctx) => {
     const appointment = parseAppointment(value);
     if (!appointment) {

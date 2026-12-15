@@ -17,7 +17,7 @@ export async function processNext(ask?: typeof gemini) {
     { state: 'running', token, lease: new Date(Date.now() + 180000) },
     { sort: { updatedAt: 1 }, new: true },
   );
-  // Revisit recommendations made in shadow mode or by the old review-only flow.
+  // Revisit recommendations made in manual mode or by the old review-only flow.
   // Do not touch resolved posts, stale revisions or intentional demo fixtures.
   if (!job && settings.mode === 'auto') {
     const [candidate] = await models.moderationJobs.aggregate([

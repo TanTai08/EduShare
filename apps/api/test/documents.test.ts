@@ -280,8 +280,8 @@ test('moderation distinguishes repeated pages, sparse pages, similar text and ph
 });
 
 import { initial, settingsSchema } from '../src/modules/moderation/queue.js';
-test('moderation starts in shadow and validates bounds and totals',()=>{
-  assert.equal(settingsSchema.parse(initial).mode,'shadow');
+test('moderation starts in manual and validates bounds and totals',()=>{
+  assert.equal(settingsSchema.parse(initial).mode,'manual');
   assert.equal(settingsSchema.safeParse({...initial,high:90}).success,false);
   assert.equal(settingsSchema.safeParse({...initial,weights:{...initial.weights,fraud:0}}).success,false);
 });

@@ -3,16 +3,15 @@ import { operations } from './operations.js';
 import { moderationRouter } from '../moderation/routes.js';
 import { Router, type Request, type Response } from 'express';
 import mongoose from 'mongoose';
-import { randomBytes, scryptSync } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { isPublishedListingType, listingCategories, listingTypes } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
 import { requireAdmin } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
-import { objectId, schoolId } from '../../validation.js';
+import { objectId } from '../../validation.js';
 import { findSchool } from '../academic/catalog.js';
 import { hashToken } from '../auth/session.js';
-import { credentials } from '../auth/validation.js';
 import { awardPdfApproval, preparePdfReview, reviewPdf } from '../documents/approval-reward.js';
 import { isWordFormat, readingPdfBytes } from '../documents/reading-pdf.js';
 import { listingCategoryExpression, serializeDoc } from '../documents/service.js';
@@ -20,7 +19,7 @@ import { sendDocumentFile } from '../documents/download.js';
 import { cancelRemovedListing } from '../deals/service.js';
 import { notify, disconnectRealtime } from '../realtime/socket.js';
 import { prepareStudy } from '../study/content.js';
-import { publicUser } from '../users/profile.js';
+import { publicUser, privateUser } from '../users/profile.js';
 
 type User = InstanceType<typeof models.users>;
 type Doc = InstanceType<typeof models.docs>;
@@ -215,19 +214,7 @@ export function createAdminRouter() {
       models.deals.countDocuments({ status: 'completed', $or: [{ buyer: id }, { seller: id }] }),
       models.reviews.aggregate<{ average: number; count: number }>([{ $match: { to: id } }, { $group: { _id: null, average: { $avg: '$rating' }, count: { $sum: 1 } } }]),
     ]);
-    res.json({ ...userRow(user), posts, deals, rating: reviews[0]?.average, reviewCount: reviews[0]?.count ?? 0 });
-  });
-  router.post('/admin/users', async (req, res) => {
-    const admin = await requireAdmin(req);
-    const input = credentials.extend({ name: z.string().trim().min(1).max(90), schoolId }).parse(req.body);
-    const salt = randomBytes(16).toString('hex');
-    const password = salt + ':' + scryptSync(input.password, salt, 64).toString('hex');
-    const user = await mongoose.connection.transaction(async session => {
-      const [member] = await models.users.create([{ ...input, password, role: 'student' }], { session });
-      await audit(admin.id, member.id, 'user', 'create', '', session);
-      return member;
-    });
-    res.status(201).json(userRow(user));
+    res.json({ ...userRow(user), major: privateUser(user).major, points: user.points, posts, deals, rating: reviews[0]?.average, reviewCount: reviews[0]?.count ?? 0 });
   });
   router.patch('/admin/users/:id/status', async (req, res) => {
     const admin = await requireAdmin(req);

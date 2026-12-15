@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { Text, View, Pressable, useWindowDimensions } from 'react-native';
+import { Switch, Text, View, Pressable, useWindowDimensions } from 'react-native';
 import { useData, useDebounced } from './data';
 import { type Api, type Page, type Post, dateTime } from './models';
-import { Action, Choices, Cover, colors, Empty, Field, MetricGrid, Pagination, Panel, Pill, Search, s } from './ui';
+import { Action, Icon, Cover, colors, Empty, Field, MetricGrid, Pagination, Panel, Pill, Search, s } from './ui';
 import { heading, keyValue, renderResult } from './screenParts';
 import { layout } from './layout';
 
 const weights = {
   content: 'Nội dung',
   duplicate: 'Trùng lặp',
-  fraud: 'Gian lận điểm',
+  fraud: 'Trang lặp hoặc ít chữ',
   quality: 'Chất lượng',
   history: 'Lịch sử',
   mismatch: 'Sai tiêu đề hoặc môn',
@@ -18,11 +18,11 @@ const limits = {
   similar: 'Nghi trùng (%)',
   verySimilar: 'Rất giống (%)',
 };
-const modes = { off: 'Tạm dừng', shadow: 'Thử nghiệm', auto: 'Tự duyệt' };
+export const modes = { off: 'Đã tắt quét AI', manual: 'Duyệt thủ công', auto: 'Tự duyệt' };
 type Mode = keyof typeof modes;
 type Scores = Record<keyof typeof weights, number>;
 type Settings = Record<keyof typeof limits, number> & { mode: Mode; weights: Scores };
-type Policy = { version: number; settings: Settings; initial: Settings; ready: boolean };
+export type Policy = { version: number; settings: Settings; initial: Settings; ready: boolean };
 export type Job = {
   reviewOnly?: boolean;
   state: string;
@@ -180,7 +180,7 @@ export function Screening({
           (d) => (
             <>
               {message !== '' && <Text style={s.body}>{message}</Text>}
-              {d.mode === 'off' && <Text style={s.body}>Đang tạm dừng. Bật Thử nghiệm trong Cấu hình AI để quét.</Text>}
+              {d.mode === 'off' && <Text style={s.body}>Đang tạm dừng. Bật quét AI trong Cấu hình AI để quét.</Text>}
               {ids.length > 0 && (
                 <Action
                   label={'Quét ' + ids.length + ' bài chưa quét trên trang này'}
@@ -350,6 +350,8 @@ function Editor({ api, data, update, desktop }: Props & { data: Policy }) {
   const [v, set] = useState(data.settings),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const [advanced, expand] = useState(false);
+  const dirty = JSON.stringify(v) !== JSON.stringify(data.settings);
   const total = Object.values(v.weights).reduce((x, y) => x + y, 0);
   async function save() {
     setBusy(true);
@@ -378,53 +380,140 @@ function Editor({ api, data, update, desktop }: Props & { data: Policy }) {
         />
       );
     });
+  const invalid =
+    total !== 100 ||
+    !Number.isFinite(v.similar) ||
+    !Number.isFinite(v.verySimilar) ||
+    v.similar >= v.verySimilar ||
+    v.verySimilar > 100;
+  const descriptions: ScoresText = {
+    content: 'Gemini xác định nội dung có phù hợp để học tập.',
+    duplicate: 'So sánh tệp và nội dung PDF hoặc tên sách đang bán của cùng người đăng.',
+    fraud: 'Đánh dấu trang trùng, trang trắng hoặc bản quét cần xem lại. Chỉ áp dụng với PDF.',
+    quality: 'Kiểm tra độ rõ của ảnh bìa hoặc khả năng đọc tài liệu.',
+    history: 'Đối chiếu các bài từng bị gỡ của người đăng.',
+    mismatch: 'Đối chiếu tiêu đề và môn học với nội dung tài liệu hoặc ảnh bìa.',
+  };
   return (
     <>
       {heading(
         'Cấu hình AI',
-        'Phiên bản ' +
-          data.version +
-          ' · ' +
-          (data.ready ? 'Đã cấu hình khóa Gemini' : 'Thiếu GEMINI_API_KEY, cần admin duyệt thủ công'),
+        dirty ? 'Có thay đổi chưa lưu.' : 'Cấu hình đang áp dụng · Phiên bản ' + data.version,
+        <Action
+          label={busy ? 'Đang lưu…' : 'Lưu thay đổi'}
+          disabled={busy || !dirty || invalid}
+          kind="strong"
+          onPress={save}
+        />,
       )}
-      <Panel title="Chế độ kiểm duyệt">
-        <Choices options={choices(modes)} selected={v.mode} choose={(mode) => set({ ...v, mode: mode as Mode })} />
-        <Text style={s.body}>
-          Thử nghiệm chỉ ghi đề xuất. Tự duyệt áp dụng cho bài mới, bài quét lại và cả đề xuất cũ còn hợp lệ. Bài được
-          duyệt có thể nhận điểm. Bài mẫu, bài lỗi hoặc có cảnh báo cần admin kiểm tra.
+      {!!error && <Text style={{ color: colors.red }}>{error}</Text>}
+      {!data.ready && (
+        <Text style={[s.body, { color: '#8a5106', backgroundColor: colors.pale, padding: 12, borderRadius: 10 }]}>
+          Chưa cấu hình khóa Gemini. Bài cần phân tích bằng Gemini sẽ chuyển cho quản trị viên.
         </Text>
-      </Panel>
+      )}
       <View style={[layout.split, desktop && layout.splitRow]}>
-        <View style={desktop && s.flex}>
-          <Panel title="Phân cấp rủi ro">
-            {[
-              '0–19 · Tự duyệt khi không có cảnh báo',
-              '20–49 · Admin kiểm tra',
-              '50–79 · Ưu tiên xử lý',
-              '80–100 · Tạm giữ',
-            ].map((label, priority) => (
-              <Text key={label} style={[s.bold, { color: [colors.green, '#855d09', '#a33c06', colors.red][priority] }]}>
-                {label}
-              </Text>
+        <View style={desktop && { flex: 1.1 }}>
+          <Panel title="Quy tắc phân loại">
+            <View style={[s.row, { padding: 14, backgroundColor: colors.mint, borderRadius: 12 }]}>
+              <Icon name="shield-checkmark-outline" size={26} />
+              <View style={s.flex}>
+                <Text style={s.bold}>Tự động duyệt</Text>
+                <Text style={s.muted}>
+                  {v.mode === 'auto'
+                    ? 'Áp dụng cả khi quét lại và với đề xuất cũ đủ điều kiện.'
+                    : 'Quản trị viên quyết định duyệt từng bài.'}
+                </Text>
+              </View>
+              <Switch
+                accessibilityLabel="Tự động duyệt"
+                value={v.mode === 'auto'}
+                disabled={busy}
+                trackColor={{ true: colors.green, false: '#c1cfca' }}
+                onValueChange={(on) => set({ ...v, mode: on ? 'auto' : 'manual' })}
+              />
+            </View>
+            {['0–19', '20–49', '50–79', '80–100'].map((range, i) => (
+              <View key={range} style={[layout.priority, { paddingVertical: 15 }]}>
+                <View
+                  style={{
+                    width: 9,
+                    height: 9,
+                    borderRadius: 6,
+                    backgroundColor: [colors.green, '#d99b15', '#e76c0e', colors.red][i],
+                  }}
+                />
+                <Text style={[s.body, { flex: 1 }]}>{range} điểm</Text>
+                <Text style={[s.bold, { flex: 1.65 }]}>
+                  {
+                    [
+                      v.mode === 'auto' ? 'Tự duyệt nếu không có cảnh báo' : 'Đề xuất duyệt',
+                      'Admin kiểm tra',
+                      'Ưu tiên xử lý',
+                      'Tạm giữ bài đăng',
+                    ][i]
+                  }
+                </Text>
+              </View>
             ))}
-            {fields(limits, false)}
+            <Text style={s.muted}>
+              Điểm càng cao, rủi ro càng lớn. Bài có cảnh báo, thiếu dữ liệu hoặc gặp lỗi luôn cần kiểm tra.
+            </Text>
+            <View style={s.between}>
+              <View style={s.flex}>
+                <Text style={s.bold}>Quét AI</Text>
+                <Text style={s.muted}>Tắt để dừng nhận lượt quét mới và tắt tự động duyệt.</Text>
+              </View>
+              <Switch
+                accessibilityLabel="Quét AI"
+                value={v.mode !== 'off'}
+                disabled={busy}
+                trackColor={{ true: colors.green, false: '#c1cfca' }}
+                onValueChange={(on) => set({ ...v, mode: on ? 'manual' : 'off' })}
+              />
+            </View>
           </Panel>
         </View>
         <View style={desktop && s.flex}>
-          <Panel
-            title={'Trọng số · ' + (total || 0) + '%'}
-            subtitle="Bản in bỏ tiêu chí gian lận trang và chuẩn hóa các trọng số còn lại."
-          >
-            {fields(weights, true)}
+          <Panel title="Tiêu chí kiểm tra" subtitle="Gemini và quy tắc của EduShare cùng tính điểm rủi ro.">
+            {(Object.keys(weights) as (keyof Scores)[]).map((key) => (
+              <View key={key} style={layout.priority}>
+                <View style={s.flex}>
+                  <Text style={s.bold}>{weights[key]}</Text>
+                  <Text style={s.muted}>{descriptions[key]}</Text>
+                </View>
+                <Text style={[s.bold, { color: colors.green }]}>{v.weights[key] || 0}%</Text>
+              </View>
+            ))}
+            <Text style={s.muted}>
+              Sách và tài liệu photo chỉ tính 5 tiêu chí. Hệ thống phân bổ lại trọng số khi bỏ kiểm tra trang.
+            </Text>
           </Panel>
         </View>
       </View>
-      {!!error && <Text style={{ color: '#a32828' }}>{error}</Text>}
-      <View style={s.wrap}>
-        <Action label="Tải lại" onPress={update} />
-        <Action label="Mặc định" onPress={() => set(data.initial)} />
-        <Action label="Lưu cấu hình" disabled={busy || total !== 100} kind="strong" onPress={save} />
-      </View>
+      <Action
+        label={advanced ? 'Thu gọn tùy chỉnh' : 'Tùy chỉnh trọng số và ngưỡng trùng lặp'}
+        icon="options-outline"
+        onPress={() => expand(!advanced)}
+      />
+      {advanced && (
+        <Panel title={'Tổng trọng số · ' + (total || 0) + '%'}>
+          {fields(weights, true)}
+          {fields(limits, false)}
+          {invalid && (
+            <Text style={{ color: colors.red }}>
+              Tổng trọng số phải bằng 100%. Ngưỡng nghi trùng phải thấp hơn ngưỡng rất giống và cả hai không vượt quá
+              100%.
+            </Text>
+          )}
+          <View style={s.wrap}>
+            <Action label="Mặc định" onPress={() => set({ ...data.initial, mode: v.mode })} />
+            <Action label="Hủy thay đổi" onPress={() => set(data.settings)} />
+          </View>
+        </Panel>
+      )}
+      {error !== '' && <Action label="Tải lại" onPress={update} />}
     </>
   );
 }
+type ScoresText = Record<keyof Scores, string>;

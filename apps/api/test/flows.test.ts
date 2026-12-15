@@ -40,6 +40,18 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     } };
   }
   const admin = await member('admin', 'admin'), seller = await member('seller'), buyer = await member('buyer'), other = await member('other');
+  await t.test('members register themselves and only admins see the private member details', async () => {
+    await admin.call('/admin/users', {}, 404);
+    await buyer.call('/admin/users/' + seller.id, undefined, 403);
+    const profile = await admin.call('/admin/users/' + seller.id);
+    assert.equal(profile.points, 50);
+    assert.equal(profile.email, 'seller@example.org');
+    assert.ok(!('password' in profile));
+    const publicProfile = await buyer.call('/users/' + seller.id);
+    assert.ok(!('points' in publicProfile || 'email' in publicProfile));
+    await admin.call('/admin/handoff/places', undefined, 404);
+    await buyer.call('/handoff/places', undefined, 404);
+  });
   const book = (owner = seller.id, status = 'approved') =>
     models.docs.create({ owner, type: 'points', title: 'Lập trình', price: 15, status });
   const request = (doc: string, status = 201) => buyer.call('/deals', { doc, location: 'Thư viện', time: '14:00 · 15/12/2099' }, status);
@@ -208,7 +220,7 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     await models.deals.create({doc:doc!.id,seller:seller.id,buyer:buyer.id,status:'completed'});
     await seller.call('/documents',data,201);
   });
-  await t.test('AI shadow, fail closed, auto-approval and replays',async()=>{
+  await t.test('AI manual, fail closed, auto-approval and replays',async()=>{
     const good=async()=>({content:0,quality:0,mismatch:0,issues:[],complete:true});
     const pending=await models.moderationJobs.find();
     assert.equal(pending.length,3);
@@ -245,7 +257,10 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     const data=await admin.call(path+'?filter=auto');
     assert.equal(data.total,2);
     assert.ok(!data.rows[0].job.token);
+    await models.moderationConfigs.updateOne({_id:'policy'}, {settings:{...initial,mode:'shadow'}});
     const cfg=await admin.call(path+'/config');
+    assert.equal(cfg.settings.mode,'manual');
+    await admin.call(path+'/config',{...cfg,settings:{...cfg.settings,mode:'shadow'}},400);
     await admin.call(path+'/config',{...cfg,settings:{...cfg.settings,maxAuto:99}},400);
     await admin.call(path+'/config',{...cfg,settings:initial});
     await admin.call(path+'/config',cfg,409);
@@ -253,7 +268,7 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     await admin.call(path+'/'+doc.id+'/retry',{});
     await admin.call(path+'/'+doc.id+'/retry',{},409);
   });
-  await t.test('manual scans respect shadow, then eligible recommendations publish once',async()=>{
+  await t.test('manual scans respect manual, then eligible recommendations publish once',async()=>{
     const url='/admin/screening/batch';
     const doc=await models.docs.create({owner:other.id,title:'Toán ứng dụng',type:'sale',status:'pending',cover:'data:image/png;base64,AQ=='});
     const approved=await book();
