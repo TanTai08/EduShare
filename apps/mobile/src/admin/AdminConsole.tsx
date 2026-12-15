@@ -240,6 +240,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           <Icon name="settings-outline" color={tab === 'settings' ? colors.navy : colors.muted} />
           <Text style={[layout.navText, tab === 'settings' && layout.navTextActive]}>Cài đặt hệ thống</Text>
         </Pressable>
+        <View style={s.flex} />
         <View style={[s.row,{borderTopWidth:1,borderColor:colors.line,paddingTop:12}]}>
           <Avatar person={me}/><View style={s.flex}><Text style={s.bold} numberOfLines={1}>{me.name}</Text><Text style={s.muted}>Quản trị viên</Text></View>
           <Pressable accessibilityRole="button" accessibilityLabel="Đăng xuất" onPress={logout} disabled={logoutBusy} style={{padding:8}}>
