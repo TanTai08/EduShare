@@ -1,3 +1,4 @@
+import { googleWebClientId } from '../../../../../packages/contracts/google-client.js';
 import { Router } from 'express';
 import { OAuth2Client } from 'google-auth-library';
 import { z } from 'zod';
@@ -11,9 +12,8 @@ import { createSession } from './session.js';
 
 export type GoogleVerifier = (token: string) => Promise<unknown>;
 
-export function googleVerifier(): GoogleVerifier | undefined {
-  const audience = process.env.GOOGLE_WEB_CLIENT_ID?.trim();
-  if (!audience) return;
+export function googleVerifier(): GoogleVerifier {
+  const audience = googleWebClientId(process.env.GOOGLE_WEB_CLIENT_ID);
   const client = new OAuth2Client(audience);
   return async idToken => (await client.verifyIdToken({ idToken, audience })).getPayload();
 }

@@ -1,9 +1,9 @@
+import { googleWebClientId } from '../../../../../../packages/contracts/google-client';
 import { Pressable, Text } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 export type GoogleProps = { disabled: boolean; accept: (idToken: string) => void; report: (error: string) => void };
-export const clientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
-export const notConfigured = 'Chưa cấu hình đăng nhập Google. Bạn vẫn có thể dùng email và mật khẩu EduShare.';
+export const clientId = googleWebClientId(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);
 
 export function GoogleMark({ disabled, press }: { disabled: boolean; press: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel="Tiếp tục với Google" disabled={disabled}

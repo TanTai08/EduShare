@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
-import { GoogleMark, clientId, notConfigured, type GoogleProps } from './GoogleMark';
+import { GoogleMark, clientId, type GoogleProps } from './GoogleMark';
 
 export function GoogleButton({ disabled, accept, report }: GoogleProps) {
   const [waiting, setWaiting] = useState(false);
   async function start() {
     const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
-    if (!clientId || (Platform.OS === 'ios' && !iosClientId)) return report(notConfigured);
     if (Constants.executionEnvironment === 'storeClient') {
       return report('Expo Go chưa hỗ trợ đăng nhập Google. Hãy dùng bản cài EduShare hoặc đăng nhập trên web.');
     }
+    if (Platform.OS === 'ios' && !iosClientId) return report('Bản cài iOS chưa có Google Client ID cho iOS. Hãy dùng web hoặc mật khẩu EduShare.');
     setWaiting(true);
     report('');
     try {

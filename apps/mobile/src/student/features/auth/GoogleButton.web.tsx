@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { GoogleMark, clientId, notConfigured, type GoogleProps } from './GoogleMark';
+import { GoogleMark, clientId, type GoogleProps } from './GoogleMark';
 
 type Identity = {
   initialize: (options: { client_id: string; callback: (response: {credential: string}) => void }) => void;
@@ -29,7 +29,7 @@ export function GoogleButton(props: GoogleProps) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const element = ref.current;
-    if (!element || !clientId || failed) return;
+    if (!element || failed) return;
     let active = true;
     const accept = (token: string) => {
       if (active && !current.current.disabled && token) current.current.accept(token);
@@ -52,8 +52,8 @@ export function GoogleButton(props: GoogleProps) {
       element.replaceChildren();
     };
   }, [failed]);
-  if (!clientId || failed) return <GoogleMark disabled={props.disabled} press={() => {
-    props.report(clientId ? 'Đang thử tải lại Google. Kiểm tra kết nối nếu nút không xuất hiện.' : notConfigured);
+  if (failed) return <GoogleMark disabled={props.disabled} press={() => {
+    props.report('Đang thử tải lại Google. Kiểm tra kết nối nếu nút không xuất hiện.');
     setFailed(false);
   }} />;
   return <div ref={ref} style={{minHeight:40,display:'flex',justifyContent:'center',pointerEvents:props.disabled?'none':'auto'}} />;
