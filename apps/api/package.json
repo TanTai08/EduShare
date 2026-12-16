@@ -15,7 +15,7 @@
     "demo:moderation:queue": "tsx --env-file-if-exists=.env test/moderation-live.ts",
     "seed:community": "tsx --env-file-if-exists=.env src/seed-community.ts",
     "recommend:export": "tsx --env-file-if-exists=.env src/modules/recommendations/export.ts",
-    "test": "tsx --test test/flows.test.ts test/recommendations.test.ts test/app.test.ts test/catalog.test.ts test/deals.test.ts test/documents.test.ts test/points-integrity.test.ts test/history.test.ts test/recovery.test.ts test/google.test.ts",
+    "test": "tsx --test test/flows.test.ts test/recommendations.test.ts test/app.test.ts test/catalog.test.ts test/deals.test.ts test/documents.test.ts test/points-integrity.test.ts test/history.test.ts test/recovery.test.ts",
     "catalog:sync": "tsx --env-file-if-exists=.env src/modules/academic/sync.ts"
   },
   "dependencies": {
@@ -23,7 +23,6 @@
     "cheerio": "^1.1.2",
     "cors": "^2.8.5",
     "express": "^5.1.0",
-    "google-auth-library": "^11.4.1",
     "image-size": "^2.3.0",
     "mongoose": "^8.18.0",
     "nodemailer": "^10.6.7",

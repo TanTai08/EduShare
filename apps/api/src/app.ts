@@ -8,7 +8,6 @@ import { createAdminRouter } from './modules/admin/routes.js';
 import aiRoutes from './modules/ai/routes.js';
 import { recoveryRoutes } from './modules/auth/recovery.js';
 import { gmailMailer, type ResetMailer } from './modules/auth/email.js';
-import { googleRoutes, googleVerifier } from './modules/auth/google.js';
 import authRoutes from './modules/auth/routes.js';
 import dealRoutes from './modules/deals/routes.js';
 import recommendations from './modules/recommendations/routes.js';
@@ -23,7 +22,7 @@ import communityRoutes from './modules/community/routes.js';
 import barterRoutes from './modules/barter/routes.js';
 import userRoutes from './modules/users/routes.js';
 
-export function createApp(mailer: ResetMailer | undefined = gmailMailer(), verifyGoogle = googleVerifier()) {
+export function createApp(mailer: ResetMailer | undefined = gmailMailer()) {
   const app = express();
   app.use(cors());
   const documentBody = express.json({ limit: pdfUploadMaxBase64 + 1_000_000 });
@@ -41,7 +40,7 @@ export function createApp(mailer: ResetMailer | undefined = gmailMailer(), verif
     next();
   });
 
-  app.use(authRoutes, googleRoutes(verifyGoogle), recoveryRoutes(mailer), userRoutes, recommendations, documentRoutes, notificationRoutes, pointRoutes, createAdminRouter(),
+  app.use(authRoutes, recoveryRoutes(mailer), userRoutes, recommendations, documentRoutes, notificationRoutes, pointRoutes, createAdminRouter(),
     dealRoutes, reviewRoutes, reportRoutes, messageRoutes, aiRoutes, studyRoutes, communityRoutes, barterRoutes);
   app.use((_req, res) => res.status(404).json({ error: 'API không tồn tại.' }));
   app.use(errorHandler);

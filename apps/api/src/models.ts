@@ -1,10 +1,6 @@
 import mongoose, { Schema } from 'mongoose';
 
 export const models = {
-  googleTransfers: mongoose.model("GoogleTransfer", new Schema({
-    _id: String, grantHash: String,
-    sub: String, email: String, name: String, hd: String, expires: { type: Date, expires: 0 },
-  })),
   disputes: mongoose.model("DealDispute",new Schema({_id:String,open:Boolean,version:Number},{timestamps:true})),
   moderationConfigs: mongoose.model('ModerationConfig', new Schema({
     _id:String, version:{type:Number,default:0}, settings:Schema.Types.Mixed, runs:Number,
@@ -21,7 +17,6 @@ export const models = {
     _id:String, hash:String, terms:Schema.Types.Mixed, revision:Date,
   }).index({hash:1})),
   users: mongoose.model('User', new Schema({
-    googleId: { type: String, unique: true, sparse: true },
     name: String, email: { type: String, unique: true }, password: String, schoolId: String, majorId: String, specializationId: String, customSchool: String, customMajor: String, region: String,
     avatar: String, points: { type: Number, default: 0 }, role: { type: String, default: 'student' },
     saved: [String], savedPosts: [String], status: { type: String, default: 'active' }, dealVersion: Number,

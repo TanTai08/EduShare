@@ -2,9 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Modal, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { GoogleButton } from './GoogleButton';
-import type { GoogleInput } from '../../../context/AuthContext';
-import { EducationFields, emptyEducation, type EducationDraft } from '../academic/EducationFields';
+import { EducationFields, type EducationDraft } from '../academic/EducationFields';
 import { requestApi } from '../../../services/api';
 import { PanelGradient } from '../../ui';
 import { styles } from '../../styles';
@@ -17,35 +15,17 @@ const features: { icon: Glyph; title: string }[] = [
 ];
 
 export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, name, setName, email, setEmail, password, setPassword,
-  confirmation, setConfirmation, education, setEducation, notice, busy: submitting, authenticate }: {
+  confirmation, setConfirmation, education, setEducation, notice, busy, authenticate }: {
   page: 'welcome' | 'login' | 'register'; desktop: boolean; open: (page: 'welcome' | 'login' | 'register' | 'home') => void;
   leaveAuth: () => void; step: 1 | 2; nextStep: () => void;
   name: string; setName: (value: string) => void; email: string; setEmail: (value: string) => void;
   password: string; setPassword: (value: string) => void; confirmation: string; setConfirmation: (value: string) => void;
   education: EducationDraft; setEducation: (value: EducationDraft) => void;
-  notice: string; busy: boolean; authenticate: (google?: GoogleInput) => void;
+  notice: string; busy: boolean; authenticate: () => void;
 }) {
-  const [google, setGoogle] = useState<GoogleChoice>();
-  const [googleError, setGoogleError] = useState('');
-  const [checking, setChecking] = useState(false);
-  const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  async function prepare(idToken: string) {
-    if (busy || checking || !mounted.current) return;
-    setChecking(true); setGoogleError(''); setBasicError(''); setPassword(''); setConfirmation('');
-    try {
-      const result = await requestApi<Omit<GoogleChoice, 'idToken'>>('/auth/google/prepare', 'POST', {idToken});
-      if (!mounted.current) return;
-      if (result.action === 'login') authenticate({action:'login', idToken});
-      else setGoogle({...result,idToken});
-    } catch (e) {
-      if (mounted.current) setGoogleError(e instanceof Error ? e.message : 'Vui lòng chọn lại Google.');
-    } finally { if (mounted.current) setChecking(false); }
-  }
   const [recovering, setRecovering] = useState(false);
   const [basicError, setBasicError] = useState('');
   const [educationReady, setEducationReady] = useState(false);
-  const busy = submitting || checking;
   const welcome = page === 'welcome';
   const register = page === 'register';
   const academic = register && step === 2;
@@ -145,16 +125,9 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
               setPassword(''); setConfirmation(''); setRecovering(true);
             }}><Text style={auth.link}>Quên mật khẩu?</Text></Pressable>}
             {!register && <AuthButton label={busy ? 'Đang xử lý…' : 'Đăng nhập'} onPress={submit} disabled={busy} />}
-            <View style={[auth.footer, !academic && {marginTop: 6}]}>
+            <View style={[auth.footer, desktop && !register && {marginTop: 6}]}>
               {academic && <AuthButton label={busy ? 'Đang xử lý…' : 'Hoàn tất & Khám phá'} onPress={submit} disabled={busy || !educationReady} />}
               {register && !academic && <AuthButton label="Tiếp tục" icon="arrow-forward" onPress={advance} disabled={busy} />}
-              {!academic && <>
-                <View style={{flexDirection:'row', alignItems:'center', gap:12}}>
-                  <View style={auth.rule} /><Text style={auth.hint}>hoặc</Text><View style={auth.rule} />
-                </View>
-                <GoogleButton disabled={busy || recovering || !!google} report={setGoogleError} accept={prepare} />
-                {!!googleError && <Text accessibilityRole="alert" style={styles.notice}>{googleError}</Text>}
-              </>}
               {!academic && <SwitchAuth prompt={register ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}
                 label={register ? 'Đăng nhập' : 'Đăng ký ngay'} onPress={() => {
                   setBasicError('');
@@ -165,8 +138,6 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
-    {google && <GoogleProfile choice={google} busy={busy} notice={notice} finish={authenticate}
-      cancel={() => { setGoogle(undefined); setPassword(''); }} />}
     {recovering && <Recovery initial={email} close={value => {
       if (value) setEmail(value);
       setRecovering(false);
@@ -217,7 +188,6 @@ function SwitchAuth({ prompt, label, onPress, inverse, disabled }: {
 }
 
 const auth = StyleSheet.create({
-  rule: { flex:1, height:1, backgroundColor:'#D8E6DF' },
   forgot: { alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center' },
   shade: { flex: 1, backgroundColor: 'rgba(6,32,24,0.56)' },
   recoveryScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 14 },
@@ -371,47 +341,6 @@ function Recovery({ initial, close }: { initial: string; close: (email?: string)
             {!!error && <Text accessibilityRole="alert" style={styles.notice}>{error}</Text>}
             <AuthButton label={busy ? 'Đang xử lý…' : step === 'request' ? 'Gửi mã OTP' : step === 'reset' ? 'Đổi mật khẩu' : 'Về đăng nhập'}
               disabled={busy} onPress={step === 'request' ? send : step === 'reset' ? reset : back} />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  </Modal>;
-}
-
-type GoogleChoice = { idToken:string; email:string; name:string; action:GoogleInput['action'] };
-function GoogleProfile({choice,busy,notice,finish,cancel}: {
-  choice:GoogleChoice; busy:boolean; notice:string; finish:(input:GoogleInput)=>void; cancel:()=>void;
-}) {
-  const [name,setName] = useState(choice.name);
-  const [education,setEducation] = useState(emptyEducation);
-  const [ready,setReady] = useState(false);
-  const [password,setPassword] = useState('');
-  const link = choice.action === 'link';
-  function submit() {
-    if (link) finish({action:'link',idToken:choice.idToken,password});
-    else finish({action:'register',idToken:choice.idToken,name:name.trim(),...education});
-  }
-  return <Modal transparent visible animationType="fade" onRequestClose={() => { if (!busy) cancel(); }}>
-    <SafeAreaView style={auth.shade}>
-      <KeyboardAvoidingView style={auth.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={auth.recoveryScroll}>
-          <View style={auth.recoveryCard}>
-            <Text accessibilityRole="header" style={auth.heading}>{link ? 'Liên kết Google' : 'Hoàn tất hồ sơ'}</Text>
-            <Text style={auth.link}>{choice.email}</Text>
-            {link ? <>
-              <Text style={auth.description}>Email này đã có tài khoản. Nhập mật khẩu EduShare một lần để liên kết và giữ nguyên tài liệu, giao dịch và EduPoints.</Text>
-              <AuthInput label="Mật khẩu EduShare" placeholder="Nhập mật khẩu EduShare" icon="lock-closed-outline"
-                secret maxLength={128} value={password} change={setPassword} />
-            </> : <>
-              <AuthInput label="Họ và tên" placeholder="Nhập họ và tên" icon="person-outline" maxLength={90} value={name} change={setName} />
-              <EducationFields value={education} change={setEducation} onReadyChange={setReady} />
-            </>}
-            {!!notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
-            <AuthButton label={busy ? 'Đang xử lý…' : link ? 'Liên kết và đăng nhập' : 'Tạo tài khoản EduShare'}
-              onPress={submit} disabled={busy || (link ? password.length < 8 : !name.trim() || !ready)} />
-            <Pressable accessibilityRole="button" disabled={busy} onPress={cancel} style={{alignSelf:'center',padding:8}}>
-              <Text style={auth.link}>Hủy</Text>
-            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -37,7 +37,7 @@ import { StudyAssistant } from './features/assistant/StudyAssistant';
 import { StudentLibrary } from './features/catalog/LibraryHome';
 import { Workspace,palette,type Destination } from './Workspace';
 
-import { useAuth, type GoogleInput } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { DealQr } from './features/network/DealQr';
 import { CommunityScreen, PreviousSwapOffers } from './features/network/CommunityScreens';
 import { StudyScreen } from './features/network/StudyScreens';
@@ -332,10 +332,10 @@ export default function EduShare() {
     const interval = setInterval(refresh, 3000);
     return () => { alive = false; clearInterval(interval); };
   }, [token, page, peer.id, chatRetry, api]);
-  const authenticate = (google?: GoogleInput) => run(async () => {
-    if (!google && page === 'register' && password !== confirmation) throw new Error('Mật khẩu xác nhận chưa khớp.');
-    if (!google && page === 'register' && !registration.schoolId) throw new Error('Vui lòng chọn khu vực và trường.');
-    const response = google ? await signIn('google', google) : page === 'register'
+  const authenticate = () => run(async () => {
+    if (page === 'register' && password !== confirmation) throw new Error('Mật khẩu xác nhận chưa khớp.');
+    if (page === 'register' && !registration.schoolId) throw new Error('Vui lòng chọn khu vực và trường.');
+    const response = page === 'register'
       ? await signIn('register', { name, email, password, ...registration })
       : await signIn('login', { email, password });
     setRegistration(emptyEducation); setRegion(response.user.region); setDiscovery(initialDiscoveryFilters); setPassword(''); setConfirmation('');

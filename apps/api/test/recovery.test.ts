@@ -81,4 +81,29 @@ test('password login and student Gmail recovery with a fake outbox', {skip: !por
     assert.equal((await post('login',{email,password:'updated-2026'})).status,200);
     assert.equal(outbox.length,5);
   });
+  await t.test('retired sign-in endpoints cannot issue sessions or trigger email', async () => {
+    const sent = outbox.length;
+    for (const route of ['google', 'google/prepare', 'google/mobile/confirm', 'google/mobile/claim']) {
+      assert.equal((await post(route, {})).status, 404);
+    }
+    assert.equal((await fetch(url + '/auth/google/mobile')).status, 404);
+    assert.equal(outbox.length, sent);
+  });
+  await t.test('a student without a password can recover the same account and balance', async () => {
+    const email = 'existing-student@gmail.com';
+    const student = await models.users.create({ email, points: 87 });
+    const password = 'new-password-2026';
+    const sent = outbox.length;
+    assert.equal((await post('login', { email, password })).status, 401);
+    assert.equal(outbox.length, sent);
+    assert.equal((await request(email)).status, 202);
+    assert.equal(outbox.length, sent + 1);
+    assert.equal((await post('reset-password', { email, password, code: outbox.at(-1) })).status, 204);
+    const response = await post('login', { email, password });
+    assert.equal(response.status, 200);
+    const { user } = await response.json();
+    assert.equal(user.id, student.id);
+    assert.equal(user.points, 87);
+    assert.equal(outbox.length, sent + 1);
+  });
 });
