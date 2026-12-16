@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { type Appointment, appointmentTimestamp, formatAppointment, parseAppointment } from '../../../../../../packages/contracts/appointment';
 import { AppointmentPicker } from './AppointmentPicker';
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import type { PublicUser } from '../../../../../../packages/contracts';
 import { BookCover, Button, Field } from '../../ui';
@@ -35,7 +36,7 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
           key={deal._id} style={s.historyCard} onPress={() => onSelectDeal(deal._id)}>
           <DealBook deal={deal} compact />
           <View style={s.historyCopy}>
-            <Text numberOfLines={2} style={styles.bold}>{deal.document?.title || 'Tài liệu'}</Text>
+            <Text documentTitle numberOfLines={2} style={styles.bold}>{deal.document?.title || 'Tài liệu'}</Text>
             <View style={[s.historyBadge, { backgroundColor: tone.surface }]}>
               <Ionicons name={tone.icon} color={tone.color} size={12} />
               <Text style={[s.historyStatus, { color: tone.color }]}>{status[deal.status] || deal.status}</Text>
@@ -69,7 +70,7 @@ export function DealSummary({ deal, review = false, onProfile }: {
     <View style={styles.row}>
       <DealBook deal={deal} />
       <View style={styles.flex}>
-        <Text style={s.title}>{deal.document?.title || 'Tài liệu'}</Text>
+        <Text documentTitle style={s.title}>{deal.document?.title || 'Tài liệu'}</Text>
         {!review && <>
           <Text style={[s.badge, deal.status === 'completed' && s.badgeDone, deal.status === 'cancelled' && s.badgeMuted]}>
             {status[deal.status] || deal.status}
@@ -235,7 +236,7 @@ function Party({ deal }: { deal: Deal }) {
 const s = StyleSheet.create({
   card: { gap: 11, padding: 13, borderRadius: 16, borderWidth: 1, borderColor: '#DAE9E1', backgroundColor: '#fff' },
   historyCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 15, borderWidth: 1, borderColor: '#DAE9E1', backgroundColor: '#fff' },
-  title: { fontSize: 18, lineHeight: 23, fontWeight: '800', color: '#10241B' },
+  title: { fontSize: 18, lineHeight: 23, fontWeight: '700', color: '#10241B' },
   badge: { alignSelf: 'flex-start', marginTop: 5, marginBottom: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10,
     color: '#7A480B', backgroundColor: '#FEF2D5', fontSize: 11, fontWeight: '800' },
   badgeDone: { color: '#146B4B', backgroundColor: '#E4F4EB' },
@@ -267,12 +268,12 @@ const s = StyleSheet.create({
   lineDone: { backgroundColor: '#1B7F5A' },
   stepBody: { flex: 1, minHeight: 32, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 9, gap: 3 },
   stepCurrent: { backgroundColor: '#E4F4EB' },
-  stepTitle: { color: '#0F3D2E', fontSize: 14, fontWeight: '800' },
+  stepTitle: { color: '#0F3D2E', fontSize: 14, fontWeight: '700' },
   stepInactive: { color: '#60766C', fontWeight: '600' },
   quiet: { alignSelf: 'center', paddingHorizontal: 8, paddingVertical: 5 },
   cancel: { color: '#853E30', fontSize: 13, fontWeight: '600' },
   link: { color: '#146B4B', fontSize: 13, fontWeight: '800' },
-  reviewTitle: { color: '#10241B', fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  reviewTitle: { color: '#10241B', fontSize: 16, fontWeight: '700', textAlign: 'center' },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 4 },
   star: { minWidth: 43, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   ratingLabel: { textAlign: 'center', color: '#7A480B', fontSize: 13, fontWeight: '700' },

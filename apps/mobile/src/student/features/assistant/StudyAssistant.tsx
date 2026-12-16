@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { BookCover } from '../../ui';
 import { money, type AiTurn } from '../../models';
@@ -117,7 +118,7 @@ const s = StyleSheet.create({
   header: { backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#DCE9E2', paddingHorizontal: 15, paddingVertical: 11, gap: 3 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   headerButton: { width: 32, height: 38, alignItems: 'center', justifyContent: 'center', marginLeft: -5 },
-  title: { flexShrink: 1, fontSize: 20, fontWeight: '800', color: '#125642' },
+  title: { flexShrink: 1, fontSize: 20, fontWeight: '700', color: '#125642' },
   history: { marginLeft: 'auto', width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   subline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   subtitle: { flex: 1, color: '#465C55', fontSize: 12 },
@@ -143,7 +144,7 @@ const s = StyleSheet.create({
   sourceText: { flex: 1, minWidth: 0, gap: 3 },
   sourceTag: { alignSelf: 'flex-start', fontSize: 10, fontWeight: '700', color: '#176249', backgroundColor: '#DDF2E8', paddingHorizontal: 6, borderRadius: 6 },
   digitalTag: { color: '#116278', backgroundColor: '#E2F3F8' },
-  sourceTitle: { color: '#152D24', fontSize: 13, fontWeight: '700' },
+  sourceTitle: { color: '#152D24', fontSize: 13, fontWeight: '600' },
   sourceMeta: { color: '#52665F', fontSize: 11 },
   notice: { color: '#8A381B', fontSize: 13, padding: 10, backgroundColor: '#FFF0E7', borderRadius: 9 },
   composerBar: { backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#DDE8E2', paddingHorizontal: 13, paddingVertical: 9 },

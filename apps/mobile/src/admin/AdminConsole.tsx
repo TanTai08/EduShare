@@ -5,7 +5,8 @@ import { AdminFilters, scopeQuery, type Scope, type FilterSchool } from './Admin
 import { Operations } from './Operations';
 import { Screening, PolicyScreen } from './Screening';
 import { useEffect,useRef,useState } from 'react';
-import { ActivityIndicator,BackHandler,Image,Linking,Modal,Platform,Pressable,ScrollView,Text,View,useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator,BackHandler,Image,Linking,Modal,Platform,Pressable,ScrollView,View,useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { Text } from '../components/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { type AccountDetail,type Api,type Member,type Overview,type Page,type Post,type Report,type Stats,dateTime,labels,number,price } from './models';
 import { SchoolStats } from "./SchoolStats";

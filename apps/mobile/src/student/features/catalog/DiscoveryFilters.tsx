@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../../components/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { academicRegions, discoverySorts, type DiscoveryFilters as Filters } from '../../../../../../packages/contracts';
@@ -154,14 +155,14 @@ const s = StyleSheet.create({
   header: { gap: 10, paddingHorizontal: 17, paddingTop: 9, paddingBottom: 9, borderBottomWidth: 1, borderColor: '#E0EAE5' },
   handle: { alignSelf: 'center', backgroundColor: '#C9DBD3', width: 36, height: 4, borderRadius: 4 },
   heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 7 },
-  title: { flex: 1, fontSize: 22, fontWeight: '800', color: '#13382B' },
+  title: { flex: 1, fontSize: 22, fontWeight: '700', color: '#13382B' },
   clearButton: { backgroundColor: '#E7F2EB', paddingHorizontal: 8, paddingVertical: 7, borderRadius: 12 },
   clearText: { color: '#1C5E47', fontSize: 12, fontWeight: '700' },
   close: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 19, backgroundColor: '#ECF5F0' },
   scroll: { flexShrink: 1, minHeight: 0 },
   content: { padding: 16, gap: 14 },
   group: { gap: 9 },
-  groupTitle: { color: '#193B2E', fontSize: 15, fontWeight: '800' },
+  groupTitle: { color: '#193B2E', fontSize: 15, fontWeight: '700' },
   regionButton: { minHeight: 42, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 7,
     borderWidth: 1, borderColor: '#9DC9B7', borderRadius: 10, backgroundColor: '#E2F3EA' },
   optionList: { padding: 5, borderWidth: 1, borderColor: '#DAE8E1', borderRadius: 13, backgroundColor: '#fff' },

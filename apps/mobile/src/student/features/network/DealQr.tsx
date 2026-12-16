@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import QRCode from 'react-native-qrcode-svg';
 import type { Api } from '../../../services/api';
@@ -74,7 +75,7 @@ const s = StyleSheet.create({
   timer: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#E4F4EB' },
   timerText: { color: '#146B4B', fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
   qr: { padding: 12, backgroundColor: '#fff', alignSelf: 'center' },
-  heading: { color: '#10241B', fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  heading: { color: '#10241B', fontSize: 16, fontWeight: '700', textAlign: 'center' },
   hint: { color: '#526B5F', fontSize: 13, textAlign: 'center' },
   symbol: { alignSelf: 'center', width: 51, height: 51, borderRadius: 15, backgroundColor: '#E4F4EB', alignItems: 'center', justifyContent: 'center' },
 });

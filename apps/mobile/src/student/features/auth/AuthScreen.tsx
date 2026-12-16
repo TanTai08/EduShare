@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Modal, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../../components/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { EducationFields, type EducationDraft } from '../academic/EducationFields';
@@ -230,7 +231,7 @@ const auth = StyleSheet.create({
   webLogin: { backgroundColor: '#fff', paddingHorizontal: 38, paddingTop: 50, gap: 18 },
   loginContent: { paddingTop: 24, borderTopLeftRadius: 27, borderTopRightRadius: 27 },
   intro: { gap: 5, paddingBottom: 6 },
-  heading: { color: '#10241B', fontSize: 26, lineHeight: 31, fontWeight: '800', letterSpacing: -0.3 },
+  heading: { color: '#10241B', fontSize: 26, lineHeight: 31, fontWeight: '700', letterSpacing: -0.3 },
   description: { color: '#516A60', fontSize: 14, lineHeight: 20 },
   info: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#E7F3EC', borderWidth: 1, borderColor: '#D6E8DF', padding: 10, borderRadius: 12 },
   infoText: { color: '#2F5746', fontSize: 12, lineHeight: 17, flexShrink: 1 },

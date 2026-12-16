@@ -1,7 +1,8 @@
 import { useFeature } from '../network/useFeature';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { bookListingCategory, discoverySorts, listingCategories, pdfListingCategory, photoListingCategory,
   type DiscoveryFilters as Filters, type Listing, type PublishedListingType } from '../../../../../../packages/contracts';
@@ -326,7 +327,7 @@ const s = StyleSheet.create({
   categoryWide: { flexDirection: 'row', minHeight: 70, paddingHorizontal: 14, gap: 8 },
   discoveryHero: { backgroundColor: '#0F3D2E', padding: 24, borderRadius: 18, overflow: 'hidden', gap: 10 },
   heroArt: {position: 'absolute', right: 0, top: 0, width: '29%', height: '100%' },
-  heroTitle: {color: '#fff', fontSize: 28, fontWeight: '800', width: '70%' },
+  heroTitle: {color: '#fff', fontSize: 28, fontWeight: '700', width: '70%' },
   heroCaption: {color: '#D8F2E2', width: '70%', fontSize: 14, marginBottom: 5 },
   categoryImage: { width: '94%', maxWidth: 62, height: 46 },
   digitalArt: { height: 46, justifyContent: 'center', alignItems: 'center' },
@@ -343,7 +344,7 @@ const s = StyleSheet.create({
   reason: { backgroundColor: '#E5F7EF', color: '#146449', borderRadius: 8, fontSize: 12, padding: 7, overflow: 'hidden' },
   group: { gap: 9 },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  sectionTitle: { color: '#152C23', fontSize: 18, fontWeight: '900', flexShrink: 1 },
+  sectionTitle: { color: '#152C23', fontSize: 18, fontWeight: '700', flexShrink: 1 },
   sort: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, flexShrink: 1 },
   sortText: { color: '#486459', fontSize: 12, fontWeight: '600', flexShrink: 1 },
   allRecent: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#166C53', borderRadius: 16, paddingVertical: 6, paddingHorizontal: 9 },
@@ -364,7 +365,7 @@ const s = StyleSheet.create({
   stars: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 3 },
   score: { color: '#89531B', fontSize: 11, fontWeight: '700' },
   author: { fontSize: 11, color: '#4D6B60' },
-  cardTitle: { color: '#152C23', fontSize: 13, lineHeight: 17, fontWeight: '800' },
+  cardTitle: { color: '#152C23', fontSize: 13, lineHeight: 17, fontWeight: '600' },
   cost: { color: '#14694E', fontSize: 13, fontWeight: '800' },
   empty: { alignItems: 'flex-start', padding: 15, gap: 8, borderRadius: 14, backgroundColor: '#EDF4F0' },
 });

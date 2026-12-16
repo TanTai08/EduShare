@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { PostRow } from './PostRow';
-import { Pressable,Text,View } from 'react-native';
+import { Pressable,View } from 'react-native';
+import { Text } from '../components/Typography';
 import { type Overview,type Page,type Post,date,number } from './models';
 import { Action,Chart,Empty,Icon,MetricGrid,Panel,s } from './ui';
 import { layout } from './layout';

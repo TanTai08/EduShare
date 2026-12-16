@@ -1,4 +1,5 @@
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { listingLabels, type Listing, type PublicUser } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
@@ -133,7 +134,7 @@ export function PublicProfileScreen({ person, api, onOpen }: {
         {books.map(book => <Pressable key={book.id} accessibilityRole="button" accessibilityLabel={'Xem tài liệu ' + book.title}
           onPress={() => onOpen(book)} style={({ pressed }) => [s.rowCard, s.listing, pressed && s.pressed]}>
           <View style={s.fill}>
-            <Text style={s.rowTitle} numberOfLines={2}>{book.title}</Text>
+            <Text documentTitle style={s.rowTitle} numberOfLines={2}>{book.title}</Text>
             <Text style={s.meta}>{[listingLabels[book.type], book.type === 'digital' ? 'Toàn quốc' : profile.region].filter(Boolean).join(' · ')}</Text>
           </View>
           <Text style={[s.price, book.type === 'points' && s.points]}>{price(book)}</Text>
@@ -168,7 +169,7 @@ const s = StyleSheet.create({
   statLabel: { fontSize: 10, fontWeight: '600', textAlign: 'center' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  sectionTitle: { color: forest, fontWeight: '800', fontSize: 14 },
+  sectionTitle: { color: forest, fontWeight: '700', fontSize: 14 },
   verified: { color: '#18674E', fontSize: 10, fontWeight: '700' },
   rowCard: { padding: 10, gap: 3, borderWidth: 1, borderColor: '#DFEBE4', borderRadius: 12, backgroundColor: '#F4F8F5' },
   rowTitle: { color: forest, fontWeight: '700', fontSize: 13 },

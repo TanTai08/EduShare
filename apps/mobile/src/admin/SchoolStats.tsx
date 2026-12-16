@@ -2,7 +2,8 @@ import { ListEnd, useFeed } from './InfiniteList';
 import {PeriodSelect} from './PeriodSelect';
 import {type Period,periodQuery,timeLabel} from './dateSelection';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../components/Typography';
 import { bookListingCategory } from '../../../../packages/contracts';
 import { useData, useDebounced } from './data';
 import { exportCsv } from './exportCsv';
@@ -138,7 +139,7 @@ function SchoolList({
                   >
                     {member ? <Avatar person={row} /> : <Cover post={row} />}
                     <View style={s.flex}>
-                      <Text numberOfLines={columns ? 2 : undefined} style={[s.bold, columns && { lineHeight: 20 }]}>
+                      <Text documentTitle={!member} numberOfLines={columns ? 2 : undefined} style={[s.bold, columns && { lineHeight: 20 }]}>
                         {member ? row.name : row.title}
                       </Text>
                       <Text numberOfLines={columns ? 1 : undefined} style={s.muted}>

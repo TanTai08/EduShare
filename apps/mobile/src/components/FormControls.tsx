@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import {
-  Pressable, Text, TextInput, View, type PressableProps, type StyleProp,
-  type TextInputProps, type TextStyle, type ViewStyle,
-} from 'react-native';
+import { Pressable, View, type PressableProps, type StyleProp,
+  type TextInputProps, type TextStyle, type ViewStyle, } from 'react-native';
+import { Text, TextInput } from './Typography';
 
 type TextButtonProps = Omit<PressableProps, 'children'> & {
   label: string;

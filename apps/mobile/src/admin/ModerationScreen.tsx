@@ -4,7 +4,8 @@ import { createElement, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { listingLabels } from '../../../../packages/contracts';
 import { PostRow } from './PostRow';
-import { Text,View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../components/Typography';
 import { type Overview,type Page,type Post,type Stats,dateTime,labels,number,price,shortId } from './models';
 import { Action,Avatar,Choices,Cover,Empty,Field,MetricGrid,Panel,Pill,Search,s } from './ui';
 import { layout } from './layout';
@@ -68,7 +69,7 @@ export function PostDetail({ item, retry,compare, columns, fromSchool, fromRepor
     ...(item.type === 'digital' && !wordFile ? ['Đã kiểm tra nội dung trùng, trang lặp và tài liệu bị chia nhỏ'] : [])];
   return <>
     <View style={{ alignSelf: 'flex-start' }}><Action label={fromSchool ? 'Về chi tiết trường' : fromReport ? 'Về báo cáo' : 'Về hàng chờ duyệt'} icon="arrow-back" kind="text" onPress={backPost} /></View>
-    {heading(item.title, shortId(item.id, 'TL') + ' · ' + dateTime(item.submittedAt || item.createdAt), <Pill value={item.status} />)}
+    {heading(item.title, shortId(item.id, 'TL') + ' · ' + dateTime(item.submittedAt || item.createdAt), <Pill value={item.status} />, true)}
     <View style={[layout.split, columns && layout.splitRow]}>
       <View style={columns && { flex: 1.3 }}><Panel title={item.type === 'digital' ? (wordFile ? 'Tệp Word' : 'Xem trước tài liệu') : 'Ảnh bìa tài liệu'} subtitle={item.fileName || (item.fileUrl ? 'Liên kết PDF' : undefined)}>
         {Platform.OS === 'web' && pdfPreview?.id === item.id

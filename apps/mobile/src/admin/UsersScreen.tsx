@@ -1,6 +1,7 @@
 import { ListEnd, type Feed } from './InfiniteList';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../components/Typography';
 import { type AccountDetail, type Member, type Overview, type Page, date, labels, number, shortId } from './models';
 import { Action, Icon, Avatar, Choices, Empty, Field, MetricGrid, Panel, Pill, Search, s, colors } from './ui';
 import { layout } from './layout';
@@ -298,7 +299,7 @@ export function PublicProfile({
                 <Text style={s.h2}>Tài liệu đang chia sẻ</Text>
                 {item.books.length ? (
                   item.books.map((book) => (
-                    <Text key={book.id} style={s.body}>
+                    <Text documentTitle key={book.id} style={s.body}>
                       {book.title}
                     </Text>
                   ))

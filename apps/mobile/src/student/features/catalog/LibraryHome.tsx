@@ -1,4 +1,5 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { listingLabels, type Listing, type ListingType } from '../../../../../../packages/contracts';
 import { WebButton, palette, type Glyph } from '../../Workspace';
@@ -104,7 +105,7 @@ const s = StyleSheet.create({
   hint: { color: palette.muted, fontSize: 12, lineHeight: 17 },
   categoryButton: { minHeight: 37, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11,
     backgroundColor: 'white', borderColor: palette.line, borderWidth: 1, borderRadius: 9 },
-  sectionTitle: { color: palette.ink, fontSize: 24, fontWeight: '900', letterSpacing: -0.55 },
+  sectionTitle: { color: palette.ink, fontSize: 24, fontWeight: '700', letterSpacing: -0.55 },
   catalogHeader: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   cards: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '1.5%', rowGap: 13 },
   card: { minWidth: 0, borderRadius: 15, overflow: 'hidden', backgroundColor: 'white', borderColor: palette.line, borderWidth: 1 },
@@ -115,11 +116,11 @@ const s = StyleSheet.create({
   artRingSmall: { position: 'absolute', width: 94, height: 94, borderRadius: 47, borderWidth: 1, right: -8, top: 17, opacity: 0.45 },
   artCopy: { width: '72%', paddingLeft: 15, gap: 5 },
   artCategory: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8 },
-  artTitle: { fontSize: 16, lineHeight: 20, fontWeight: '900', color: palette.ink },
+  artTitle: { fontSize: 16, lineHeight: 20, fontWeight: '600', color: palette.ink },
   artIcon: { position: 'absolute', right: 14, bottom: 13 },
   cardBody: { padding: 15, gap: 9, flex: 1 },
   cardCategory: { color: palette.muted, fontSize: 11, fontWeight: '700' },
-  cardTitle: { color: palette.ink, fontSize: 14, lineHeight: 18, fontWeight: '900', minHeight: 36 },
+  cardTitle: { color: palette.ink, fontSize: 14, lineHeight: 18, fontWeight: '600', minHeight: 36 },
   owner: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   ownerName: { color: palette.ink, fontSize: 12, fontWeight: '700' },
   avatar: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e5edfa' },

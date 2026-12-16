@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../../../packages/contracts';
 import { BookCover, Button, Field } from '../../ui';
@@ -254,10 +255,10 @@ function ChatMessageAttachment({ item, token, onError }: { item: Message; token:
 const inbox = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 15, borderRadius: 18, backgroundColor: '#123C32' },
   eyebrow: { color: '#D6EEAB', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
-  heroTitle: { marginTop: 3, color: '#fff', fontSize: 20, fontWeight: '800' },
+  heroTitle: { marginTop: 3, color: '#fff', fontSize: 20, fontWeight: '700' },
   symbol: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#2A574B', alignItems: 'center', justifyContent: 'center' },
   section: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionTitle: { fontSize: 15, color: '#132B24', fontWeight: '800' },
+  sectionTitle: { fontSize: 15, color: '#132B24', fontWeight: '700' },
   count: { borderRadius: 13, minWidth: 24, paddingHorizontal: 5, paddingVertical: 3, textAlign: 'center',
     color: '#105E48', backgroundColor: '#E2F1E8', fontSize: 11, fontWeight: '800' },
   list: { gap: 8 },
@@ -279,7 +280,7 @@ const chat = StyleSheet.create({
   profileLabel: { fontSize: 11, fontWeight: '800', color: '#0F3D2E' },
   pinned: { paddingHorizontal: 12, paddingVertical: 9, gap: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#E2ECE7' },
   pinnedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bookTitle: { fontSize: 13, fontWeight: '800', lineHeight: 17, color: '#10241B' },
+  bookTitle: { fontSize: 13, fontWeight: '600', lineHeight: 17, color: '#10241B' },
   bookPrice: { fontSize: 12, fontWeight: '800', color: '#1B7F5A', marginTop: 2 },
   booking: { minHeight: 31, paddingHorizontal: 7, paddingVertical: 4, flexDirection: 'row', gap: 4, alignItems: 'center',
     maxWidth: '43%', borderRadius: 15, backgroundColor: '#1B7F5A' },

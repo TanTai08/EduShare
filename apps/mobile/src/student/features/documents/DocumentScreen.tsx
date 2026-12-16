@@ -1,4 +1,5 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { type Listing, type PublicUser, isPublishedListingType, listingLabels } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
@@ -120,7 +121,7 @@ const detail = StyleSheet.create({
   coverLink: { color: '#1B7F5A', textDecorationLine: 'underline' },
   tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, fontWeight: '800', fontSize: 11, color: '#1B7F5A', backgroundColor: '#E6F4EE' },
   pointsTag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, fontWeight: '700', fontSize: 11, color: '#92520C', backgroundColor: '#FEF2D5' },
-  title: { fontSize: 18, lineHeight: 23, fontWeight: '800', color: '#10241B' },
+  title: { fontSize: 18, lineHeight: 23, fontWeight: '600', color: '#10241B' },
   priceRow: { justifyContent: 'space-between', borderTopWidth: 1, borderColor: '#EEF4F0', paddingTop: 9, flexWrap: 'wrap' },
   price: { fontSize: 20, color: '#1B7F5A', fontWeight: '900' },
   pointsPrice: { color: '#A5560B' },

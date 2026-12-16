@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Typography';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../packages/contracts';
@@ -107,7 +108,7 @@ const book = StyleSheet.create({
   stripe: { width: 17, height: 3, borderRadius: 3 },
   caption: { gap: 4 },
   code: { color: '#fff', fontSize: 9, fontWeight: '800' },
-  title: { color: '#fff', fontSize: 10, lineHeight: 13, fontWeight: '700' },
+  title: { color: '#fff', fontSize: 10, lineHeight: 13, fontWeight: '600' },
   create: { marginTop: -12, width: 46, height: 46, borderRadius: 25, alignItems: 'center', justifyContent: 'center',
     backgroundColor: '#1B7F5A', borderWidth: 2, borderColor: '#fff' },
   active: { color: '#1B7F5A', fontWeight: '800' },

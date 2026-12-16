@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View, type TextInputProps } from 'react-native';
+import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import {
   bookListingCategory, exchangePointRange, listingCategory, listingLabels, listingTextFields, listingTextKeys,
@@ -154,7 +155,7 @@ export function PublishScreen({ wide, editing, busy, page, region, school, form,
     <View style={publish.card}>
       {!digital && !!form.cover && <Image source={{ uri: form.cover }} style={styles.picture} resizeMode="contain" />}
       <Text style={publish.hint}>{form.subject} · {digital ? 'Tài liệu số' : category}</Text>
-      <Text style={styles.heading}>{form.title}</Text>
+      <Text documentTitle style={styles.heading}>{form.title}</Text>
       <Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : 'Miễn phí'}</Text>
       <Text style={styles.body}>{form.description}</Text>
       {!digital && <Text style={styles.body}>Tình trạng · {form.condition}</Text>}
@@ -205,10 +206,10 @@ const publish = StyleSheet.create({
   navigation: { gap: 8, flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
   iconControl: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#fff', borderColor: '#DAE8E0', borderWidth: 1,
     alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#132B24', fontSize: 28, lineHeight: 34, fontWeight: '900' },
+  title: { color: '#132B24', fontSize: 28, lineHeight: 34, fontWeight: '700' },
   subtitle: { color: '#506C62', fontSize: 13, lineHeight: 19 },
   card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#DCE9E1', borderRadius: 17, padding: 13, gap: 8 },
-  cardTitle: { color: '#132B24', fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  cardTitle: { color: '#132B24', fontSize: 15, lineHeight: 20, fontWeight: '700' },
   modes: { flexDirection: 'row', gap: 4, borderRadius: 11, padding: 4, backgroundColor: '#EDF4F0' },
   mode: { flex: 1, minWidth: 0, minHeight: 51, paddingHorizontal: 4, paddingVertical: 5, gap: 4,
     justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
@@ -222,7 +223,7 @@ const publish = StyleSheet.create({
   paperLabel: { flexShrink: 1, textAlign: 'center', color: '#174437', fontSize: 11, fontWeight: '700' },
   hint: { flexShrink: 1, color: '#49685D', fontSize: 12, lineHeight: 17 },
   pdfBox: { padding: 14, gap: 10, borderRadius: 17, overflow: 'hidden', backgroundColor: '#0C576F' },
-  pdfTitle: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '800' },
+  pdfTitle: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '700' },
   pdfText: { color: '#F0FAFD', fontSize: 12, lineHeight: 18 },
   file: { backgroundColor: '#ffffff24', borderRadius: 10, padding: 10 },
   fileText: { color: '#D6F1FC', fontSize: 13, fontWeight: '600', flex: 1 },
@@ -233,7 +234,7 @@ const publish = StyleSheet.create({
   aiPill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 4,
     backgroundColor: '#285742', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
   aiPillText: { color: '#E0F7B1', fontWeight: '800', fontSize: 9, textTransform: 'uppercase' },
-  coverTitle: { color: '#fff', fontSize: 19, lineHeight: 23, fontWeight: '900' },
+  coverTitle: { color: '#fff', fontSize: 19, lineHeight: 23, fontWeight: '700' },
   coverText: { flexShrink: 1, color: '#D6EDE5', fontSize: 12, lineHeight: 17 },
   scanArt: { width: 78, height: 78, borderRadius: 39, backgroundColor: '#205546', alignItems: 'center', justifyContent: 'center' },
   scanHalo: { position: 'absolute', top: 8, left: 8, right: 8, bottom: 8, borderRadius: 32, borderWidth: 1, borderStyle: 'dotted', borderColor: '#79AF90' },

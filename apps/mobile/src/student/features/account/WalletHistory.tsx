@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../../components/Typography';
 import type { Api } from '../../../services/api';
 import type { Point } from '../../models';
 import { styles } from '../../styles';

@@ -1,6 +1,7 @@
 import { ListEnd, type Feed } from './InfiniteList';
 import type { ReactNode } from 'react';
-import { Image,Pressable,Text,View } from 'react-native';
+import { Image,Pressable,View } from 'react-native';
+import { Text } from '../components/Typography';
 import { type Overview,type Page,type Report,type Stats,dateTime,labels,number,shortId } from './models';
 import { Action,Avatar,Cover,Choices,Empty,Field,Icon,MetricGrid,Panel,Pill,Search,s } from './ui';
 import { layout } from './layout';
@@ -40,7 +41,7 @@ export function ReportsScreen({ controls, scoped, overview, stats, desktop, colu
           {value.rows.length ? value.rows.map(item => <Pressable key={item.id} accessibilityRole="button" style={[layout.reportRow, item.id === reportId && layout.selected]}
             onPress={() => select(item.id)}>
             <View style={s.flex}><View style={s.wrap}><Text style={s.label}>{shortId(item.id, 'BC')}</Text><Pill value={item.priority} /></View>
-              <Text style={s.bold}>{item.title}</Text><Text style={s.body}>{item.reason}</Text><Text style={s.muted}>{dateTime(item.createdAt)}</Text></View>
+              <Text documentTitle style={s.bold}>{item.title}</Text><Text style={s.body}>{item.reason}</Text><Text style={s.muted}>{dateTime(item.createdAt)}</Text></View>
             <Icon name="chevron-forward" size={16} />
           </Pressable>) : <Empty label="Không tìm thấy báo cáo." />}
           <ListEnd feed={reports} />
@@ -62,7 +63,7 @@ export function ReportDetail({ desktop, item, note, setNote, busy, openPost, set
     <View style={s.wrap}><Pill value={reportLabel(item.status)} /><Pill value={item.priority} /></View>
     <View style={[layout.reference,!desktop&&s.row]}>
       {!desktop&&item.document&&<Cover post={item.document} card/>}
-      <View style={!desktop&&s.flex}><Text style={s.label}>NỘI DUNG BỊ BÁO CÁO</Text><Text style={s.bold}>{item.title}</Text>
+      <View style={!desktop&&s.flex}><Text style={s.label}>NỘI DUNG BỊ BÁO CÁO</Text><Text documentTitle style={s.bold}>{item.title}</Text>
       {!!item.document && <><Text style={s.muted}>Người đăng: {item.document.owner?.name || 'Người dùng'}</Text>
         <View style={{ alignSelf: 'flex-start' }}><Action label="Xem bài đăng gốc ↗" kind="text" onPress={() => openPost(item.document!.id, item.id)} /></View></>}
       </View>

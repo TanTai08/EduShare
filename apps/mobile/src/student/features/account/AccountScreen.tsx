@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { PanelGradient } from '../../ui';
 import { styles } from '../../styles';
@@ -158,7 +159,7 @@ const account = StyleSheet.create({
   initials: { fontSize: 17, fontWeight: '800', color: '#fff' },
   avatarEdit: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 14, borderRadius: 18, backgroundColor: '#123C32' },
   avatarEyebrow: { color: '#D8EEAA', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
-  avatarTitle: { color: '#fff', fontSize: 17, fontWeight: '800', marginTop: 2 },
+  avatarTitle: { color: '#fff', fontSize: 17, fontWeight: '700', marginTop: 2 },
   camera: { width: 38, height: 38, borderRadius: 11, justifyContent: 'center', alignItems: 'center', backgroundColor: '#2A574B' },
   nameField: { gap: 6 },
   nameLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },

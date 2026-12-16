@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { listingLabels, type Listing } from '../../../../../../packages/contracts';
 import type { Appointment } from '../../../../../../packages/contracts/appointment';
@@ -87,7 +88,7 @@ const s = StyleSheet.create({
   bookTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   tag: { alignSelf: 'flex-start', backgroundColor: '#E59A2430', color: '#FAD77D', paddingVertical: 3, paddingHorizontal: 8,
     fontSize: 11, lineHeight: 14, fontWeight: '800', borderRadius: 8, marginBottom: 4 },
-  title: { color: '#fff', fontSize: 17, lineHeight: 22, fontWeight: '800' },
+  title: { color: '#fff', fontSize: 17, lineHeight: 22, fontWeight: '600' },
   author: { color: '#D1E5DB', fontSize: 13, lineHeight: 18, marginTop: 3 },
   priceRow: { borderTopWidth: 1, borderColor: '#ffffff30', paddingTop: 10, flexDirection: 'row', alignItems: 'center', gap: 7 },
   price: { color: '#FAD174', fontSize: 20, fontWeight: '900' },

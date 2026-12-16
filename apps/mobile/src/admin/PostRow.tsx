@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../components/Typography';
 import { type Post, date, dateTime, price } from './models';
 import { Action, Avatar, Cover, Icon, Pill, colors, s } from './ui';
 import { layout } from './layout';
@@ -29,7 +30,7 @@ export function PostRow({
         <View style={s.row}>
           <Cover post={item} card />
           <View style={[s.flex, { gap: 4 }]}>
-            <Text style={s.bold}>{item.title}</Text>
+            <Text documentTitle style={s.bold}>{item.title}</Text>
             <Text style={s.muted} numberOfLines={2}>
               {[item.owner?.name, item.owner?.school].filter(Boolean).join(' · ')}
             </Text>
@@ -95,7 +96,7 @@ export function PostRow({
         )}
         <Cover post={item} />
         <View style={s.flex}>
-          <Text style={s.bold}>{item.title}</Text>
+          <Text documentTitle style={s.bold}>{item.title}</Text>
           <Text style={s.muted}>{[item.category, item.subject].filter(Boolean).join(' · ')}</Text>
         </View>
       </View>

@@ -1,6 +1,7 @@
 import { HandoffQr } from './DealQr';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { listingLabels, type Listing, type PublicUser } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
@@ -230,7 +231,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
           </View>}
           {attachment && <View style={feedStyle.replyContext}>
             <Ionicons name="document-text-outline" size={16} color="#306654" />
-            <Text style={[feedStyle.meta, styles.flex]} numberOfLines={1}>{attachment.title}</Text>
+            <Text documentTitle style={[feedStyle.meta, styles.flex]} numberOfLines={1}>{attachment.title}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Bỏ học liệu đính kèm" onPress={() => attach(undefined)} style={feedStyle.clearContext}>
               <Ionicons name="close" size={17} color="#306654" />
             </Pressable>
@@ -361,7 +362,7 @@ function AttachmentCard({ doc, onPress, label = 'Xem' }: { doc: Attachment; onPr
   return <Pressable accessibilityRole="button" accessibilityLabel={label + ' ' + doc.title} onPress={onPress} style={feedStyle.attachmentCard}>
     <BookCover doc={doc} compact />
     <View style={styles.flex}>
-      <Text style={feedStyle.commentAuthor} numberOfLines={2}>{doc.title}</Text>
+      <Text documentTitle style={feedStyle.commentAuthor} numberOfLines={2}>{doc.title}</Text>
       {!!doc.subject && <Text style={feedStyle.time} numberOfLines={1}>{doc.subject}</Text>}
       {!!amount && <Text style={feedStyle.attachmentAmount}>{amount}</Text>}
     </View>

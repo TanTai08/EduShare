@@ -1,7 +1,8 @@
 import { ListEnd, useFeed } from './InfiniteList';
 import type { Confirm } from './navigation';
 import { useState } from 'react';
-import { ScrollView, Switch, Text, View, Pressable, useWindowDimensions } from 'react-native';
+import { ScrollView, Switch, View, Pressable, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Typography';
 import { useData, useDebounced } from './data';
 import { type Api, type Page, type Post, dateTime } from './models';
 import { Action, Icon, Cover, colors, Empty, Field, MetricGrid, Panel, Pill, Search, s } from './ui';
@@ -255,7 +256,7 @@ export function Screening({
                 if(!desktop) return <Pressable accessibilityRole="button" accessibilityLabel={'Xem '+row.title} key={row.id} onPress={()=>open(row.id)} style={[layout.mobileRow,s.row,{borderColor:colors.line}]}>
                   <Cover post={row} card/>
                   <View style={[s.flex,{gap:4}]}>
-                    <Text style={s.bold}>{row.title}</Text><Text style={s.muted}>{row.name} · {dateTime(row.updatedAt).split(' ').pop()}</Text>
+                    <Text documentTitle style={s.bold}>{row.title}</Text><Text style={s.muted}>{row.name} · {dateTime(row.updatedAt).split(' ').pop()}</Text>
                     {risk}
                     <Text style={s.muted} numberOfLines={2}>{row.status==='pending'?explanation(row.job):row.job?.result?.reasons[0]||'Đã xử lý'}</Text>
                     {row.status!=='pending'&&<View style={s.row}><Pill value={row.status}/></View>}
@@ -267,7 +268,7 @@ export function Screening({
                     <View style={[s.row, wide && { flex: 2 }]}>
                       <Cover post={row} />
                       <View style={s.flex}>
-                        <Text numberOfLines={2} style={s.bold}>
+                        <Text documentTitle numberOfLines={2} style={s.bold}>
                           {row.title}
                         </Text>
                         <Text style={s.muted}>
@@ -379,7 +380,7 @@ export function Evidence({ item, retry, preview }: { item: Post; retry: () => vo
       )}
       {item.match && (
         <View style={s.stack}>
-          <Text style={s.bold}>
+          <Text documentTitle style={s.bold}>
             Đối chiếu · {item.match.title} ({result?.duplicate}%)
           </Text>
           <Text style={s.muted}>

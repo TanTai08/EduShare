@@ -2,7 +2,8 @@ import { ListEnd, useFeed } from './InfiniteList';
 import {PeriodSelect} from './PeriodSelect';
 import {type Period,periodQuery} from './dateSelection';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../components/Typography';
 import { type Api, type Page, dateTime, number } from './models';
 import { Action, Choices, Empty, Field, MetricGrid, Panel, Search, colors, s } from './ui';
 import { layout } from './layout';
@@ -244,7 +245,7 @@ export function Operations(props: Props) {
                   ) : (
                     <>
                       <View style={desktop && s.flex}>
-                        <Text style={s.bold}>{row.title || 'Tài liệu đã gỡ'}</Text>
+                        <Text documentTitle style={s.bold}>{row.title || 'Tài liệu đã gỡ'}</Text>
                         <Text style={s.muted}>
                           #{row.id.slice(-6)} · {price(row)}
                         </Text>
@@ -300,7 +301,7 @@ function Transaction({ deal, api, version, update, desktop }: Props & { deal: De
     data,
     (d) => (
       <>
-        {heading(deal.title, 'Mã giao dịch · ' + deal.id, <Action label="Cập nhật" onPress={update} />)}
+        {heading(deal.title, 'Mã giao dịch · ' + deal.id, <Action label="Cập nhật" onPress={update} />, true)}
         <View style={[layout.split, desktop && layout.splitRow]}>
           <View style={[s.stack, desktop && s.flex]}>
             <Panel title="Thông tin giao nhận">

@@ -1,6 +1,7 @@
 import { palette } from '../components/workspacePalette';
 import type { ComponentProps, ReactNode } from 'react';
-import { Image, ScrollView, useWindowDimensions, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, ScrollView, useWindowDimensions, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { LabeledField, TextButton } from '../components/FormControls';
 import { labels, number, type Post, type Stats } from './models';
@@ -132,8 +133,8 @@ export const s = StyleSheet.create({
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
   wrap: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   stack: { gap: 12 },
-  title: { fontSize: 28, color: colors.ink, fontWeight: '800', letterSpacing: -0.65 },
-  h2: { fontSize: 17, fontWeight: '800', color: colors.ink },
+  title: { fontSize: 28, color: colors.ink, fontWeight: '700', letterSpacing: -0.65 },
+  h2: { fontSize: 17, fontWeight: '700', color: colors.ink },
   bold: { fontSize: 14, fontWeight: '700', color: colors.ink },
   muted: { fontSize: 12, color: colors.muted, lineHeight: 18 },
   body: { fontSize: 14, color: colors.navy, lineHeight: 21 },
@@ -149,7 +150,7 @@ export const s = StyleSheet.create({
   thumb: { width: 38, height: 48, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blue, gap: 2 },
   thumbText: { fontSize: 7, fontWeight: '800', color: colors.navy },
   bigThumb: { width: '100%', height: 390, backgroundColor: colors.bg, gap: 14, padding: 22, borderRadius: 12 },
-  previewTitle: { color: colors.navy, fontSize: 22, fontWeight: '800', textAlign: 'center' },
+  previewTitle: { color: colors.navy, fontSize: 22, fontWeight: '600', textAlign: 'center' },
   pill: { alignSelf: 'flex-start', borderRadius: 16, paddingHorizontal: 8, paddingVertical: 5 },
   search: { flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: 42, borderWidth: 1, borderColor: colors.line,
     borderRadius: 9, backgroundColor: colors.search, paddingHorizontal: 11 },

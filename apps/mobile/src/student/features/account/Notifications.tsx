@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../../components/Typography';
 import { status, type Deal, type ModerationNotice } from '../../models';
 import { styles } from '../../styles';
 import { timeNotice } from '../deals/DealsScreen';
@@ -45,7 +46,7 @@ export function Notifications({viewer, notices, deals, onPost, onDeal}: {
     {rows.map(row => <Pressable key={row.id} accessibilityRole="button" style={styles.panel}
       onPress={() => { mark([row.id]); row.open(); }}>
       <Text style={styles.bold}>{!seen.includes(row.id) && '●  '}{row.heading}</Text>
-      <Text style={styles.body}>{row.title}</Text>
+      <Text documentTitle style={styles.body}>{row.title}</Text>
       {!!row.note && <Text style={styles.body}>{row.note}</Text>}
       {!!row.date && <Text style={styles.small}>{new Date(row.date).toLocaleString('vi-VN')}</Text>}
     </Pressable>)}

@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../components/Typography';
 import { useData } from './data';
 import { displayDate, periodQuery, vnToday, type Period } from './dateSelection';
 import { PeriodSelect } from './PeriodSelect';

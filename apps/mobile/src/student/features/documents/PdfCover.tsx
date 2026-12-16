@@ -1,6 +1,7 @@
 import { useState, type ComponentProps } from 'react';
-import { Image, StyleSheet, Text, View,
+import { Image, StyleSheet, View,
   type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing } from '../../../../../../packages/contracts';
 import { endpoint } from '../../../services/api';

@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../components/Typography';
 import { type Api } from './models';
 import { Action, Panel, s } from './ui';
 import { layout } from './layout';

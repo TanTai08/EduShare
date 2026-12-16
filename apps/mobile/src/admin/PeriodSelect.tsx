@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Typography';
 import { Action, Icon, colors, s } from './ui';
 import { layout } from './layout';
 import { type Period, periods, timeLabel, displayDate, vnToday, monthDays, offsetDay } from './dateSelection';

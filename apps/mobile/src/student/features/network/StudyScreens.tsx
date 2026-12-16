@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../../components/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../../../packages/contracts';
@@ -138,7 +139,7 @@ const studyStyles = StyleSheet.create({
     borderWidth: 1, borderColor: '#DBE8E1', borderRadius: 17 },
   pdfLabel: { alignSelf: 'flex-start', borderRadius: 12, backgroundColor: '#E2F3FA', paddingVertical: 4,
     paddingHorizontal: 8, color: '#14566A', fontSize: 11, fontWeight: '700', marginBottom: 5 },
-  title: { fontSize: 19, lineHeight: 24, fontWeight: '800', color: '#10241B' },
+  title: { fontSize: 19, lineHeight: 24, fontWeight: '600', color: '#10241B' },
   author: { marginTop: 8, borderTopWidth: 1, borderColor: '#E2ECE7', paddingTop: 7, paddingBottom: 3,
     flexDirection: 'row', alignItems: 'center', gap: 5 },
   authorLabel: { color: '#425B55', fontSize: 13, lineHeight: 18 },

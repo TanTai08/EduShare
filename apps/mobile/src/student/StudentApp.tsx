@@ -1,8 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect,useRef,useState } from 'react';
-import {
-BackHandler,Image,Linking,Platform,Pressable,ScrollView,Text,useWindowDimensions,View, type ScrollViewInstance,
-} from 'react-native';
+import { BackHandler,Image,Linking,Platform,Pressable,ScrollView,useWindowDimensions,View, type ScrollViewInstance, } from 'react-native';
+import { Text } from '../components/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
@@ -616,7 +615,7 @@ export default function EduShare() {
   });
   function card(value: Listing, press?: () => void) {
     return <Pressable key={value.id} style={styles.card} onPress={press || (() => showListing(value))}>
-      <Cover doc={value} /><View style={styles.flex}><Text style={styles.bold}>{value.title}</Text><Text style={styles.small}>{value.owner?.name}</Text><Text style={styles.small}>{value.owner?.school}</Text><Text style={styles.price}>{price(withAvailability(value))}</Text></View>
+      <Cover doc={value} /><View style={styles.flex}><Text documentTitle style={styles.bold}>{value.title}</Text><Text style={styles.small}>{value.owner?.name}</Text><Text style={styles.small}>{value.owner?.school}</Text><Text style={styles.price}>{price(withAvailability(value))}</Text></View>
     </Pressable>;
   }
   const available = (item: Listing) => !item.fulfilled && !fulfilledIds.has(item.id);

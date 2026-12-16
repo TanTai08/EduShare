@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../components/Typography';
 import type { Deal } from '../../models';
 
 const stages = ['Thương lượng', 'Chốt lịch hẹn', 'Quét QR nhận', 'Đánh giá'];

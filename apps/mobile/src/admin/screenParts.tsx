@@ -1,6 +1,7 @@
 import { PanelGradient } from '../student/ui';
 import type { ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, ActivityIndicator, Pressable, View } from 'react-native';
+import { Text } from '../components/Typography';
 import { labels } from './models';
 import { Action, Icon, Panel, colors, s } from './ui';
 import { layout } from './layout';
@@ -12,8 +13,8 @@ export type Resource<T> = { data?: T; error?: string };
 export function tableHead(fields: string[]) {
   return <View style={layout.tableHeading}>{fields.map((value, i) => <Text key={value} style={[s.label, { flex: i === 0 ? 2 : 1 }]}>{value}</Text>)}</View>;
 }
-export function heading(title: string, subtitle?: string, action?: ReactNode) {
-  return <PageHeading title={title} subtitle={subtitle} action={action} />;
+export function heading(title: string, subtitle?: string, action?: ReactNode, documentTitle = false) {
+  return <PageHeading documentTitle={documentTitle} title={title} subtitle={subtitle} action={action} />;
 }
 
 const section: Record<string, string> = {
@@ -30,7 +31,7 @@ const banner = StyleSheet.create({
   circle: { position: 'absolute', width: 210, height: 210, borderRadius: 105, borderWidth: 1,
     borderColor: '#1B7F5A24', top: -54, right: '16%' },
 });
-function PageHeading({title, subtitle, action}: {title: string; subtitle?: string; action?: ReactNode}) {
+function PageHeading({title, subtitle, action, documentTitle}: {documentTitle: boolean; title: string; subtitle?: string; action?: ReactNode}) {
   const wide = useWindowDimensions().width >= 900;
   return <View style={[s.between, wide && banner.frame]}>
     {wide && <>
@@ -40,7 +41,7 @@ function PageHeading({title, subtitle, action}: {title: string; subtitle?: strin
     </>}
     <View style={[s.flex, {gap: 4}]}>
       {wide && <Text style={banner.kicker}>{section[title] || 'Chi tiết'}</Text>}
-      <Text accessibilityRole="header" style={[s.title,!wide && {fontSize:22}]}>{title}</Text>
+      <Text documentTitle={documentTitle} accessibilityRole="header" style={[s.title,!wide && {fontSize:22}]}>{title}</Text>
       {!!subtitle && <Text style={s.muted}>{subtitle}</Text>}
     </View>{action}
   </View>;
