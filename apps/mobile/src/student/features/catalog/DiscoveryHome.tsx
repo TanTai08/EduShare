@@ -30,7 +30,7 @@ const categories = [
 ] as const;
 
 type Props = {
-  onCollection: (list: Collection) => void; viewerName?: string; avatar?: string; onLibrary: () => void;
+  onCollection: (list: Collection) => void; viewerName?: string; avatar?: string;
   viewerId?: string; api: Api; width: number; desktop: boolean; q: string; setQ: (query: string) => void;
   filter: CatalogFilter; category: CategoryFilter; scope: Scope; onScope: (scope: Scope) => void;
   onFilter: (filter: CatalogFilter) => void; onCategory: (category: CategoryFilter) => void; onClear: () => void;
@@ -40,7 +40,7 @@ type Props = {
   onInbox: () => void; onNotifications: () => void; onRetry: () => void; onOpen: (item: Listing, batch?: string) => void; onRegion: () => void;
 };
 
-export function DiscoveryHome({ onCollection, viewerName, avatar, onLibrary, viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
+export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
   discovery, onDiscovery, onSort, latestOnly, onLatest, catalogState, matches, newest, region, school, viewerRegion,
   saved, onSave, onInbox, onNotifications, onRetry, onOpen, onRegion }: Props) {
   const [recent, setRecent] = useState<string[]>([]);
@@ -94,8 +94,7 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, onLibrary, vie
   );
   return <>
     {!desktop && <View style={s.top}>
-      {avatar ? <Image source={{uri: avatar}} style={s.avatar} /> :
-        <View style={s.avatar}><Ionicons name="book-outline" color={palette.ink} size={20} /></View>}
+      {!!avatar && <Image source={{uri: avatar}} style={s.avatar} />}
       <View style={s.identity}>
         <Text numberOfLines={1} style={s.brand}>{viewerName || 'EduShare'}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={'Đổi khu vực · ' + region} style={s.location} onPress={onRegion}>
@@ -104,9 +103,6 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, onLibrary, vie
           <Ionicons name="chevron-down" size={11} color={palette.muted} />
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Thư viện" style={s.bell} onPress={onLibrary}>
-        <Ionicons name="book-outline" size={21} color={palette.ink} />
-      </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Tin nhắn" style={s.bell} onPress={onInbox}>
         <Ionicons name="chatbubble-ellipses-outline" color={palette.ink} size={21} />
       </Pressable>

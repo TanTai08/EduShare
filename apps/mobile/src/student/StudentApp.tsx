@@ -778,7 +778,7 @@ export default function EduShare() {
       </View> : <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.row}><Ionicons name="arrow-back" size={22} /><Text style={styles.heading}>{heading[page]}</Text></Pressable>)}
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
-      {page === 'home' && <DiscoveryHome onCollection={openCollection} viewerName={me?.name} avatar={me?.avatar} onLibrary={destinations[1].open}
+      {page === 'home' && <DiscoveryHome onCollection={openCollection} viewerName={me?.name} avatar={me?.avatar}
         viewerId={me?.id} api={api} width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
         discovery={discovery} onDiscovery={value => {
           setDiscovery(value);
