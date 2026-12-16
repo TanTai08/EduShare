@@ -684,9 +684,9 @@ export default function EduShare() {
     { key: 'account', label: 'Cá nhân', icon: 'person-outline', open: () => secured('account') },
   ];
   const active = ['preview', 'posted'].includes(page) ? 'publish' : ['edit', 'education', 'mine', 'wallet', 'profile'].includes(page) ? 'account' :
-    page === 'detail' ? (history.current.at(-1)?.page === 'saved' ? 'saved' : 'home') : page === 'chat' ? 'inbox' : ['appointment', 'dealProgress', 'handoff', 'review'].includes(page) ? 'deals' : page;
+    page === 'collection' ? 'home' : page === 'detail' ? (history.current.at(-1)?.page === 'saved' ? 'saved' : 'home') : page === 'chat' ? 'inbox' : ['appointment', 'dealProgress', 'handoff', 'review'].includes(page) ? 'deals' : page;
   const hasFooter = desktop && ['home','saved','account','detail','community','deals','mine','wallet','collection'].includes(page);
-  const isWidePage = ['home', 'saved', 'community', 'account','publish','detail'].includes(page);
+  const isWidePage = ['home', 'saved', 'community', 'account','publish','detail','deals','collection','region'].includes(page);
   const sitePage = ['mine', 'deals', 'region', 'inbox', 'community', 'account', 'edit', 'education', 'publish', 'wallet', 'detail', 'appointment', 'dealProgress', 'handoff', 'review', 'profile'].includes(page);
   const dealHeading = page === 'dealProgress' || page === 'handoff' || page === 'review';
   const compactHeading = dealHeading || page === 'profile';
@@ -830,12 +830,12 @@ export default function EduShare() {
         latestPage && catalogState === 'loading' ? <Text style={styles.small}>Đang tải tài liệu…</Text> :
         latestPage && catalogState === 'error' ? <Button caption="Thử lại" onPress={() => setCatalogRefresh(n => n + 1)} /> :
         latestPage && !matches.length ? <Text style={styles.small}>Chưa có tài liệu mới.</Text> :
-        <CollectionRows items={collection.title === 'Tài liệu mới' ? matches : collection.items}
+        <CollectionRows desktopWidth={desktop ? width : undefined} items={collection.title === 'Tài liệu mới' ? matches : collection.items}
           onOpen={item => showListing(item, collection.title === 'Dành cho bạn' ? collection.batch : undefined)} />
       )}
       {catalogPage && catalogState === 'ready' && more !== 'end' &&
         <Button alt caption={more === 'loading' ? 'Đang tải…' : more === 'error' ? 'Thử tải lại' : 'Xem thêm tài liệu'} disabled={more === 'loading'} onPress={() => void loadMore()} />}
-      {page === 'region' && <RegionScreen profileRegion={me?.region} selected={region} query={regionQuery}
+      {page === 'region' && <RegionScreen desktopWidth={desktop ? width : undefined} profileRegion={me?.region} selected={region} query={regionQuery}
         setQuery={setRegionQuery} choose={value => { chooseCatalogRegion(value); setRegionQuery(''); open('home'); }} />}
       {page === 'notifications' && me && <Notifications viewer={me.id} notices={moderationNotices} deals={deals} onDeal={openDeal}
         onPost={id => void run(async () => {
@@ -858,7 +858,7 @@ export default function EduShare() {
         onPlace={value => { setPlace(value); setNotice(''); }}
         onTime={value => { setAppointment(value); setNotice(''); }} />}
       {page === 'deals' && <>
-        <DealsScreen dealFilter={dealFilter} setDealFilter={setDealFilter}
+        <DealsScreen desktop={desktop} dealFilter={dealFilter} setDealFilter={setDealFilter}
           visibleDeals={visibleDeals} onSelectDeal={openDeal} />
         {!endHistory && closedDeals.length >= 75 && !['requested', 'scheduled'].includes(dealFilter) &&
           <Button caption="Xem thêm lịch sử" alt disabled={busy} onPress={loadOlderDeals} />}
@@ -931,7 +931,7 @@ export default function EduShare() {
         <Button caption="Về chi tiết tài liệu" onPress={() => { history.current.pop(); if (!back()) open('detail'); }} />
       </>}
       </View>
-      {hasFooter && <WebFooter browse={value => { destinations[0].open(); setCategory(value); }}
+      {hasFooter && <WebFooter compact={page === 'deals'} browse={value => { destinations[0].open(); setCategory(value); }}
         community={() => secured('community')} assistant={openAssistant} publish={startPublish}
         wallet={() => openWorkspacePage('wallet')} deals={() => showDeals()}
         library={destinations[1].open} top={() => scroll.current?.scrollTo({y:0})} />}
@@ -977,12 +977,12 @@ export default function EduShare() {
     </>
   );
   return <SafeAreaView style={[styles.shell, desktop && styles.webShell]}>
-    {desktop ? <Workspace title={heading[page] || 'Trang chủ'} active={active} destinations={destinations} user={me} region={region}
+    {desktop ? <Workspace title={page === 'chat' ? 'Tin nhắn' : heading[page] || 'Trang chủ'} active={active} destinations={destinations} user={me} region={region}
       home={destinations[0].open} changeRegion={() => open('region')} notifications={() => showDeals('notifications')}
       account={() => me ? secured('account') : secured('home')} register={() => open('register')}
       search={page === 'home' ? undefined : { value: q, change: setQ, submit: submitSearch }}>
       {active === 'inbox' ? <View style={styles.webConversation}>
-        <ScrollView style={{width:width >= 1200 ? 320 : 254,flexGrow:0,borderRightWidth:1,borderColor:palette.line}}
+        <ScrollView style={{width:Math.min(340,Math.max(240,width * 0.215)),flexGrow:0,flexShrink:0,borderRightWidth:1,borderColor:palette.line}}
           contentContainerStyle={{padding:14,gap:12}}>
           <Text accessibilityRole="header" style={styles.webTitle}>Tin nhắn</Text>
           {inbox}

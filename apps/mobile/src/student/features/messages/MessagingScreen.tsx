@@ -45,7 +45,12 @@ export function InboxScreen({ desktop, selected, onBrowse, contactQuery, setCont
       </View>
       <View style={inbox.symbol}><Ionicons name="chatbox-ellipses-outline" size={21} color="#D9F1AE" /></View>
     </View>}
-    {(contacts.length > 0 || !!contactQuery) && <Field label="Tìm cuộc trò chuyện" placeholder="Tên hoặc tin nhắn gần nhất" value={contactQuery} change={setContactQuery} maxLength={100} />}
+    {(contacts.length > 0 || !!contactQuery) && (desktop ?
+      <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:12,borderRadius:10,backgroundColor:palette.search}}>
+        <Ionicons name="search-outline" size={17} color={palette.muted} />
+        <TextInput accessibilityLabel="Tìm cuộc trò chuyện" placeholder="Tìm cuộc trò chuyện…" value={contactQuery}
+          onChangeText={setContactQuery} maxLength={100} style={{flex:1,minWidth:0,height:42,fontSize:13}} />
+      </View> : <Field label="Tìm cuộc trò chuyện" placeholder="Tên hoặc tin nhắn gần nhất" value={contactQuery} change={setContactQuery} maxLength={100} />)}
     <View style={inbox.section}>
       <Text accessibilityRole="header" style={inbox.sectionTitle}>Cuộc trò chuyện</Text>
       <Text accessibilityLabel={contacts.length + ' cuộc trò chuyện'} style={inbox.count}>{contacts.length}</Text>
@@ -125,7 +130,7 @@ export function ChatScreen({ desktop, peer, listing, onOpen, deal, onDeal, canBo
   const quick = listing?.type === 'digital' ? ['Bạn có thể chia sẻ thêm về tài liệu này không?'] :
     ['Sách còn không bạn?', 'Tình trạng sách thế nào?', 'Có thể hẹn ở thư viện không?'];
 
-  return <KeyboardAvoidingView style={[chat.frame,desktop && {maxWidth:undefined,width:undefined,minWidth:0,alignSelf:"stretch"}]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+  return <KeyboardAvoidingView style={[chat.frame, !desktop && chat.mobileFrame]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <View style={chat.header}>
       <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={styles.siteBack}>
         <Ionicons name="arrow-back" size={18} color={palette.ink} />
@@ -274,7 +279,8 @@ const inbox = StyleSheet.create({
 });
 
 const chat = StyleSheet.create({
-  frame: { flex: 1, minHeight: 0, width: '100%', maxWidth: 690, alignSelf: 'center', backgroundColor: palette.search },
+  frame: { flex: 1, minHeight: 0, minWidth: 0, backgroundColor: palette.search },
+  mobileFrame: { width: '100%', maxWidth: 690, alignSelf: 'center' },
   header: { backgroundColor: '#fff', padding: 11, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderColor: palette.line },
   name: { fontSize: 16, fontWeight: '700', color: palette.ink },
   profile: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, backgroundColor: palette.tint },

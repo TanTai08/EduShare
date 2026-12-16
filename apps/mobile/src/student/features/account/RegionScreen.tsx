@@ -5,43 +5,49 @@ import { Ionicons } from '@expo/vector-icons';
 import { academicRegions } from '../../../../../../packages/contracts';
 import { searchable } from '../../models';
 
-export function RegionScreen({ profileRegion, selected, query, setQuery, choose }: {
-  profileRegion?: string; selected: string; query: string; setQuery: (query: string) => void; choose: (region: string) => void;
+export function RegionScreen({ desktopWidth, profileRegion, selected, query, setQuery, choose }: {
+  desktopWidth?: number; profileRegion?: string; selected: string; query: string; setQuery: (query: string) => void; choose: (region: string) => void;
 }) {
   const keyword = searchable(query.trim());
   const matches = academicRegions.filter(item => searchable(item.name).includes(keyword));
+  const cellWidth = desktopWidth && desktopWidth >= 1290 ? '24%' : desktopWidth && desktopWidth >= 1010 ? '32.4%' : '49.3%';
+  const options = <>
+      {matches.map(({ id, name }) => {
+        const checked = name === selected;
+        return <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: checked }} aria-pressed={checked}
+          accessibilityLabel={name} onPress={() => choose(name)} style={[s.option, !!desktopWidth && [s.city,{width:cellWidth}], checked && s.selected]}>
+          <Ionicons name="location-outline" color={checked ? palette.launch : palette.muted} size={17} />
+          <Text style={[s.label, checked && s.selectedLabel]}>{name}</Text>
+          {checked && <Ionicons name="checkmark" color={palette.launch} size={17} />}
+        </Pressable>;
+      })}
+      {!matches.length && <Text style={s.empty}>Không tìm thấy tỉnh hoặc thành phố phù hợp.</Text>}
+  </>;
   return <>
-    <View style={s.hero}>
-      <View style={s.heroRow}>
-        <View style={s.symbol}><Ionicons name="location-outline" color="#D7F0AE" size={23} /></View>
+    <View style={[s.hero,!!desktopWidth && {flexDirection:"row",alignItems:"center",gap:28}]}>
+      <View style={[s.heroRow,!!desktopWidth && {width:236}]}>
+        <View style={s.symbol}><Ionicons name="location-outline" color={palette.launch} size={23} /></View>
         <View style={s.copy}>
           <Text style={s.eyebrow}>Khu vực hồ sơ</Text>
           <Text style={s.name}>{profileRegion || 'Chưa chọn khu vực'}</Text>
         </View>
       </View>
-      <Text style={s.description}>Mua bán và nhận bằng điểm áp dụng trong cùng khu vực. File miễn phí có thể tải ở mọi nơi.</Text>
+      <Text style={[s.description,!!desktopWidth && {flex:1,fontSize:14,lineHeight:21}]}>Mua bán và nhận bằng điểm áp dụng trong cùng khu vực. File miễn phí có thể tải ở mọi nơi.</Text>
     </View>
     <View style={s.search}>
       <Ionicons name="search-outline" color={palette.muted} size={18} />
       <TextInput accessibilityLabel="Tìm tỉnh hoặc thành phố" placeholder="Tìm tỉnh hoặc thành phố"
         placeholderTextColor={palette.muted} value={query} onChangeText={setQuery} style={s.input} />
     </View>
-    <ScrollView style={s.list} contentContainerStyle={s.listContent} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-      {matches.map(({ id, name }) => {
-        const checked = name === selected;
-        return <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: checked }} aria-pressed={checked}
-          accessibilityLabel={name} onPress={() => choose(name)} style={[s.option, checked && s.selected]}>
-          <Ionicons name="location-outline" color={checked ? palette.selected : palette.muted} size={17} />
-          <Text style={[s.label, checked && s.selectedLabel]}>{name}</Text>
-          {checked && <Ionicons name="checkmark" color="#DBF3C1" size={17} />}
-        </Pressable>;
-      })}
-      {!matches.length && <Text style={s.empty}>Không tìm thấy tỉnh hoặc thành phố phù hợp.</Text>}
-    </ScrollView>
+    {desktopWidth ? <View style={s.grid}>{options}</View> : <ScrollView style={s.list} contentContainerStyle={s.listContent} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+      {options}
+    </ScrollView>}
   </>;
 }
 
 const s = StyleSheet.create({
+  grid: {flexDirection:'row',flexWrap:'wrap',columnGap:'1.3%',rowGap:9},
+  city: {borderWidth:1,borderColor:palette.line,minHeight:46,paddingHorizontal:14},
   hero: { padding: 15, gap: 9, borderRadius: 19, backgroundColor: palette.navy },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   symbol: { width: 43, height: 43, borderRadius: 12, backgroundColor: palette.primary, justifyContent: 'center', alignItems: 'center' },

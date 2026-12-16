@@ -11,19 +11,20 @@ import { styles } from '../../styles';
 import { DocumentAction, DocumentActions } from '../documents/DocumentScreen';
 import { money, status, type Deal } from '../../models';
 
-export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectDeal }: {
-  dealFilter: string; setDealFilter: (value: string) => void; visibleDeals: Deal[]; onSelectDeal: (id: string) => void;
+export function DealsScreen({ desktop, dealFilter, setDealFilter, visibleDeals, onSelectDeal }: {
+  desktop?: boolean; dealFilter: string; setDealFilter: (value: string) => void; visibleDeals: Deal[]; onSelectDeal: (id: string) => void;
 }) {
   return <>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.historyFilters}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={desktop && s.tabBar}
+      contentContainerStyle={[s.historyFilters, desktop && {flexGrow:0}]}>
       {[
         { key: '', label: 'Tất cả' }, { key: 'requested', label: 'Chờ xác nhận' }, { key: 'scheduled', label: 'Đã hẹn' },
         { key: 'completed', label: 'Hoàn tất' }, { key: 'cancelled', label: 'Đã hủy' },
       ].map(item => {
         const selected = item.key === dealFilter;
         return <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected }} aria-pressed={selected}
-          onPress={() => setDealFilter(item.key)} style={[s.historyFilter, selected && s.historyFilterActive]}>
-          <Text style={[s.historyFilterLabel, selected && s.historyFilterLabelActive]}>{item.label}</Text>
+          onPress={() => setDealFilter(item.key)} style={[s.historyFilter, desktop && s.tab, selected && (desktop ? s.tabActive : s.historyFilterActive)]}>
+          <Text style={[s.historyFilterLabel, desktop && {fontSize:13}, selected && (desktop ? s.tabLabel : s.historyFilterLabelActive)]}>{item.label}</Text>
         </Pressable>;
       })}
     </ScrollView>
@@ -33,8 +34,8 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
         const cost = deal.type === 'points' ? deal.price + ' EduPoints' : deal.type === 'sale' ? money(deal.price) :
           deal.type === 'gift' ? 'Miễn phí' : 'Đổi sách';
         const updated = deal.updatedAt && new Date(deal.updatedAt);
-        return <Pressable accessibilityRole="button" key={deal._id} style={s.historyCard} onPress={() => onSelectDeal(deal._id)}>
-          <View style={s.historyEnds}>
+        const state = (
+          <View style={desktop ? s.stateColumn : s.historyEnds}>
             <View style={[s.historyBadge, { backgroundColor: cancelled ? '#FDEDE9' : palette.selected }]}>
               <Text style={[s.historyStatus, { color: cancelled ? '#99372A' : palette.ink }]}>{status[deal.status] || deal.status}</Text>
             </View>
@@ -43,8 +44,11 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
               <Text style={s.timestamp}>{updated.toLocaleTimeString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})} · {updated.toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</Text>
             </View>}
           </View>
-          <View style={styles.row}>
-            <DealBook deal={deal} />
+        );
+        return <Pressable accessibilityRole="button" key={deal._id} style={[s.historyCard, desktop && s.historyRow]} onPress={() => onSelectDeal(deal._id)}>
+          {!desktop && state}
+          <View style={[styles.row,desktop && styles.flex]}>
+            <DealBook deal={deal} compact={desktop} />
             <View style={s.historyCopy}>
               <Text documentTitle style={s.historyTitle}>{deal.document?.title || 'Tài liệu'}</Text>
               {!!deal.counterparty && <Text style={s.historyCounterparty}>{deal.counterparty.name}</Text>}
@@ -52,7 +56,8 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
               {!!deal.location && <HistoryFact icon="location-outline" text={deal.location} />}
             </View>
           </View>
-          <View style={s.historyEnds}>
+          {desktop && state}
+          <View style={desktop ? s.priceColumn : s.historyEnds}>
             <Text style={s.historyTitle}>{cost}</Text>
             <View style={s.historyFact}><Text style={s.historyCounterparty}>Chi tiết</Text>
               <Ionicons name="chevron-forward" size={14} color={palette.muted} /></View>
@@ -246,6 +251,13 @@ function Party({ deal }: { deal: Deal }) {
 
 const s = StyleSheet.create({
   card: { gap: 11, padding: 13, borderRadius: 16, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  tabBar: {flexGrow:0,flexShrink:0,borderBottomWidth:1,borderColor:palette.line},
+  tab: {flexGrow:0,borderWidth:0,borderBottomWidth:3,borderRadius:0,borderColor:'transparent',paddingHorizontal:15},
+  tabActive: {borderBottomColor:palette.launch},
+  tabLabel: {color:palette.ink,fontWeight:'600'},
+  historyRow: {flexDirection:'row',alignItems:'center',gap:20,paddingHorizontal:18},
+  stateColumn: {width:'28%',gap:7},
+  priceColumn: {minWidth:114,alignItems:'flex-end',gap:7},
   historyEnds: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
   timestamp: { color: palette.muted, fontSize: 12 },
   historyTitle: { color: palette.ink, fontSize: 14, fontWeight: '600' },

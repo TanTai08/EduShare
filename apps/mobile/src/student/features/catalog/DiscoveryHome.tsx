@@ -139,12 +139,16 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
     </ScrollView>}
     {!desktop && !filtered && !latestOnly && <MobileShelf key={viewerId} api={api} viewerId={viewerId}
       suggestion={matches.find(item => item.type === 'digital') ?? matches[0]} onOpen={onOpen} />}
-    <CatalogCategories desktop={desktop} category={category} onCategory={onCategory} />
-    {desktop && <Pressable accessibilityRole="button" accessibilityState={{expanded:extraFilters}}
-      style={{alignSelf:'flex-start'}} onPress={() => setExtraFilters(value => !value)}>
-      <Text style={s.sortText}>Hình thức chia sẻ và khu vực{filter ? ' · ' + quickFilters.find(option => option.id === filter)?.label : ''}{scope === 'local' ? ' · ' + region : ''} {extraFilters ? '−' : '+'}</Text>
-    </Pressable>}
-    {desktop && extraFilters && <View style={s.section}>
+    <CatalogCategories desktop={desktop} category={category} onCategory={onCategory}>
+      {desktop && <Pressable accessibilityRole="button" accessibilityLabel="Hình thức chia sẻ và khu vực"
+        accessibilityState={{expanded:extraFilters}} style={[s.moreFilters,(extraFilters || !!filter || scope === 'local') && {backgroundColor:palette.selected}]}
+        onPress={() => setExtraFilters(value => !value)}>
+        <Ionicons name="filter-outline" size={17} />
+        <Text style={s.chipText}>Lọc thêm{filter || scope === 'local' ? ' (' + (Number(!!filter) + Number(scope === 'local')) + ')' : ''}</Text>
+        <Ionicons name={extraFilters ? 'chevron-up' : 'chevron-down'} size={14} />
+      </Pressable>}
+    </CatalogCategories>
+    {desktop && extraFilters && <View style={[s.section,s.filterPanel]}>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.horizontal} contentContainerStyle={s.quickFilters}>
       {quickFilters.map(item => {
         const selected = item.id === filter;
@@ -288,6 +292,8 @@ const s = StyleSheet.create({
   heroTitle: {color: palette.ink, fontSize: 27, lineHeight: 35, fontWeight: '700', width: '70%' },
   heroCaption: {color: palette.ink, width: '70%', fontSize: 14, marginBottom: 5 },
   horizontal: { flexGrow: 0 },
+  moreFilters: {flexDirection:'row',gap:6,alignItems:'center',paddingHorizontal:14,borderWidth:1,borderColor:palette.line,borderRadius:12},
+  filterPanel: {padding:10,borderWidth:1,borderColor:palette.line,borderRadius:12},
   quickFilters: { flexDirection: 'row', gap: 5 },
   chip: { minHeight: 35, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 18 },
   chipText: { fontSize: 12, fontWeight: '700' },

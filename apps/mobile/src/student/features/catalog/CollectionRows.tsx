@@ -41,14 +41,16 @@ export function SellerLocation({item}: {item: Listing}) {
   </>;
 }
 
-export function CollectionRows({items, onOpen}: {items: Listing[]; onOpen: (item: Listing) => void}) {
-  return <View>{items.map(item =>
+export function CollectionRows({desktopWidth, items, onOpen}: {desktopWidth?: number; items: Listing[]; onOpen: (item: Listing) => void}) {
+  const cardWidth = desktopWidth && desktopWidth >= 1370 ? '32.4%' : '49.3%';
+  return <View style={!!desktopWidth && s.grid}>{items.map(item =>
     <Pressable key={item.id} accessibilityRole="button" onPress={() => onOpen(item)}
-      style={({pressed}) => [s.row, pressed && {backgroundColor: palette.search}]}>
+      accessibilityLabel={desktopWidth ? item.title : undefined}
+      style={({pressed}) => [s.row, !!desktopWidth && [s.card,{width:cardWidth}], pressed && {backgroundColor: palette.search}]}>
       <View style={s.art}><BookCover doc={item} /></View>
       <View style={s.body}>
         <View style={s.line}>
-          <Text documentTitle style={s.title}>{item.title}</Text>
+          <Text documentTitle numberOfLines={desktopWidth ? 2 : undefined} style={s.title}>{item.title}</Text>
           <Ionicons name="chevron-forward" size={17} color={palette.muted} />
         </View>
         <Text style={s.owner}>{item.owner?.name || 'Người đăng'}</Text>
@@ -60,6 +62,8 @@ export function CollectionRows({items, onOpen}: {items: Listing[]; onOpen: (item
 }
 
 const s = StyleSheet.create({
+  grid: {flexDirection:'row',flexWrap:'wrap',columnGap:'1.3%',rowGap:14},
+  card: {borderWidth:1,borderRadius:14,paddingHorizontal:14,backgroundColor:palette.surface},
   row: { flexDirection: 'row', gap: 14, paddingVertical: 16, borderBottomWidth: 1, borderColor: palette.line },
   art: { marginTop: 3, borderRadius: 9, boxShadow: '0 3px 9px #0002', alignSelf: 'flex-start' },
   body: { flex: 1, gap: 5, minWidth: 0 },

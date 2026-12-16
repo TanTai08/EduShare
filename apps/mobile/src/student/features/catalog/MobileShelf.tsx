@@ -53,7 +53,8 @@ const categories = [
 ] as const;
 type Category = typeof categories[number][0];
 
-export function CatalogCategories({category, onCategory, desktop}: {
+export function CatalogCategories({category, onCategory, desktop, children}: {
+  children?: React.ReactNode;
   desktop: boolean;
   category: Category; onCategory: (id: Category) => void;
 }) {
@@ -63,7 +64,7 @@ export function CatalogCategories({category, onCategory, desktop}: {
         style={[s.tile, desktop && s.wideTile, category === id && s.selected]}>
         <Feather name={icon} color={palette.ink} size={22} />
         <View style={{flexShrink: 1, minHeight: 32, justifyContent: 'center'}}><Text numberOfLines={2} style={s.label}>{title}</Text></View>
-      </Pressable>)}</View>;
+      </Pressable>)}{children}</View>;
 }
 
 export function RecentViews({viewerId, api, onOpen, onCollection}: Actions & {
@@ -137,7 +138,7 @@ const s = StyleSheet.create({
   cta: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 'auto', paddingTop: 6 },
   link: { fontSize: 14, color: palette.ink, fontWeight: '600' },
   tiles: { flexDirection: 'row', gap: 7 },
-  wideTile: { flexDirection: 'row', minHeight: 64, paddingTop: 0, gap: 9, borderRadius: 14 },
+  wideTile: { flexDirection: 'row', minHeight: 50, paddingTop: 0, gap: 9, borderRadius: 14 },
   tile: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 78, paddingTop: 11, gap: 5, borderRadius: 19, borderWidth: 1, borderColor: palette.line },
   label: { fontSize: 12, color: palette.ink, textAlign: 'center', fontWeight: '500' },
   selected: { backgroundColor: palette.accent, borderColor: palette.accent },
