@@ -77,6 +77,6 @@ export const styles = StyleSheet.create({
   coverTitle: { fontSize: 10, fontWeight: '600', color: '#fff' },
   avatar: { width: 42, height: 42, backgroundColor: '#e7d7fd', borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   picture: { width: '100%', height: 180, resizeMode: 'contain', backgroundColor: palette.selected, borderRadius: 12 },
-  nav: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 11, borderTopWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  nav: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 5, borderTopWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
   navItem: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', gap: 3 },
 });

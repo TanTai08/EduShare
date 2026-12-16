@@ -74,8 +74,8 @@ export function PanelGradient({ from, to }: { from: string; to: string }) {
 const bookColors = {
   sale: { back: palette.primary, spine: palette.navy, accent: '#E59A24' },
 };
-export function BookCover({ doc, large = false, compact = false }: { doc: BookCoverData; large?: boolean; compact?: boolean }) {
-  const dimensions = compact ? book.compact : large ? book.large : book.small;
+export function BookCover({ doc, large = false, compact = false, fill = false }: { doc: BookCoverData; fill?: boolean; large?: boolean; compact?: boolean }) {
+  const dimensions = fill ? book.fill : compact ? book.compact : large ? book.large : book.small;
   if (doc.type === 'digital' && (doc.hasPdfThumbnail || !doc.cover?.trim())) {
     return <PdfCover doc={doc} frame={[book.frame, dimensions]} compact={compact} />;
   }
@@ -91,24 +91,26 @@ export function BookCover({ doc, large = false, compact = false }: { doc: BookCo
       <Text numberOfLines={compact ? 1 : 3} style={book.title}>{doc.title}</Text>
     </View>);
 }
-const navIcons = { home: 'home', book: 'book-open', people: 'users', person: 'user', add: 'plus' } as const;
+const navIcons = { home: 'home', people: 'users', person: 'user', add: 'plus' } as const;
 export function Nav({ icon, label, press, active, create = false }: {
-  icon: keyof typeof navIcons; label: string; press: () => void; active?: boolean; create?: boolean;
+  icon: keyof typeof navIcons | 'sparkles'; label: string; press: () => void; active?: boolean; create?: boolean;
 }) {
   const { width } = useWindowDimensions();
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={create ? undefined : { selected: active }}
     onPress={press} style={styles.navItem}>
-    <View style={create ? book.create : undefined}>
-      {active ? <Ionicons name={icon} size={26} color={palette.ink} /> :
+    <View style={create ? book.create : book.tabIcon}>
+      {icon === 'sparkles' ? <Ionicons name={active ? 'sparkles' : 'sparkles-outline'} size={25} color={palette.ink} /> :
+       active ? <Ionicons name={icon} size={26} color={palette.ink} /> :
         <Feather name={navIcons[icon]} size={create ? 27 : 24} color={palette.ink} />}
     </View>
-    {!create && <Text numberOfLines={1} adjustsFontSizeToFit style={{color: palette.ink, fontSize: width < 365 ? 11 : width < 410 ? 12 : 13,
-      fontWeight: active ? '700' : '500', lineHeight: 19}}>{label}</Text>}
+    <Text numberOfLines={1} adjustsFontSizeToFit style={{color: palette.ink, fontSize: width < 365 ? 11 : width < 410 ? 12 : 13,
+      fontWeight: active ? '700' : '500', lineHeight: 19}}>{label}</Text>
   </Pressable>;
 }
 
 const book = StyleSheet.create({
   frame: { overflow: 'hidden', borderRadius: 9, justifyContent: 'space-between', padding: 8, paddingLeft: 11 },
+  fill: { width: '100%', height: '100%' },
   compact: { width: 42, height: 52, padding: 5, paddingLeft: 8 },
   small: { width: 73, height: 91 },
   large: { width: 104, height: 131 },
@@ -118,7 +120,8 @@ const book = StyleSheet.create({
   caption: { gap: 4 },
   code: { color: '#fff', fontSize: 9, fontWeight: '800' },
   title: { color: '#fff', fontSize: 10, lineHeight: 13, fontWeight: '600' },
-  create: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
+  tabIcon: { height: 46, justifyContent: 'center' },
+  create: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
   segments: { flexDirection: 'row', gap: 4, padding: 4, backgroundColor: palette.line, borderRadius: 13 },
   segment: { flex: 1, minWidth: 0, minHeight: 37, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 9 },
   segmentActive: { backgroundColor: palette.primary },

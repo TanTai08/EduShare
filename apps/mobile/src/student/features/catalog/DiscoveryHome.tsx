@@ -1,4 +1,4 @@
-import { MobileListing, MobileShelf } from './MobileShelf';
+import { MobileListing, MobileShelf, MobileCategories, RecentViews } from './MobileShelf';
 import { palette } from '../../palette';
 import { useFeature } from '../network/useFeature';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -29,7 +29,7 @@ const categories = [
 ] as const;
 
 type Props = {
-  viewerName?: string; avatar?: string; onAssistant: () => void; onWallet: () => void; onSaved: () => void;
+  viewerName?: string; avatar?: string; onLibrary: () => void;
   viewerId?: string; api: Api; width: number; desktop: boolean; q: string; setQ: (query: string) => void;
   filter: CatalogFilter; category: CategoryFilter; scope: Scope; onScope: (scope: Scope) => void;
   onFilter: (filter: CatalogFilter) => void; onCategory: (category: CategoryFilter) => void; onClear: () => void;
@@ -39,10 +39,9 @@ type Props = {
   onInbox: () => void; onNotifications: () => void; onRetry: () => void; onOpen: (item: Listing, batch?: string) => void; onRegion: () => void;
 };
 
-export function DiscoveryHome({ viewerName, avatar, onAssistant, onWallet, onSaved, viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
+export function DiscoveryHome({ viewerName, avatar, onLibrary, viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
   discovery, onDiscovery, onSort, latestOnly, onLatest, catalogState, matches, newest, region, school, viewerRegion,
   saved, onSave, onInbox, onNotifications, onRetry, onOpen, onRegion }: Props) {
-  const [expanded, setExpanded] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const [showRecent, setShowRecent] = useState(false);
   const key = 'edushare:search:' + viewerId;
@@ -83,11 +82,11 @@ export function DiscoveryHome({ viewerName, avatar, onAssistant, onWallet, onSav
   };
 
   const scopePicker = (
-      <View style={[s.scope, !desktop && {backgroundColor: '#fff', padding: 0, gap: 5}]}>
+      <View style={s.scope}>
         {(['national', 'local'] as const).map(item => <Pressable key={item} accessibilityRole="button"
           accessibilityLabel={item === 'national' ? 'Toàn quốc' : 'Nội vùng'} accessibilityState={{ selected: scope === item }}
-          aria-pressed={scope === item} onPress={() => { if (scope !== item) onScope(item); }} style={[s.scopeButton, !desktop && {backgroundColor: palette.tint, borderRadius: 20}, scope === item && (desktop ? s.scopeActive : {backgroundColor: palette.ink})]}>
-          <Text style={[s.scopeText, scope === item && (desktop ? s.scopeTextActive : {color: '#fff'})]}>{item === 'national' ? 'Toàn quốc' : 'Nội vùng'}</Text>
+          aria-pressed={scope === item} onPress={() => { if (scope !== item) onScope(item); }} style={[s.scopeButton, scope === item && s.scopeActive]}>
+          <Text style={[s.scopeText, scope === item && s.scopeTextActive]}>{item === 'national' ? 'Toàn quốc' : 'Nội vùng'}</Text>
         </Pressable>)}
       </View>
   );
@@ -103,8 +102,8 @@ export function DiscoveryHome({ viewerName, avatar, onAssistant, onWallet, onSav
           <Ionicons name="chevron-down" size={11} color={palette.muted} />
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Trợ lý AI" style={s.bell} onPress={onAssistant}>
-        <Ionicons name="sparkles-outline" size={21} color={palette.ink} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Thư viện" style={s.bell} onPress={onLibrary}>
+        <Ionicons name="book-outline" size={21} color={palette.ink} />
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Tin nhắn" style={s.bell} onPress={onInbox}>
         <Ionicons name="chatbubble-ellipses-outline" color={palette.ink} size={21} />
@@ -148,23 +147,18 @@ export function DiscoveryHome({ viewerName, avatar, onAssistant, onWallet, onSav
     {!desktop && <>
       {!filtered && !latestOnly && <MobileShelf key={viewerId} api={api} viewerId={viewerId}
         suggestion={matches.find(item => item.type === 'digital') ?? matches[0]}
-        onOpen={onOpen} onCategory={onCategory} onWallet={onWallet} onSaved={onSaved} />}
-      <View style={s.section}>
-        {scopePicker}
-        <Pressable accessibilityRole="button" accessibilityLabel="Danh mục" accessibilityState={{expanded}} style={s.sort} onPress={() => setExpanded(!expanded)}>
-          <Text style={s.sortText}>Danh mục</Text><Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={13} color={palette.ink} />
-        </Pressable>
-      </View>
+        onOpen={onOpen} />}
+      <MobileCategories category={category} onCategory={onCategory} />
     </>}
-    {(desktop || expanded) && <>
+    {desktop && <>
     <View style={s.categoryRow}>
       {categories.map(item => {
         const selected = item.id === category;
         return <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title}
           accessibilityState={{ selected }} aria-pressed={selected} onPress={() => onCategory(item.id)}
-          style={({ pressed }) => [s.category, desktop && s.categoryWide, { backgroundColor: selected ? palette.primaryHover : desktop ? item.surface : palette.tint }, pressed && s.pressed]}>
+          style={({ pressed }) => [s.category, s.categoryWide, { backgroundColor: selected ? palette.primaryHover : item.surface }, pressed && s.pressed]}>
           {'image' in item ? <Image accessible={false} source={item.image} resizeMode="contain" style={[s.categoryImage, desktop && {width: 38, height: 38}]} /> :
-            <View style={desktop ? undefined : s.digitalArt}><Ionicons name="document-text" size={desktop ? 30 : 46} color={selected ? '#D6F2F7' : desktop ? '#227ABD' : palette.ink} /></View>}
+            <View><Ionicons name="document-text" size={30} color={selected ? '#D6F2F7' : '#227ABD'} /></View>}
           <Text style={[s.categoryLabel, desktop && {flexShrink: 1}, selected && s.onPrimary]}>{item.title}</Text>
           {selected && <View pointerEvents="none" style={s.check}>
             <Ionicons name="checkmark" color={palette.primaryHover} size={11} />
@@ -179,15 +173,17 @@ export function DiscoveryHome({ viewerName, avatar, onAssistant, onWallet, onSav
         const selected = item.id === filter;
         return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected }} aria-pressed={selected}
           onPress={() => onFilter(selected ? '' : item.id)}
-          style={[s.chip, { backgroundColor: selected ? palette.primary : desktop ? item.surface : palette.tint }]}>
-          <Ionicons name={item.icon} size={14} color={selected ? '#fff' : desktop ? item.ink : palette.ink} />
-          <Text style={[s.chipText, { color: selected ? '#fff' : desktop ? item.ink : palette.ink }]}>{item.label}</Text>
+          style={[s.chip, { backgroundColor: selected ? palette.primary : item.surface }]}>
+          <Ionicons name={item.icon} size={14} color={selected ? '#fff' : item.ink} />
+          <Text style={[s.chipText, { color: selected ? '#fff' : item.ink }]}>{item.label}</Text>
         </Pressable>;
       })}
     </ScrollView>
     {desktop && scopePicker}
     </View></>}
 
+    {!desktop && !filtered && !latestOnly && scope === 'national' && <RecentViews
+      key={viewerId} viewerId={viewerId} api={api} onOpen={onOpen} />}
     {viewerId && catalogState === 'ready' && !filtered && !latestOnly &&
       <ForYou key={[viewerId, scope, region].join(':')} api={api} region={scope === 'local' ? region : ''}
         width={width} onOpen={onOpen} cardLocation={cardLocation} />}
@@ -232,11 +228,11 @@ export function DiscoveryHome({ viewerName, avatar, onAssistant, onWallet, onSav
     </View>}
     {catalogState === 'loading' ? <ActivityIndicator accessibilityLabel="Đang tải tài liệu" color={palette.primaryHover} /> :
       catalogState === 'error' ? <View style={s.empty}><Text style={s.cardTitle}>Chưa tải được danh mục</Text><Button caption="Thử lại" alt onPress={onRetry} /></View> :
-      matches.length ? <View style={desktop ? s.grid : undefined}>{matches.map(item => {
+      matches.length ? <View style={desktop ? s.grid : s.mobileGrid}>{matches.map(item => {
         const isSaved = saved.includes(item.id);
         const outside = item.type !== 'digital' && !!item.owner?.region && item.owner.region !== viewerRegion;
         if (!desktop) return <MobileListing key={item.id} item={item} saved={isSaved}
-          meta={(outside ? 'Ngoài vùng · ' : '') + cardLocation(item)} onOpen={() => { remember(); onOpen(item); }} onSave={() => onSave(item)} />;
+          outside={outside} onOpen={() => { remember(); onOpen(item); }} onSave={() => onSave(item)} />;
         return <View key={item.id} style={[s.card, { flexBasis: basis }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={item.title} onPress={() => { remember(); onOpen(item); }}
             style={({ pressed }) => [s.fillCard, pressed && s.pressed]}>
@@ -259,7 +255,7 @@ export function DiscoveryHome({ viewerName, avatar, onAssistant, onWallet, onSav
         </View>;
       })}</View> : <View style={s.empty}>
         <Text style={s.cardTitle}>{filtered ? 'Không tìm thấy tài liệu phù hợp' : 'Chưa có tài liệu trong mục này'}</Text>
-        {(filtered || scope === 'local') && <Button caption={filtered ? 'Xóa bộ lọc' : 'Xem toàn quốc'} alt onPress={onClear} />}
+        {(filtered || scope === 'local') && <Button caption={filtered || !desktop ? 'Xóa bộ lọc' : 'Xem toàn quốc'} alt onPress={onClear} />}
       </View>}
     {filtersOpen && <DiscoveryFilters api={api} region={region} value={discovery}
       onClose={() => setFiltersOpen(false)} onApply={value => { setFiltersOpen(false); onDiscovery(value); }} />}
@@ -353,7 +349,6 @@ const s = StyleSheet.create({
   heroTitle: {color: '#fff', fontSize: 27, lineHeight: 35, fontWeight: '700', width: '70%' },
   heroCaption: {color: palette.selected, width: '70%', fontSize: 14, marginBottom: 5 },
   categoryImage: { width: '94%', maxWidth: 62, height: 46 },
-  digitalArt: { height: 46, justifyContent: 'center', alignItems: 'center' },
   categoryLabel: { textAlign: 'center', color: palette.ink, fontSize: 12, lineHeight: 17, fontWeight: '600' },
   check: { position: 'absolute', top: 5, right: 5, borderRadius: 9, width: 16, height: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: palette.search },
   horizontal: { flexGrow: 0 },
@@ -377,6 +372,7 @@ const s = StyleSheet.create({
   recentCover: { backgroundColor: palette.tint, borderRadius: 8, overflow: 'hidden' },
   recentBody: { flex: 1, minWidth: 0, gap: 4 },
   recentMeta: { fontSize: 11, color: palette.muted, flexShrink: 1 },
+  mobileGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '2%', rowGap: 9 },
   card: { minWidth: 0, borderRadius: 14, padding: 7, borderColor: palette.line, borderWidth: 1, backgroundColor: '#fff' },
   pressed: { opacity: 0.76 },

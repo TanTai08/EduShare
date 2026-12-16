@@ -22,6 +22,7 @@ import { Notifications } from './features/account/Notifications';
 import { DealProgress, DealProgressActions, DealSummary, DealsScreen, ReviewScreen } from './features/deals/DealsScreen';
 import { appointmentTimestamp, formatAppointment, pastAppointmentMessage, type Appointment } from '../../../../packages/contracts/appointment';
 import { AuthScreen } from './features/auth/AuthScreen';
+import { rememberView } from './features/catalog/viewHistory';
 import { DiscoveryHome } from './features/catalog/DiscoveryHome';
 import { initialDiscoveryFilters } from './features/catalog/DiscoveryFilters';
 import { DocumentAction, DocumentActions, DocumentHeader, DocumentScreen } from './features/documents/DocumentScreen';
@@ -491,6 +492,12 @@ export default function EduShare() {
     });
   }
   function reportListing() { setReason(''); setEvidence(''); secured('report'); }
+  useEffect(() => {
+    if (!desktop && page === 'detail' && doc.status === 'approved' && !doc.id.startsWith('sample')) {
+      rememberView(me?.id, doc.id);
+    }
+  }, [desktop, page, doc.id, doc.status, me?.id]);
+
   function showListing(value: Listing, batch?: string) {
     if (me && value.owner?.id !== me.id && value.status === 'approved' && !value.id.startsWith('sample')) {
       const kind = page === 'home' && q.trim() ? 'search' : 'view';
@@ -751,8 +758,7 @@ export default function EduShare() {
       </View> : <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.row}><Ionicons name="arrow-back" size={22} /><Text style={styles.heading}>{heading[page]}</Text></Pressable>)}
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
-      {page === 'home' && <DiscoveryHome viewerName={me?.name} avatar={me?.avatar} onAssistant={openAssistant}
-        onWallet={() => openWorkspacePage('wallet')} onSaved={() => { setLibraryFilter('saved'); setLibraryQuery(''); openWorkspacePage('saved'); }}
+      {page === 'home' && <DiscoveryHome viewerName={me?.name} avatar={me?.avatar} onLibrary={destinations[1].open}
         viewerId={me?.id} api={api} width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
         discovery={discovery} onDiscovery={value => {
           setDiscovery(value);
@@ -767,7 +773,8 @@ export default function EduShare() {
           if (value === 'national') setDiscovery(current => ({...current, school:'', schoolRegion:''}));
         }} onFilter={value => { if (value && category && (value === 'digital') !== (category === pdfListingCategory)) setCategory('');
           setFilter(value); setLatestOnly(false); }}
-        onCategory={value => { if (value && filter && (value === pdfListingCategory) !== (filter === 'digital')) setFilter('');
+        onCategory={value => { if (!desktop && !value) setFilter('');
+          else if (value && filter && (value === pdfListingCategory) !== (filter === 'digital')) setFilter('');
           setCategory(value); setLatestOnly(false); }}
         onClear={clearCatalog} catalogState={catalogState} matches={matches} newest={newest.filter(available)}
         region={region} school={me?.region === region ? me.schoolId === 'vku' ? 'ĐH VKU' : me.school : undefined} viewerRegion={me?.region || region}
@@ -914,10 +921,10 @@ export default function EduShare() {
       search={page === 'home' ? undefined : { value: q, change: setQ, submit: submitSearch }}>{content}</Workspace> : content}
     {!desktop && ['home', 'account', 'inbox', 'saved', 'community', 'assistant', 'deals'].includes(page) && <View style={styles.nav}>
       <Nav icon="home" label="Trang chủ" active={page === 'home'} press={destinations[0].open} />
-      <Nav icon="book" label="Thư viện" active={page === 'saved'} press={destinations[1].open} />
-      <Nav icon="add" label="Đăng tài liệu" create press={startPublish} />
       <Nav icon="people" label="Cộng đồng" active={page === 'community'} press={() => secured('community')} />
-      <Nav icon="person" label="Cá nhân" active={['account','deals','inbox'].includes(page)} press={() => secured('account')} />
+      <Nav icon="add" label="Đăng bài" create press={startPublish} />
+      <Nav icon="sparkles" label="Trợ lý AI" active={page === 'assistant'} press={openAssistant} />
+      <Nav icon="person" label="Cá nhân" active={['account','saved','deals','inbox'].includes(page)} press={() => secured('account')} />
     </View>}
   </SafeAreaView>;
 
