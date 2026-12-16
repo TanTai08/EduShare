@@ -2,7 +2,7 @@ import mongoose, { Schema } from 'mongoose';
 
 export const models = {
   googleTransfers: mongoose.model("GoogleTransfer", new Schema({
-    _id: String, codeHash: String, attempts: Number, ticketHash: String,
+    _id: String, grantHash: String,
     sub: String, email: String, name: String, hd: String, expires: { type: Date, expires: 0 },
   })),
   disputes: mongoose.model("DealDispute",new Schema({_id:String,open:Boolean,version:Number},{timestamps:true})),

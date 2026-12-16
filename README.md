@@ -296,14 +296,15 @@ Mã có hiệu lực 5 phút, tối đa 5 lần thử. Gửi lại sau 60 giây,
 2. Tạo OAuth client loại **Web application**. Thêm **Authorized JavaScript origins** đúng địa chỉ web, ví dụ `http://localhost:8081` khi Expo web chạy cổng 8081, và tên miền HTTPS khi triển khai. Chỉ nhập giao thức, tên miền và cổng. Nút web dùng Google Identity Services với callback JavaScript.
 3. API và ứng dụng mặc định dùng Web Client ID công khai của EduShare trong `packages/contracts/google-client.ts`. Khi dùng dự án Google khác, đặt cùng **Web Client ID** vào `GOOGLE_WEB_CLIENT_ID` trong `apps/api/.env` và `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` trong `apps/mobile/.env`. Ví dụ định dạng là `123456-abc.apps.googleusercontent.com`. Không dùng địa chỉ Gmail, mật khẩu ứng dụng hoặc OAuth client secret cho hai biến này.
 4. Chạy `npm ci` từ thư mục gốc, khởi động lại API và Expo web. Kiểm tra bằng một tài khoản mới và một tài khoản sinh viên đã có mật khẩu. API xác thực Google ID token và Web Client ID trước khi tạo phiên.
-5. **Điện thoại và Expo Go** mặc định dùng trình duyệt hệ thống trên iOS và Android. Dùng chính Web Client ID bên trên. Không cần đăng ký Apple Developer hay cấu hình thanh toán để thử với Expo Go.
+5. **Bản cài EduShare trên iOS và Android** mặc định dùng trình duyệt hệ thống với Web Client ID bên trên. Tạo lại bản cài có expo-web-browser và scheme `edushare` để nhận kết quả tự động.
    - Triển khai API có HTTPS và kiểm tra `/health` trên điện thoại. Ví dụ nếu API ở `https://api.example.org`, thêm `https://api.example.org` vào **Authorized JavaScript origins** của Web client bên cạnh các địa chỉ web hiện có. Không thêm đường dẫn, không cần redirect URI.
    - Đặt `EXPO_PUBLIC_API_URL=https://api.example.org` trong `apps/mobile/.env` bằng địa chỉ thực. Từ `apps/mobile`, chạy `npx expo start --clear`. IP LAN qua HTTP và tunnel chỉ cho Metro không đáp ứng yêu cầu HTTPS của trang Google.
-   - Bấm **Tiếp tục với Google**, chọn tài khoản trong trình duyệt, quay lại ứng dụng và nhập mã 6 chữ số hiện trên trang. Mã dùng một lần trong 5 phút và chỉ hoạt động với phiên vừa mở trên thiết bị. Nếu đã đóng ứng dụng hoặc nhập sai 5 lần, hãy hủy và bắt đầu lại.
+   - Bấm **Tiếp tục với Google**, chọn tài khoản trong trình duyệt. Trình duyệt mở lại EduShare. Nếu trình duyệt yêu cầu thao tác, bấm **Quay lại EduShare**. Ứng dụng tự xác nhận phiên bằng khóa ngẫu nhiên giữ trên thiết bị. Kết quả chỉ dùng được một lần trong tối đa 5 phút. EduShare chỉ yêu cầu OTP qua email khi quên mật khẩu.
+   - [Expo Go không hỗ trợ đầy đủ OAuth redirect](https://docs.expo.dev/guides/authentication/). Android Expo Go không đăng ký được liên kết `edushare:///`. Trên iOS, ứng dụng thử nhận kết quả qua phiên xác thực hệ thống. Để kiểm thử ổn định hãy dùng development build. Có thể thử Google trên web bằng Safari hoặc Chrome.
 
 #### Tùy chọn SDK Google cho bản cài riêng
 
-Đặt `EXPO_PUBLIC_GOOGLE_MODE=native` để dùng SDK trong bản cài có hỗ trợ. Expo Go luôn dùng trình duyệt.
+Đặt `EXPO_PUBLIC_GOOGLE_MODE=native` để dùng SDK trong bản cài có hỗ trợ. SDK này cần bản cài riêng.
 
 1. **Android** cần thêm OAuth client Android trong cùng dự án cho package `vn.edushare.student` và SHA-1 của chứng chỉ ký ứng dụng. Đăng ký riêng các chứng chỉ debug, release hoặc Play App Signing nếu có. Ứng dụng dùng Web Client ID ở bước 3 để xin ID token cho API.
 2. **iOS** cần OAuth client iOS trong cùng dự án cho bundle ID `vn.edushare.student`. Đặt `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` trong `apps/mobile/.env`. Expo lấy URL scheme từ ID này khi build.
