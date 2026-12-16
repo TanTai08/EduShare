@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Typography';
 import type { Deal } from '../../models';
@@ -13,9 +14,9 @@ export function HandoffProgress({ deal }: { deal?: Deal }) {
 const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: 6 },
   stage: { flex: 1, minWidth: 0, gap: 4 },
-  track: { height: 5, borderRadius: 4, backgroundColor: '#DFEAE4' },
-  done: { backgroundColor: '#1B7F5A' },
-  current: { backgroundColor: '#1B7F5A' },
-  label: { fontSize: 10, lineHeight: 14, color: '#5C7267' },
-  emphasis: { color: '#0F3D2E', fontWeight: '800' },
+  track: { height: 5, borderRadius: 4, backgroundColor: palette.line },
+  done: { backgroundColor: palette.primary },
+  current: { backgroundColor: palette.primary },
+  label: { fontSize: 10, lineHeight: 14, color: palette.muted },
+  emphasis: { color: palette.ink, fontWeight: '800' },
 });

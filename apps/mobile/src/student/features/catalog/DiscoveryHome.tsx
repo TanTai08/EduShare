@@ -1,3 +1,5 @@
+import { MobileListing, MobileShelf } from './MobileShelf';
+import { palette } from '../../palette';
 import { useFeature } from '../network/useFeature';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
@@ -17,16 +19,17 @@ type Scope = 'national' | 'local';
 const quickFilters = [
   { id: 'points', label: 'Đổi điểm', icon: 'ellipse-outline', ink: '#786019', surface: '#FBF4DC' },
   { id: 'sale', label: 'Mua bán', icon: 'cart-outline', ink: '#584A86', surface: '#F0EBF8' },
-  { id: 'digital', label: 'File tài liệu', icon: 'document-text-outline', ink: '#165D69', surface: '#E7F4F5' },
+  { id: 'digital', label: 'File tài liệu', icon: 'document-text-outline', ink: palette.primaryHover, surface: palette.tint },
 ] as const;
 const categories = [
-  { id: '', title: 'Tất cả', surface: '#D5F1EF', image: require('../../../../assets/categories/all.png') },
+  { id: '', title: 'Tất cả', surface: palette.tint, image: require('../../../../assets/categories/all.png') },
   { id: pdfListingCategory, title: 'Tài liệu số', surface: '#DBECFB' },
   { id: bookListingCategory, title: 'Sách & giáo trình', surface: '#FBE3B5', image: require('../../../../assets/categories/books.png') },
-  { id: photoListingCategory, title: 'Tài liệu Photo', surface: '#DCEDE8', image: require('../../../../assets/categories/photo.png') },
+  { id: photoListingCategory, title: 'Tài liệu Photo', surface: palette.line, image: require('../../../../assets/categories/photo.png') },
 ] as const;
 
 type Props = {
+  viewerName?: string; avatar?: string; onAssistant: () => void; onWallet: () => void; onSaved: () => void;
   viewerId?: string; api: Api; width: number; desktop: boolean; q: string; setQ: (query: string) => void;
   filter: CatalogFilter; category: CategoryFilter; scope: Scope; onScope: (scope: Scope) => void;
   onFilter: (filter: CatalogFilter) => void; onCategory: (category: CategoryFilter) => void; onClear: () => void;
@@ -36,9 +39,10 @@ type Props = {
   onInbox: () => void; onNotifications: () => void; onRetry: () => void; onOpen: (item: Listing, batch?: string) => void; onRegion: () => void;
 };
 
-export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
+export function DiscoveryHome({ viewerName, avatar, onAssistant, onWallet, onSaved, viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
   discovery, onDiscovery, onSort, latestOnly, onLatest, catalogState, matches, newest, region, school, viewerRegion,
   saved, onSave, onInbox, onNotifications, onRetry, onOpen, onRegion }: Props) {
+  const [expanded, setExpanded] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const [showRecent, setShowRecent] = useState(false);
   const key = 'edushare:search:' + viewerId;
@@ -79,49 +83,53 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
   };
 
   const scopePicker = (
-      <View style={[s.scope, width < 420 && {alignSelf:'stretch'}]}>
+      <View style={[s.scope, !desktop && {backgroundColor: '#fff', padding: 0, gap: 5}]}>
         {(['national', 'local'] as const).map(item => <Pressable key={item} accessibilityRole="button"
           accessibilityLabel={item === 'national' ? 'Toàn quốc' : 'Nội vùng'} accessibilityState={{ selected: scope === item }}
-          aria-pressed={scope === item} onPress={() => { if (scope !== item) onScope(item); }} style={[s.scopeButton, width < 420 && { flex: 1 }, width < 390 && {paddingHorizontal:5}, scope === item && s.scopeActive]}>
-          <Text style={[s.scopeText, scope === item && s.scopeTextActive]}>{item === 'national' ? 'Toàn quốc' : 'Nội vùng'}</Text>
+          aria-pressed={scope === item} onPress={() => { if (scope !== item) onScope(item); }} style={[s.scopeButton, !desktop && {backgroundColor: palette.tint, borderRadius: 20}, scope === item && (desktop ? s.scopeActive : {backgroundColor: palette.ink})]}>
+          <Text style={[s.scopeText, scope === item && (desktop ? s.scopeTextActive : {color: '#fff'})]}>{item === 'national' ? 'Toàn quốc' : 'Nội vùng'}</Text>
         </Pressable>)}
       </View>
   );
   return <>
     {!desktop && <View style={s.top}>
+      {avatar ? <Image source={{uri: avatar}} style={s.avatar} /> :
+        <View style={s.avatar}><Ionicons name="book-outline" color={palette.ink} size={20} /></View>}
       <View style={s.identity}>
-        <Text numberOfLines={1} style={[s.brand, width < 390 && { fontSize: width < 350 ? 17 : 20 }]}>EduShare</Text>
+        <Text numberOfLines={1} style={s.brand}>{viewerName || 'EduShare'}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={'Đổi khu vực · ' + region} style={s.location} onPress={onRegion}>
-          <Ionicons name="location-outline" color="#14694E" size={14} />
+          <Ionicons name="location-outline" color={palette.primaryHover} size={14} />
           <Text numberOfLines={1} style={s.locationText}>{school ? school + ' · ' + region : region}</Text>
-          <Ionicons name="chevron-down" size={11} color="#597469" />
+          <Ionicons name="chevron-down" size={11} color={palette.muted} />
         </Pressable>
       </View>
-      {width >= 420 && scopePicker}
+      <Pressable accessibilityRole="button" accessibilityLabel="Trợ lý AI" style={s.bell} onPress={onAssistant}>
+        <Ionicons name="sparkles-outline" size={21} color={palette.ink} />
+      </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Tin nhắn" style={s.bell} onPress={onInbox}>
-        <Ionicons name="chatbubble-ellipses-outline" color="#123D31" size={21} />
+        <Ionicons name="chatbubble-ellipses-outline" color={palette.ink} size={21} />
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" style={s.bell} onPress={onNotifications}>
-        <Ionicons name="notifications-outline" color="#123D31" size={22} />
+        <Ionicons name="notifications-outline" color={palette.ink} size={22} />
       </Pressable>
     </View>}
 
-    {width < 420 && scopePicker}
+
     <View style={desktop ? s.discoveryHero : undefined}>
       {desktop && <>
         <Image accessible={false} source={require('../../../../assets/library-hero.webp')} resizeMode="cover" style={s.heroArt} />
         <Text style={s.heroTitle}>Bạn muốn học gì hôm nay?</Text>
         <Text style={s.heroCaption}>Tìm giáo trình, đề cương và tài liệu từ cộng đồng sinh viên.</Text>
       </>}
-    <View style={[s.search, desktop && {width: '70%'}]}>
-      <Ionicons name="search-outline" color="#46645A" size={19} />
-      <TextInput accessibilityLabel="Tìm tài liệu" placeholder="Tìm tài liệu, giáo trình..." placeholderTextColor="#5C756C"
+    <View style={[s.search, desktop ? {width: '70%'} : {backgroundColor: palette.search, borderWidth: 0}]}>
+      <Ionicons name="search-outline" color={palette.muted} size={19} />
+      <TextInput accessibilityLabel="Tìm tài liệu" placeholder="Tìm tài liệu, giáo trình..." placeholderTextColor={palette.muted}
         value={q} onFocus={() => setShowRecent(true)} onSubmitEditing={remember} onChangeText={setQ} returnKeyType="search" maxLength={100} style={s.input} />
       {!!q && <Pressable accessibilityRole="button" accessibilityLabel="Xóa từ khóa" onPress={() => setQ('')} style={s.clearSearch}>
-        <Ionicons name="close-circle-outline" color="#5C7267" size={17} />
+        <Ionicons name="close-circle-outline" color={palette.muted} size={17} />
       </Pressable>}
       <Pressable accessibilityRole="button" accessibilityLabel="Mở bộ lọc tìm kiếm" onPress={openFilters} style={[s.filterButton, count > 0 && s.filterSelected]}>
-        <Ionicons name="options-outline" color="#174E3D" size={22} />
+        <Ionicons name="options-outline" color={palette.primaryHover} size={22} />
         {count > 0 && <Text style={s.counter}>{count}</Text>}
       </Pressable>
     </View>
@@ -130,24 +138,36 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
 
     {viewerId && showRecent && !q && recent.length > 0 && <ScrollView horizontal keyboardShouldPersistTaps="handled"
       showsHorizontalScrollIndicator={false} contentContainerStyle={s.quickFilters}>
-      {recent.map(term => <Pressable key={term} accessibilityRole="button" style={[s.chip,{backgroundColor:'#E2F0EA'}]}
+      {recent.map(term => <Pressable key={term} accessibilityRole="button" style={[s.chip,{backgroundColor:palette.line}]}
         onPress={() => { setQ(term); setShowRecent(false); }}>
-        <Ionicons name="time-outline" size={14} color="#14694E" />
+        <Ionicons name="time-outline" size={14} color={palette.primaryHover} />
         <Text numberOfLines={1} style={[s.chipText,{maxWidth:165}]}>{term}</Text>
       </Pressable>)}
       <Pressable accessibilityRole="button" style={s.chip} onPress={() => saveRecent([])}><Text style={s.cost}>Xóa lịch sử</Text></Pressable>
     </ScrollView>}
+    {!desktop && <>
+      {!filtered && !latestOnly && <MobileShelf key={viewerId} api={api} viewerId={viewerId}
+        suggestion={matches.find(item => item.type === 'digital') ?? matches[0]}
+        onOpen={onOpen} onCategory={onCategory} onWallet={onWallet} onSaved={onSaved} />}
+      <View style={s.section}>
+        {scopePicker}
+        <Pressable accessibilityRole="button" accessibilityLabel="Danh mục" accessibilityState={{expanded}} style={s.sort} onPress={() => setExpanded(!expanded)}>
+          <Text style={s.sortText}>Danh mục</Text><Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={13} color={palette.ink} />
+        </Pressable>
+      </View>
+    </>}
+    {(desktop || expanded) && <>
     <View style={s.categoryRow}>
       {categories.map(item => {
         const selected = item.id === category;
         return <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title}
           accessibilityState={{ selected }} aria-pressed={selected} onPress={() => onCategory(item.id)}
-          style={({ pressed }) => [s.category, desktop && s.categoryWide, { backgroundColor: selected ? '#136851' : item.surface }, pressed && s.pressed]}>
+          style={({ pressed }) => [s.category, desktop && s.categoryWide, { backgroundColor: selected ? palette.primaryHover : desktop ? item.surface : palette.tint }, pressed && s.pressed]}>
           {'image' in item ? <Image accessible={false} source={item.image} resizeMode="contain" style={[s.categoryImage, desktop && {width: 38, height: 38}]} /> :
-            <View style={desktop ? undefined : s.digitalArt}><Ionicons name="document-text" size={desktop ? 30 : 46} color={selected ? '#D6F2F7' : '#227ABD'} /></View>}
+            <View style={desktop ? undefined : s.digitalArt}><Ionicons name="document-text" size={desktop ? 30 : 46} color={selected ? '#D6F2F7' : desktop ? '#227ABD' : palette.ink} /></View>}
           <Text style={[s.categoryLabel, desktop && {flexShrink: 1}, selected && s.onPrimary]}>{item.title}</Text>
           {selected && <View pointerEvents="none" style={s.check}>
-            <Ionicons name="checkmark" color="#136851" size={11} />
+            <Ionicons name="checkmark" color={palette.primaryHover} size={11} />
           </View>}
         </Pressable>;
       })}
@@ -159,14 +179,14 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
         const selected = item.id === filter;
         return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected }} aria-pressed={selected}
           onPress={() => onFilter(selected ? '' : item.id)}
-          style={[s.chip, { backgroundColor: selected ? '#166C53' : item.surface }]}>
-          <Ionicons name={item.icon} size={14} color={selected ? '#fff' : item.ink} />
-          <Text style={[s.chipText, { color: selected ? '#fff' : item.ink }]}>{item.label}</Text>
+          style={[s.chip, { backgroundColor: selected ? palette.primary : desktop ? item.surface : palette.tint }]}>
+          <Ionicons name={item.icon} size={14} color={selected ? '#fff' : desktop ? item.ink : palette.ink} />
+          <Text style={[s.chipText, { color: selected ? '#fff' : desktop ? item.ink : palette.ink }]}>{item.label}</Text>
         </Pressable>;
       })}
     </ScrollView>
     {desktop && scopePicker}
-    </View>
+    </View></>}
 
     {viewerId && catalogState === 'ready' && !filtered && !latestOnly &&
       <ForYou key={[viewerId, scope, region].join(':')} api={api} region={scope === 'local' ? region : ''}
@@ -200,39 +220,41 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
       <Text accessibilityRole="header" style={s.sectionTitle}>{latestOnly ? 'Tài liệu mới' : filtered ? 'Kết quả tìm kiếm' : 'Tài liệu nổi bật'}</Text>
       {latestOnly ? <Pressable accessibilityRole="button" accessibilityLabel="Quay về tài liệu nổi bật"
         style={s.sort} onPress={onLatest}>
-        <Ionicons name="arrow-back-outline" size={13} color="#486459" /><Text style={s.sortText}>Nổi bật</Text>
+        <Ionicons name="arrow-back-outline" size={13} color={palette.muted} /><Text style={s.sortText}>Nổi bật</Text>
       </Pressable> : <Pressable accessibilityRole="button" accessibilityLabel={'Sắp xếp theo ' + sortLabel}
         style={s.sort} onPress={() => { Keyboard.dismiss(); setSortOpen(true); }}>
-        <Text style={s.sortText}>{sortLabel}</Text><Ionicons name="chevron-down" size={12} color="#486459" />
+        <Text style={s.sortText}>{sortLabel}</Text><Ionicons name="chevron-down" size={12} color={palette.muted} />
       </Pressable>}
     </View>
     {(filtered || scope === 'local') && catalogState === 'ready' && matches.length > 0 && <View style={s.section}>
       <Text style={s.sortText}>{matches.length} tài liệu đã tải{discovery.schoolRegion || scope === 'local' ? ' · ' + (discovery.schoolRegion || region) : ''}</Text>
       <Pressable accessibilityRole="button" onPress={onClear} hitSlop={8}><Text style={s.cost}>Xóa bộ lọc</Text></Pressable>
     </View>}
-    {catalogState === 'loading' ? <ActivityIndicator accessibilityLabel="Đang tải tài liệu" color="#14694E" /> :
+    {catalogState === 'loading' ? <ActivityIndicator accessibilityLabel="Đang tải tài liệu" color={palette.primaryHover} /> :
       catalogState === 'error' ? <View style={s.empty}><Text style={s.cardTitle}>Chưa tải được danh mục</Text><Button caption="Thử lại" alt onPress={onRetry} /></View> :
-      matches.length ? <View style={s.grid}>{matches.map(item => {
+      matches.length ? <View style={desktop ? s.grid : undefined}>{matches.map(item => {
         const isSaved = saved.includes(item.id);
         const outside = item.type !== 'digital' && !!item.owner?.region && item.owner.region !== viewerRegion;
+        if (!desktop) return <MobileListing key={item.id} item={item} saved={isSaved}
+          meta={(outside ? 'Ngoài vùng · ' : '') + cardLocation(item)} onOpen={() => { remember(); onOpen(item); }} onSave={() => onSave(item)} />;
         return <View key={item.id} style={[s.card, { flexBasis: basis }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={item.title} onPress={() => { remember(); onOpen(item); }}
-            style={({ pressed }) => pressed && s.pressed}>
+            style={({ pressed }) => [s.fillCard, pressed && s.pressed]}>
             <View style={[s.art, desktop && {minHeight:146}]}><BookCover doc={item} /></View>
             <View style={[s.cardText, desktop && {padding:7, gap:5}]}>
               <Text numberOfLines={2} style={[s.cardTitle, desktop && {fontSize:15, lineHeight:20}]}>{item.title}</Text>
               <Text numberOfLines={1} style={s.author}>{item.owner?.name || item.subject}</Text>
               <View style={s.cardMeta}>
-                <Ionicons name={outside ? 'lock-closed-outline' : 'location-outline'} size={12} color={outside ? '#95520E' : '#4D6B60'} />
+                <Ionicons name={outside ? 'lock-closed-outline' : 'location-outline'} size={12} color={outside ? '#95520E' : palette.muted} />
                 <Text numberOfLines={2} style={s.meta}>{cardLocation(item)}</Text>
                 <OwnerStars rating={item.ownerRating} />
               </View>
-              <Text style={s.cost}>{price(item)}</Text>
+              <Text style={[s.cost, {marginTop: 'auto'}]}>{price(item)}</Text>
             </View>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={(isSaved ? 'Bỏ lưu ' : 'Lưu ') + item.title}
             accessibilityState={{ selected: isSaved }} style={s.bookmark} onPress={() => onSave(item)}>
-            <Ionicons name={isSaved ? 'bookmark' : 'bookmark-outline'} size={17} color="#246250" />
+            <Ionicons name={isSaved ? 'bookmark' : 'bookmark-outline'} size={17} color={palette.primary} />
           </Pressable>
         </View>;
       })}</View> : <View style={s.empty}>
@@ -278,11 +300,11 @@ function ForYou({ api, region, width, onOpen, cardLocation }: {
     </Pressable>
     <Text numberOfLines={2} style={s.reason}><Ionicons name="book-outline" size={13} />  {item.reason}</Text>
     <Pressable accessibilityRole="button" accessibilityLabel={'Không quan tâm ' + item.title}
-      onPress={() => hide(item.id)} style={s.dismiss}><Ionicons name="close" color="#526E64" size={17} /></Pressable>
+      onPress={() => hide(item.id)} style={s.dismiss}><Ionicons name="close" color={palette.muted} size={17} /></Pressable>
   </View>);
   return <View style={s.group}>
     <View style={s.section}>
-      <Text accessibilityRole="header" style={s.sectionTitle}><Ionicons name="sparkles-outline" size={18} color="#116950" /> Dành cho bạn</Text>
+      <Text accessibilityRole="header" style={s.sectionTitle}><Ionicons name="sparkles-outline" size={18} color={palette.primaryHover} /> Dành cho bạn</Text>
       {rows.length > 1 && <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)} hitSlop={8}>
         <Text style={s.cost}>{expanded ? 'Thu gọn' : 'Xem tất cả ›'}</Text>
       </Pressable>}
@@ -305,67 +327,69 @@ function OwnerStars({ rating }: { rating?: number }) {
 const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   identity: { flex: 1, minWidth: 0, gap: 4 },
-  brand: { color: '#155745', fontSize: 23, fontWeight: '900', letterSpacing: -0.6 },
+  brand: { color: palette.ink, fontSize: 15, fontWeight: '600' },
+  avatar: { width: 37, height: 37, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
   location: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 },
-  locationText: { flexShrink: 1, color: '#385C50', fontSize: 12 },
-  bell: { width: 39, height: 39, alignItems: 'center', justifyContent: 'center' },
-  scope: { backgroundColor: '#E2F0EA', padding: 3, flexDirection: 'row', gap: 1, borderRadius: 11 },
+  locationText: { flexShrink: 1, color: palette.muted, fontSize: 12 },
+  bell: { width: 35, height: 44, alignItems: 'center', justifyContent: 'center' },
+  scope: { backgroundColor: palette.line, padding: 3, flexDirection: 'row', gap: 1, borderRadius: 11 },
   scopeButton: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8, minHeight: 38, borderRadius: 8 },
   scopeActive: { backgroundColor: '#fff' },
-  scopeText: { color: '#315E51', fontSize: 12, fontWeight: '600' },
-  scopeTextActive: { color: '#163F31', fontWeight: '800' },
+  scopeText: { color: palette.primary, fontSize: 12, fontWeight: '600' },
+  scopeTextActive: { color: palette.ink, fontWeight: '800' },
   search: { minHeight: 45, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 11, paddingRight: 4,
-    borderRadius: 12, borderWidth: 1, borderColor: '#D6E4DF', backgroundColor: '#fff' },
-  input: { flex: 1, minWidth: 0, minHeight: 42, color: '#173D30', fontSize: 14 },
+    borderRadius: 12, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  input: { flex: 1, minWidth: 0, minHeight: 42, color: palette.ink, fontSize: 14 },
   clearSearch: { padding: 5 },
   filterButton: { minWidth: 42, height: 39, paddingHorizontal: 6, borderRadius: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
-  filterSelected: { backgroundColor: '#E2F0EA' },
-  counter: { color: '#175944', fontSize: 11, fontWeight: '800' },
+  filterSelected: { backgroundColor: palette.line },
+  counter: { color: palette.primaryHover, fontSize: 11, fontWeight: '800' },
   categoryRow: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
   category: { flex: 1, minWidth: 0, minHeight: 94, paddingHorizontal: 4, paddingVertical: 7,
     alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 15 },
   categoryWide: { flexDirection: 'row', minHeight: 70, paddingHorizontal: 14, gap: 8 },
-  discoveryHero: { backgroundColor: '#0F3D2E', padding: 24, borderRadius: 18, overflow: 'hidden', gap: 10 },
+  discoveryHero: { backgroundColor: palette.navy, padding: 24, borderRadius: 18, overflow: 'hidden', gap: 10 },
   heroArt: {position: 'absolute', right: 0, top: 0, width: '29%', height: '100%' },
-  heroTitle: {color: '#fff', fontSize: 28, fontWeight: '700', width: '70%' },
-  heroCaption: {color: '#D8F2E2', width: '70%', fontSize: 14, marginBottom: 5 },
+  heroTitle: {color: '#fff', fontSize: 27, lineHeight: 35, fontWeight: '700', width: '70%' },
+  heroCaption: {color: palette.selected, width: '70%', fontSize: 14, marginBottom: 5 },
   categoryImage: { width: '94%', maxWidth: 62, height: 46 },
   digitalArt: { height: 46, justifyContent: 'center', alignItems: 'center' },
-  categoryLabel: { textAlign: 'center', color: '#182E27', fontSize: 12, lineHeight: 16, fontWeight: '800' },
-  check: { position: 'absolute', top: 5, right: 5, borderRadius: 9, width: 16, height: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2FFF8' },
+  categoryLabel: { textAlign: 'center', color: palette.ink, fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  check: { position: 'absolute', top: 5, right: 5, borderRadius: 9, width: 16, height: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: palette.search },
   horizontal: { flexGrow: 0 },
   quickFilters: { flexDirection: 'row', gap: 5 },
   chip: { minHeight: 35, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 18 },
   chipText: { fontSize: 12, fontWeight: '700' },
   onPrimary: { color: '#fff' },
-  suggestion: { padding: 10, gap: 8, borderWidth: 1, borderColor: '#D9E9E1', backgroundColor: '#fff', borderRadius: 15 },
+  suggestion: { padding: 10, gap: 8, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff', borderRadius: 15 },
   suggestBody: { flexDirection: 'row', gap: 11, alignItems: 'center', flexGrow: 1 },
   dismiss: { position: 'absolute', top: 0, right: 0, height: 38, width: 38, alignItems: 'center', justifyContent: 'center' },
-  reason: { backgroundColor: '#E5F7EF', color: '#146449', borderRadius: 8, fontSize: 12, padding: 7, overflow: 'hidden' },
+  reason: { backgroundColor: palette.tint, color: palette.primaryHover, borderRadius: 8, fontSize: 12, padding: 7, overflow: 'hidden' },
   group: { gap: 9 },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  sectionTitle: { color: '#152C23', fontSize: 18, fontWeight: '700', flexShrink: 1 },
+  sectionTitle: { color: palette.ink, fontSize: 18, fontWeight: '700', flexShrink: 1 },
   sort: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, flexShrink: 1 },
-  sortText: { color: '#486459', fontSize: 12, fontWeight: '600', flexShrink: 1 },
-  allRecent: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#166C53', borderRadius: 16, paddingVertical: 6, paddingHorizontal: 9 },
+  sortText: { color: palette.muted, fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  allRecent: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.primary, borderRadius: 16, paddingVertical: 6, paddingHorizontal: 9 },
   allText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   recentRow: { flexDirection: 'row', gap: 9 },
-  recentCard: { flexDirection: 'row', gap: 9, alignItems: 'center', width: 225, padding: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E0E9E4', borderRadius: 13 },
-  recentCover: { backgroundColor: '#EDF5F1', borderRadius: 8, overflow: 'hidden' },
+  recentCard: { flexDirection: 'row', gap: 9, alignItems: 'center', width: 225, padding: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line, borderRadius: 13 },
+  recentCover: { backgroundColor: palette.tint, borderRadius: 8, overflow: 'hidden' },
   recentBody: { flex: 1, minWidth: 0, gap: 4 },
-  recentMeta: { fontSize: 11, color: '#4D6B60', flexShrink: 1 },
+  recentMeta: { fontSize: 11, color: palette.muted, flexShrink: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '2%', rowGap: 9 },
-  card: { minWidth: 0, borderRadius: 14, padding: 7, borderColor: '#E1EBE5', borderWidth: 1, backgroundColor: '#fff' },
+  card: { minWidth: 0, borderRadius: 14, padding: 7, borderColor: palette.line, borderWidth: 1, backgroundColor: '#fff' },
   pressed: { opacity: 0.76 },
-  art: { borderRadius: 10, backgroundColor: '#EAF3EF', minHeight: 107, paddingVertical: 5, justifyContent: 'center', alignItems: 'center' },
+  art: { borderRadius: 10, backgroundColor: palette.tint, minHeight: 107, paddingVertical: 5, justifyContent: 'center', alignItems: 'center' },
   bookmark: { position: 'absolute', right: 8, top: 8, width: 38, height: 38, backgroundColor:'#FFFFFFEC', borderRadius:19, alignItems: 'center', justifyContent: 'center' },
-  cardText: { gap: 2, paddingHorizontal: 2, paddingTop: 6, paddingBottom: 2 },
+  fillCard: { flexGrow: 1 },
+  cardText: { flexGrow: 1, gap: 2, paddingHorizontal: 2, paddingTop: 6, paddingBottom: 2 },
   cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 },
-  meta: { flex: 1, color: '#4D6B60', fontSize: 11, lineHeight: 15 },
+  meta: { flex: 1, color: palette.muted, fontSize: 11, lineHeight: 15 },
   stars: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 3 },
   score: { color: '#89531B', fontSize: 11, fontWeight: '700' },
-  author: { fontSize: 11, color: '#4D6B60' },
-  cardTitle: { color: '#152C23', fontSize: 13, lineHeight: 17, fontWeight: '600' },
-  cost: { color: '#14694E', fontSize: 13, fontWeight: '800' },
-  empty: { alignItems: 'flex-start', padding: 15, gap: 8, borderRadius: 14, backgroundColor: '#EDF4F0' },
+  author: { fontSize: 11, color: palette.muted },
+  cardTitle: { color: palette.ink, fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  cost: { color: palette.primaryHover, fontSize: 13, fontWeight: '800' },
+  empty: { alignItems: 'flex-start', padding: 15, gap: 8, borderRadius: 14, backgroundColor: palette.tint },
 });

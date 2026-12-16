@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Modal, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';
@@ -49,14 +50,14 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
   }
 
   if (welcome) return <SafeAreaView style={auth.welcomeShell}>
-    <PanelGradient from="#0F3D2E" to="#1B664D" />
+    <PanelGradient from={palette.navy} to={palette.primary} />
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={auth.welcomeContent}>
       <View style={auth.welcomeCenter}>
-        <View style={auth.logo}><Ionicons name="book-outline" size={39} color="#F4AC35" /></View>
+        {!desktop ? <Image source={require('../../../../assets/reading-stack.png')} resizeMode="contain" style={{width: 165, height: 140, marginBottom: 18}} /> : <View style={auth.logo}><Ionicons name="book-outline" size={39} color="#F4AC35" /></View>}
         <Text accessibilityRole="header" style={auth.brand}>EduShare</Text>
         <Text style={auth.welcomeCaption}>Học liệu toàn quốc · Giao dịch nội vùng</Text>
         <View style={auth.features}>{features.map(item => <View key={item.title} style={auth.feature}>
-          <Ionicons name={item.icon} color="#A7F3D0" size={16} />
+          <Ionicons name={item.icon} color={palette.railHover} size={16} />
           <Text style={auth.featureText}>{item.title}</Text>
         </View>)}</View>
       </View>
@@ -84,19 +85,19 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
         <View style={[auth.main, desktop && auth.webMain]}>
           <View style={auth.top}>
             <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" disabled={busy} onPress={leaveAuth} style={auth.back}>
-              <Ionicons name="arrow-back" size={21} color="#0F3D2E" />
+              <Ionicons name="arrow-back" size={21} color={palette.ink} />
             </Pressable>
             {register ? <View style={auth.progress}>
               <View style={auth.progressBar}><View style={[auth.progressFill, academic && auth.progressComplete]} /></View>
               <Text style={auth.progressLabel}>{academic ? 'Bước 2/2 · Khu vực & Trường học' : 'Bước 1/2 · Thông tin cơ bản'}</Text>
             </View> : <View style={auth.brandPill}>
-              <Ionicons name="book-outline" color="#1B7F5A" size={15} /><Text style={auth.brandPillText}>EduShare</Text>
+              <Ionicons name="book-outline" color={palette.primary} size={15} /><Text style={auth.brandPillText}>EduShare</Text>
             </View>}
             {!register && <View style={auth.backSpace} />}
           </View>
           <View style={[auth.content, !register && auth.loginContent, desktop && !register && auth.webLogin]}>
             <View style={auth.intro}>
-              {desktop && !register && <Text style={{color: '#226448', fontSize: 11, fontWeight: '800', letterSpacing: 1.2}}>TÀI KHOẢN EDUSHARE</Text>}
+              {desktop && !register && <Text style={{color: palette.primary, fontSize: 11, fontWeight: '800', letterSpacing: 1.2}}>TÀI KHOẢN EDUSHARE</Text>}
               <Text accessibilityRole="header" style={auth.heading}>{academic ? 'Khu vực & Trường học' : register ? 'Tạo tài khoản mới' : 'Chào mừng trở lại'}</Text>
                {register && <Text style={auth.hint}>Bước {step}/2 · {academic ? 'Thông tin học tập' : 'Tài khoản'}</Text>}
               <Text style={auth.description}>{academic ? 'Chọn trường và ngành để tìm học liệu phù hợp tại khu vực của bạn.' :
@@ -152,17 +153,17 @@ function AuthInput({ label, placeholder, icon, value, change, email, secret, max
 }) {
   const [visible, setVisible] = useState(false);
   return <View style={auth.field}>
-    <Ionicons name={icon} size={20} color="#1B7F5A" />
+    <Ionicons name={icon} size={20} color={palette.primary} />
     <View style={auth.flex}>
       <Text style={auth.fieldLabel}>{email ? 'Email' : label}</Text>
-      <TextInput accessibilityLabel={label} value={value} onChangeText={change} placeholder={placeholder} placeholderTextColor="#637970"
+      <TextInput accessibilityLabel={label} value={value} onChangeText={change} placeholder={placeholder} placeholderTextColor={palette.muted}
         secureTextEntry={secret && !visible} keyboardType={email ? 'email-address' : 'default'}
         autoCapitalize={email || secret ? 'none' : 'words'} autoCorrect={false} maxLength={maxLength}
         returnKeyType={submit ? 'done' : 'next'} onSubmitEditing={submit} style={auth.input} />
     </View>
     {secret && <Pressable accessibilityRole="button" accessibilityLabel={visible ? 'Ẩn ' + label.toLowerCase() : 'Hiện ' + label.toLowerCase()}
       onPress={() => setVisible(!visible)} style={auth.eye}>
-      <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} color="#4F675D" size={19} />
+      <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} color={palette.muted} size={19} />
     </Pressable>}
   </View>;
 }
@@ -173,7 +174,7 @@ function AuthButton({ label, onPress, icon, amber, disabled }: {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled}
     onPress={onPress} style={[auth.button, amber && auth.amber, disabled && auth.disabled]}>
     <Text style={[auth.buttonText, amber && auth.amberText]}>{label}</Text>
-    {icon && <Ionicons name={icon} size={17} color={amber ? '#10241B' : '#fff'} />}
+    {icon && <Ionicons name={icon} size={17} color={amber ? palette.ink : palette.onAccent} />}
   </Pressable>;
 }
 
@@ -190,64 +191,64 @@ function SwitchAuth({ prompt, label, onPress, inverse, disabled }: {
 
 const auth = StyleSheet.create({
   forgot: { alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center' },
-  shade: { flex: 1, backgroundColor: 'rgba(6,32,24,0.56)' },
+  shade: { flex: 1, backgroundColor: 'rgba(19,37,63,0.56)' },
   recoveryScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 14 },
   recoveryCard: { width: '100%', maxWidth: 440, padding: 20, gap: 14, borderRadius: 20, backgroundColor: '#fff' },
-  otp: { color: '#0F3D2E', borderWidth: 1, borderColor: '#ABCDBF', borderRadius: 14, fontSize: 23,
+  otp: { color: palette.ink, borderWidth: 1, borderColor: palette.railHover, borderRadius: 14, fontSize: 23,
     padding: 12, letterSpacing: 6, textAlign: 'center', fontWeight: '700' },
   flex: { flex: 1, minWidth: 0 },
-  shell: { flex: 1, backgroundColor: '#EEF5F0' },
-  welcomeShell: { flex: 1, backgroundColor: '#0F3D2E' },
+  shell: { flex: 1, backgroundColor: palette.tint },
+  welcomeShell: { flex: 1, backgroundColor: palette.navy },
   scroll: { flexGrow: 1, width: '100%', maxWidth: 540, alignSelf: 'center' },
   welcomeContent: { width: '100%', maxWidth: 470, alignSelf: 'center', flexGrow: 1, paddingHorizontal: 24, paddingBottom: 12 },
   welcomeCenter: { flexGrow: 1, paddingVertical: 32, alignItems: 'center', justifyContent: 'center' },
   logo: { width: 88, height: 88, borderRadius: 24, backgroundColor: '#ffffff18', borderWidth: 1, borderColor: '#ffffff38', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   brand: { color: '#fff', fontSize: 36, fontWeight: '800', letterSpacing: -0.7 },
-  welcomeCaption: { color: '#BCE9D4', fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  welcomeCaption: { color: palette.railHover, fontSize: 13, textAlign: 'center', lineHeight: 20 },
   features: { width: '100%', marginTop: 25, gap: 9 },
   feature: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, padding: 10, borderRadius: 20, backgroundColor: '#ffffff18', borderWidth: 1, borderColor: '#ffffff32' },
   featureText: { color: '#fff', fontSize: 13, fontWeight: '600', flexShrink: 1 },
   welcomeActions: { gap: 13, paddingBottom: 7 },
   guest: { alignSelf: 'center', paddingVertical: 4 },
-  guestText: { color: '#D7F4E5', fontSize: 12 },
+  guestText: { color: palette.selected, fontSize: 12 },
   web: { maxWidth: 990, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 16, padding: 22 },
-  webArt: { width: '43%', borderRadius: 21, minHeight: 610, justifyContent: 'flex-end', overflow: 'hidden', backgroundColor: '#0F3D2E' },
+  webArt: { width: '43%', borderRadius: 21, minHeight: 610, justifyContent: 'flex-end', overflow: 'hidden', backgroundColor: palette.navy },
   webImage: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  webCaption: { backgroundColor: '#0f3d2ef2', alignItems: 'flex-start', padding: 23, gap: 8 },
+  webCaption: { backgroundColor: '#192E48f2', alignItems: 'flex-start', padding: 23, gap: 8 },
   webBrand: { fontSize: 26, color: '#fff', fontWeight: '800' },
   main: { flexGrow: 1, minWidth: 0 },
-  webMain: { flex: 1, backgroundColor: '#fff', boxShadow: '0 8px 28px rgba(15,61,46,0.08)', minHeight: 610, borderRadius: 21, borderWidth: 1, borderColor: '#D6E8DF', overflow: 'hidden' },
+  webMain: { flex: 1, backgroundColor: '#fff', boxShadow: '0 8px 28px rgba(39,77,114,0.08)', minHeight: 610, borderRadius: 21, borderWidth: 1, borderColor: palette.line, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, paddingBottom: 15, paddingHorizontal: 18 },
-  back: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D6E8DF', backgroundColor: '#fff' },
+  back: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
   backSpace: { width: 38 },
   brandPill: { marginHorizontal: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 16, paddingHorizontal: 11, paddingVertical: 5, backgroundColor: '#fff' },
-  brandPillText: { color: '#0F3D2E', fontSize: 13, fontWeight: '700' },
+  brandPillText: { color: palette.ink, fontSize: 13, fontWeight: '700' },
   progress: { flex: 1, gap: 4 },
-  progressBar: { height: 5, borderRadius: 4, overflow: 'hidden', backgroundColor: '#D5E5DC' },
-  progressFill: { width: '50%', height: '100%', borderRadius: 4, backgroundColor: '#1B7F5A' },
+  progressBar: { height: 5, borderRadius: 4, overflow: 'hidden', backgroundColor: palette.line },
+  progressFill: { width: '50%', height: '100%', borderRadius: 4, backgroundColor: palette.primary },
   progressComplete: { width: '100%' },
-  progressLabel: { color: '#1B7F5A', fontSize: 12, fontWeight: '700' },
-  content: { flexGrow: 1, gap: 12, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, backgroundColor: '#F6FAF8' },
+  progressLabel: { color: palette.primary, fontSize: 12, fontWeight: '700' },
+  content: { flexGrow: 1, gap: 12, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, backgroundColor: palette.search },
   webLogin: { backgroundColor: '#fff', paddingHorizontal: 38, paddingTop: 50, gap: 18 },
   loginContent: { paddingTop: 24, borderTopLeftRadius: 27, borderTopRightRadius: 27 },
   intro: { gap: 5, paddingBottom: 6 },
-  heading: { color: '#10241B', fontSize: 26, lineHeight: 31, fontWeight: '700', letterSpacing: -0.3 },
-  description: { color: '#516A60', fontSize: 14, lineHeight: 20 },
-  info: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#E7F3EC', borderWidth: 1, borderColor: '#D6E8DF', padding: 10, borderRadius: 12 },
-  infoText: { color: '#2F5746', fontSize: 12, lineHeight: 17, flexShrink: 1 },
-  field: { borderRadius: 15, borderWidth: 1, borderColor: '#D6E8DF', backgroundColor: '#fff', minHeight: 57, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 7 },
-  fieldLabel: { color: '#516A60', fontSize: 12, lineHeight: 17, fontWeight: '600' },
-  input: { color: '#10241B', fontSize: 15, paddingVertical: 0, minHeight: 23 },
+  heading: { color: palette.ink, fontSize: 26, lineHeight: 31, fontWeight: '700', letterSpacing: -0.3 },
+  description: { color: palette.muted, fontSize: 14, lineHeight: 20 },
+  info: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: palette.tint, borderWidth: 1, borderColor: palette.line, padding: 10, borderRadius: 12 },
+  infoText: { color: palette.muted, fontSize: 12, lineHeight: 17, flexShrink: 1 },
+  field: { borderRadius: 15, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff', minHeight: 57, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 7 },
+  fieldLabel: { color: palette.muted, fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  input: { color: palette.ink, fontSize: 15, paddingVertical: 0, minHeight: 23 },
   eye: { minHeight: 33, minWidth: 30, alignItems: 'center', justifyContent: 'center' },
-  hint: { color: '#516A60', fontSize: 12, lineHeight: 17 },
+  hint: { color: palette.muted, fontSize: 12, lineHeight: 17 },
   footer: { marginTop: 'auto', paddingTop: 8, paddingBottom: 3, gap: 10 },
-  button: { backgroundColor: '#1B7F5A', borderRadius: 13, paddingHorizontal: 14, minHeight: 49, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7 },
-  buttonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  amber: { backgroundColor: '#E59A24' },
-  amberText: { color: '#10241B' },
+  button: { backgroundColor: palette.accent, borderRadius: 13, paddingHorizontal: 14, minHeight: 49, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7 },
+  buttonText: { color: palette.onAccent, fontSize: 15, fontWeight: '700' },
+  amber: { backgroundColor: palette.launch },
+  amberText: { color: palette.ink },
   disabled: { opacity: 0.5 },
   authLink: { flexDirection: 'row', gap: 5, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
-  link: { color: '#146B4B', fontSize: 13, fontWeight: '700' },
+  link: { color: palette.primaryHover, fontSize: 13, fontWeight: '700' },
   inverseLink: { color: '#FDE68A' },
 });
 
@@ -311,10 +312,10 @@ function Recovery({ initial, close }: { initial: string; close: (email?: string)
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={auth.recoveryScroll}>
           <View style={auth.recoveryCard}>
             <View style={{flexDirection:'row', alignItems:'center', justifyContent:'space-between'}}>
-              <Ionicons name={step === 'done' ? 'checkmark-circle' : 'lock-closed-outline'} color="#1B7F5A" size={30} />
+              <Ionicons name={step === 'done' ? 'checkmark-circle' : 'lock-closed-outline'} color={palette.primary} size={30} />
               <Pressable accessibilityRole="button" accessibilityLabel="Đóng" style={auth.back} disabled={busy}
                 onPress={() => close(step === 'done' ? email : undefined)}>
-                <Ionicons name="close" color="#0F3D2E" size={22} />
+                <Ionicons name="close" color={palette.ink} size={22} />
               </Pressable>
             </View>
             <Text accessibilityRole="header" style={auth.heading}>{step === 'request' ? 'Quên mật khẩu?' :
@@ -326,7 +327,7 @@ function Recovery({ initial, close }: { initial: string; close: (email?: string)
             </> : step === 'reset' ? <>
               <Text style={auth.description}>Nếu {email} đã đăng ký tài khoản sinh viên, bạn sẽ nhận được mã có hiệu lực trong 5 phút. Hãy kiểm tra cả thư rác.</Text>
               <TextInput accessibilityLabel="Mã OTP" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode"
-                placeholder="Mã OTP" placeholderTextColor="#637970" style={auth.otp} value={code} editable={!busy}
+                placeholder="Mã OTP" placeholderTextColor={palette.muted} style={auth.otp} value={code} editable={!busy}
                 onChangeText={value => setCode(value.replace(/\D/g, '').slice(0,6))} />
               <AuthInput label="Mật khẩu mới" icon="lock-closed-outline" placeholder="Ít nhất 8 ký tự" value={password}
                 change={setPassword} secret maxLength={128} />

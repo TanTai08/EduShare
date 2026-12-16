@@ -50,8 +50,8 @@ export function PostRow({
                   fontSize: 12,
                   padding: 5,
                   borderRadius: 8,
-                  color: tier === 3 ? colors.red : tier ? '#805b08' : colors.green,
-                  backgroundColor: tier === 3 ? colors.pink : tier ? colors.pale : colors.mint,
+                  color: tier === 3 ? colors.red : tier ? '#805b08' : colors.primary,
+                  backgroundColor: tier === 3 ? colors.pink : tier ? colors.pale : colors.tint,
                 }}
               >
                 {score}/100 · {['Thấp', 'Kiểm tra', 'Ưu tiên cao', 'Tạm giữ'][tier]}

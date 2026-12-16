@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -41,12 +42,14 @@ export function StudyScreen({ readerId, api, doc, signedIn, onSignIn, onProfile,
   useEffect(() => {
     if (!readerId || !supported) return;
     let active = true;
+    // A one-page PDF never emits a page-change event.
+    void AsyncStorage.setItem('edushare:last-reader:' + readerId, doc.id).catch(() => {});
     void AsyncStorage.getItem(bookmark).then(value => {
       const n = Number(value);
       if (active && Number.isInteger(n) && n > 0 && n <= 150) currentPage.current = n;
     }).catch(() => {}).finally(() => { if (active) setReady(true); });
     return () => { active = false; };
-  }, [bookmark, readerId, supported]);
+  }, [bookmark, readerId, supported, doc.id]);
   function remember(value: unknown) {
     if (typeof value !== 'string' || !/^edushare:page:[1-9][0-9]{0,2}$/.test(value)) return;
     const n = Number(value.split(':')[2]);
@@ -67,7 +70,7 @@ export function StudyScreen({ readerId, api, doc, signedIn, onSignIn, onProfile,
         {owner && <Pressable accessibilityRole="button" accessibilityLabel={'Xem hồ sơ ' + owner.name}
           style={studyStyles.author} onPress={() => onProfile(owner)}>
           <Text style={[studyStyles.authorLabel, styles.flex]} numberOfLines={2}>Chia sẻ bởi <Text style={studyStyles.owner}>{owner.name}</Text></Text>
-          <Ionicons name="chevron-forward" size={16} color="#135B48" />
+          <Ionicons name="chevron-forward" size={16} color={palette.primaryHover} />
         </Pressable>}
       </View>
     </View>
@@ -87,7 +90,7 @@ export function StudyScreen({ readerId, api, doc, signedIn, onSignIn, onProfile,
         ] as const).map(([item, label, icon]) => <Pressable key={item} accessibilityRole="tab" accessibilityLabel={label}
           accessibilityState={{ selected: tab === item }} aria-selected={tab === item} onPress={() => setTab(item)}
           style={[studyStyles.tab, tab === item && studyStyles.tabActive]}>
-          <Ionicons name={icon} size={17} color={tab === item ? '#fff' : '#135B48'} />
+          <Ionicons name={icon} size={17} color={tab === item ? '#fff' : palette.primaryHover} />
           <Text style={[studyStyles.tabText, tab === item && studyStyles.tabTextActive]}>{label}</Text>
         </Pressable>)}
       </View>
@@ -100,7 +103,7 @@ export function StudyScreen({ readerId, api, doc, signedIn, onSignIn, onProfile,
           <Button caption="Đăng nhập" onPress={onSignIn} />
         </View>}
         {study.loading && <View style={studyStyles.summaryCard}>
-          <View style={styles.row}><ActivityIndicator color="#13715A" />
+          <View style={styles.row}><ActivityIndicator color={palette.primary} />
             <Text accessibilityLiveRegion="polite" style={styles.body}>Đang chuẩn bị nội dung tóm tắt…</Text>
           </View>
         </View>}
@@ -122,7 +125,7 @@ export function StudyScreen({ readerId, api, doc, signedIn, onSignIn, onProfile,
           <View style={studyStyles.fullHeader}>
             <Text numberOfLines={1} style={[studyStyles.title, styles.flex]}>{doc.title}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Đóng trình đọc" style={studyStyles.close} onPress={closeReader}>
-              <Ionicons name="close-outline" size={24} color="#135B48" />
+              <Ionicons name="close-outline" size={24} color={palette.primaryHover} />
             </Pressable>
           </View>
           {viewer}
@@ -136,30 +139,30 @@ const studyStyles = StyleSheet.create({
   screen: { flex: 1, minHeight: 0, width: '100%', maxWidth: 600, alignSelf: 'center', gap: 12,
     paddingHorizontal: 12, paddingTop: 10 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: '#fff', padding: 13,
-    borderWidth: 1, borderColor: '#DBE8E1', borderRadius: 17 },
-  pdfLabel: { alignSelf: 'flex-start', borderRadius: 12, backgroundColor: '#E2F3FA', paddingVertical: 4,
-    paddingHorizontal: 8, color: '#14566A', fontSize: 11, fontWeight: '700', marginBottom: 5 },
-  title: { fontSize: 19, lineHeight: 24, fontWeight: '600', color: '#10241B' },
-  author: { marginTop: 8, borderTopWidth: 1, borderColor: '#E2ECE7', paddingTop: 7, paddingBottom: 3,
+    borderWidth: 1, borderColor: palette.line, borderRadius: 17 },
+  pdfLabel: { alignSelf: 'flex-start', borderRadius: 12, backgroundColor: palette.pdfBadge, paddingVertical: 4,
+    paddingHorizontal: 8, color: palette.pdfInk, fontSize: 11, fontWeight: '700', marginBottom: 5 },
+  title: { fontSize: 19, lineHeight: 24, fontWeight: '600', color: palette.ink },
+  author: { marginTop: 8, borderTopWidth: 1, borderColor: palette.line, paddingTop: 7, paddingBottom: 3,
     flexDirection: 'row', alignItems: 'center', gap: 5 },
-  authorLabel: { color: '#425B55', fontSize: 13, lineHeight: 18 },
-  owner: { color: '#0F3D2E', fontWeight: '800' },
-  excerptCard: { borderRadius: 15, gap: 7, padding: 13, borderWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff' },
-  tabs: { flexDirection: 'row', gap: 4, padding: 4, backgroundColor: '#E9F4EF', borderWidth: 1, borderColor: '#D0E6DB', borderRadius: 14 },
+  authorLabel: { color: palette.muted, fontSize: 13, lineHeight: 18 },
+  owner: { color: palette.ink, fontWeight: '800' },
+  excerptCard: { borderRadius: 15, gap: 7, padding: 13, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  tabs: { flexDirection: 'row', gap: 4, padding: 4, backgroundColor: palette.tint, borderWidth: 1, borderColor: palette.line, borderRadius: 14 },
   tab: { flex: 1, minWidth: 0, minHeight: 43, flexDirection: 'row', paddingHorizontal: 6,
     justifyContent: 'center', alignItems: 'center', gap: 7, borderRadius: 10 },
-  tabActive: { backgroundColor: '#126C55' },
-  tabText: { color: '#135B48', fontSize: 14, textAlign: 'center', fontWeight: '700', flexShrink: 1 },
+  tabActive: { backgroundColor: palette.primaryHover },
+  tabText: { color: palette.primaryHover, fontSize: 14, textAlign: 'center', fontWeight: '700', flexShrink: 1 },
   tabTextActive: { color: '#fff' },
   reader: { flex: 1, minHeight: 0, borderTopLeftRadius: 13, borderTopRightRadius: 13, overflow: 'hidden',
-    borderWidth: 1, borderBottomWidth: 0, borderColor: '#DCE8E2', backgroundColor: '#EDF2F0' },
+    borderWidth: 1, borderBottomWidth: 0, borderColor: palette.line, backgroundColor: palette.tint },
   summaryScroll: { flex: 1, minHeight: 0 },
   summary: { paddingBottom: 12 },
-  summaryCard: { gap: 12, borderRadius: 14, padding: 15, borderColor: '#DCE8E2', borderWidth: 1, backgroundColor: '#fff' },
+  summaryCard: { gap: 12, borderRadius: 14, padding: 15, borderColor: palette.line, borderWidth: 1, backgroundColor: '#fff' },
   summaryLine: { flexDirection: 'row', gap: 8 },
-  summaryBullet: { color: '#13715A', fontSize: 15, lineHeight: 23 },
+  summaryBullet: { color: palette.primary, fontSize: 15, lineHeight: 23 },
   close: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-  fullReader: { flex: 1, backgroundColor: '#F2F7F5' },
+  fullReader: { flex: 1, backgroundColor: palette.search },
   fullHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: '#fff' },
 });
 

@@ -61,7 +61,7 @@ function riskColor(job?: Job) {
   if (job.priority === 2) return { bg: '#ffedd5', fg: '#a33c06' };
   if (job.priority >= 3) return { bg: colors.pink, fg: colors.red };
   if (job.priority === 1 || job.sampled) return { bg: colors.pale, fg: '#895100' };
-  return { bg: colors.mint, fg: colors.green };
+  return { bg: colors.tint, fg: colors.primary };
 }
 function explanation(job?: Job) {
   if (job?.sampled) return 'Chờ đánh giá lại theo ngưỡng mới.';
@@ -138,7 +138,7 @@ export function Screening({
       <Text style={[s.bold, !desktop && { fontSize: 13 }]}>{desktop ? 'Tự động duyệt' : 'Tự duyệt'}</Text>
       <Switch accessibilityLabel="Tự động duyệt" value={mode === 'auto'}
         disabled={busy || !mode || mode === 'off'} onValueChange={changeMode}
-        trackColor={{ true: colors.green, false: '#c1cfca' }} />
+        trackColor={{ true: colors.primary, false: colors.railHover }} />
     </View>
   );
   const refresh = <Action label="Cập nhật" kind="strong" icon="refresh" onPress={update} />;
@@ -186,10 +186,10 @@ export function Screening({
                 paddingHorizontal: 7,
                 paddingVertical: 10,
                 borderBottomWidth: 3,
-                borderColor: filter === key ? colors.green : 'transparent',
+                borderColor: filter === key ? colors.primary : 'transparent',
               }}
             >
-              <Text style={[s.bold, { fontSize: 13, color: filter === key ? colors.green : colors.muted }]}>
+              <Text style={[s.bold, { fontSize: 13, color: filter === key ? colors.primary : colors.muted }]}>
                 {label}{data.data && key !== 'history' && key !== 'recommended'
                   ? '  ' + (key === 'high' ? data.data.counts.high : key === 'auto' ? data.data.counts.auto : data.data.counts.pending)
                   : ''}
@@ -260,7 +260,7 @@ export function Screening({
                     {risk}
                     <Text style={s.muted} numberOfLines={2}>{row.status==='pending'?explanation(row.job):row.job?.result?.reasons[0]||'Đã xử lý'}</Text>
                     {row.status!=='pending'&&<View style={s.row}><Pill value={row.status}/></View>}
-                    <Text style={[s.bold,{color:colors.green,alignSelf:'flex-end'}]}>Xem chi tiết →</Text>
+                    <Text style={[s.bold,{color:colors.primary,alignSelf:'flex-end'}]}>Xem chi tiết →</Text>
                   </View>
                 </Pressable>;
                 return (
@@ -370,7 +370,7 @@ export function Evidence({ item, retry, preview }: { item: Post; retry: () => vo
                 <View key={k.key} style={s.row}>
                   <Text style={[s.muted, { flex: 1.5 }]}>{k.label}</Text>
                   <View style={{ flex: 1, height: 6, borderRadius: 4, backgroundColor: colors.bg, overflow: 'hidden' }}>
-                    <View style={{ height: 6, width: `${value}%`, backgroundColor: value >= 80 ? colors.red : value >= 50 ? '#b75a06' : colors.green }} />
+                    <View style={{ height: 6, width: `${value}%`, backgroundColor: value >= 80 ? colors.red : value >= 50 ? '#b75a06' : colors.primary }} />
                   </View>
                   <Text style={[s.bold, { width: 32, textAlign: 'right' }]}>{value}</Text>
                 </View>
@@ -480,7 +480,7 @@ function Editor({ api, data, update, desktop, confirm }: PolicyProps & { data: P
       <View style={[layout.split, desktop && layout.splitRow]}>
         <View style={desktop && { flex: 1.1 }}>
           <Panel title="Quy tắc phân loại">
-            <View style={[s.row, { padding: 14, backgroundColor: colors.mint, borderRadius: 12 }]}>
+            <View style={[s.row, { padding: 14, backgroundColor: colors.tint, borderRadius: 12 }]}>
               <Icon name="shield-checkmark-outline" size={26} />
               <View style={s.flex}>
                 <Text style={s.bold}>Tự động duyệt</Text>
@@ -494,7 +494,7 @@ function Editor({ api, data, update, desktop, confirm }: PolicyProps & { data: P
                 accessibilityLabel="Tự động duyệt"
                 value={v.mode === 'auto'}
                 disabled={busy}
-                trackColor={{ true: colors.green, false: '#c1cfca' }}
+                trackColor={{ true: colors.primary, false: colors.railHover }}
                 onValueChange={(on) => set({ ...v, mode: on ? 'auto' : 'manual' })}
               />
             </View>
@@ -505,7 +505,7 @@ function Editor({ api, data, update, desktop, confirm }: PolicyProps & { data: P
                     width: 9,
                     height: 9,
                     borderRadius: 6,
-                    backgroundColor: [colors.green, '#d99b15', '#e76c0e', colors.red][i],
+                    backgroundColor: [colors.primary, '#d99b15', '#e76c0e', colors.red][i],
                   }}
                 />
                 <Text style={[s.body, { flex: 1 }]}>{range} điểm</Text>
@@ -533,7 +533,7 @@ function Editor({ api, data, update, desktop, confirm }: PolicyProps & { data: P
                 accessibilityLabel="Quét AI"
                 value={v.mode !== 'off'}
                 disabled={busy}
-                trackColor={{ true: colors.green, false: '#c1cfca' }}
+                trackColor={{ true: colors.primary, false: colors.railHover }}
                 onValueChange={(on) => set({ ...v, mode: on ? 'manual' : 'off' })}
               />
             </View>

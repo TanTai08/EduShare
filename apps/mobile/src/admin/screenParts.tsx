@@ -29,19 +29,19 @@ const banner = StyleSheet.create({
   frame: { overflow: 'hidden', borderRadius: 16, paddingHorizontal: 20, paddingVertical: 16 },
   kicker: { textTransform: 'uppercase', letterSpacing: 1.3, fontWeight: '800', fontSize: 10, color: colors.railActive },
   circle: { position: 'absolute', width: 210, height: 210, borderRadius: 105, borderWidth: 1,
-    borderColor: '#1B7F5A24', top: -54, right: '16%' },
+    borderColor: '#34659224', top: -54, right: '16%' },
 });
 function PageHeading({title, subtitle, action, documentTitle}: {documentTitle: boolean; title: string; subtitle?: string; action?: ReactNode}) {
   const wide = useWindowDimensions().width >= 900;
-  return <View style={[s.between, wide && banner.frame]}>
+  return <View style={[s.between, banner.frame, !wide && {paddingHorizontal: 12, paddingVertical: 12}]}>
+    <PanelGradient from={colors.bannerStart} to={colors.bannerEnd} />
     {wide && <>
-      <PanelGradient from="#EEF9F2" to="#D8F2E2" />
       <View pointerEvents="none" style={banner.circle} />
       <View pointerEvents="none" style={[banner.circle, {transform: [{scale: 0.84}]}]} />
     </>}
     <View style={[s.flex, {gap: 4}]}>
       {wide && <Text style={banner.kicker}>{section[title] || 'Chi tiết'}</Text>}
-      <Text documentTitle={documentTitle} accessibilityRole="header" style={[s.title,!wide && {fontSize:22}]}>{title}</Text>
+      <Text documentTitle={documentTitle} accessibilityRole="header" style={[s.title,!wide && {fontSize:22, lineHeight:29}]}>{title}</Text>
       {!!subtitle && <Text style={s.muted}>{subtitle}</Text>}
     </View>{action}
   </View>;

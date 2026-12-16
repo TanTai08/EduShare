@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,14 +20,14 @@ export function DocumentHeader({ doc, saved, onBack, onSave, busy, onReport }: {
   const title = titles[doc.type];
   return <View style={[styles.siteHeading, detail.navigation]}>
     <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={styles.siteBack}>
-      <Ionicons name="arrow-back" size={18} color="#0F3D2E" />
+      <Ionicons name="arrow-back" size={18} color={palette.ink} />
     </Pressable>
     <Text accessibilityRole="header" style={styles.siteTitle}>{title}</Text>
     {onReport && <Pressable accessibilityRole="button" accessibilityLabel="Báo cáo tài liệu" disabled={busy}
-      onPress={onReport} style={styles.siteBack}><Ionicons name="flag-outline" size={17} color="#0F3D2E" /></Pressable>}
+      onPress={onReport} style={styles.siteBack}><Ionicons name="flag-outline" size={17} color={palette.ink} /></Pressable>}
     <Pressable accessibilityRole="button" accessibilityLabel={saved ? 'Bỏ lưu tài liệu' : 'Lưu tài liệu'}
       accessibilityState={{ selected: saved }} disabled={busy} onPress={onSave} style={styles.siteBack}>
-      <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={17} color="#0F3D2E" />
+      <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={17} color={palette.ink} />
     </Pressable>
   </View>;
 }
@@ -62,7 +63,7 @@ export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: 
       </View>
     </View>
     <View style={detail.card}>
-      <View style={styles.row}><Ionicons name="clipboard-outline" size={19} color="#1B7F5A" />
+      <View style={styles.row}><Ionicons name="clipboard-outline" size={19} color={palette.primary} />
         <Text style={[styles.bold, styles.flex]}>Tình trạng vật lý &amp; Mô tả người đăng</Text></View>
       <View style={detail.factRow}>
         <View style={detail.fact}><Text style={detail.meta}>Độ mới sách</Text>
@@ -81,10 +82,10 @@ export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: 
         <Text style={detail.meta}>{owner.school}</Text>
         <Text style={detail.sellerLink}>{reputation ? reputation.qrDeals + ' giao nhận QR · ' : ''}Xem hồ sơ &amp; đánh giá</Text>
       </View>
-      <Ionicons name="chevron-forward" size={17} color="#1B7F5A" />
+      <Ionicons name="chevron-forward" size={17} color={palette.primary} />
     </Pressable>}
     {owner?.region && <View style={[detail.scope, outside && detail.scopeLocked]}>
-      <Ionicons name={outside ? 'lock-closed-outline' : 'checkmark-circle-outline'} size={20} color={outside ? '#95520E' : '#1B7F5A'} />
+      <Ionicons name={outside ? 'lock-closed-outline' : 'checkmark-circle-outline'} size={20} color={outside ? '#95520E' : palette.primary} />
       <View style={styles.flex}>
         <Text style={styles.bold}>{outside ? 'Giao nhận nội vùng' : 'Cùng khu vực'} · {owner.region}</Text>
         <Text style={detail.meta}>{outside ? 'Bạn cần ở cùng khu vực để đặt lịch nhận bản in.' :
@@ -102,8 +103,8 @@ export function DocumentActions({ children }: { children: React.ReactNode }) {
 export function DocumentAction({ label, icon, onPress, outline, blue, wide, reader, disabled }: {
   label: string; icon: Icon; onPress: () => void; outline?: boolean; blue?: boolean; wide?: boolean; reader?: boolean; disabled?: boolean;
 }) {
-  const tone = reader ? '#126C55' : blue ? '#0D7490' : '#1B7F5A';
-  const color = outline ? tone : '#fff';
+  const tone = outline ? (blue ? '#0D7490' : palette.primary) : reader ? palette.reader : blue ? '#0D7490' : palette.accent;
+  const color = outline ? tone : blue && !reader ? '#fff' : palette.onAccent;
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
     style={[detail.action, reader && detail.readerAction, wide && detail.wide, disabled && detail.disabled, { borderColor: tone, backgroundColor: outline ? '#fff' : tone }]}>
     <Ionicons name={icon} size={reader ? 18 : 17} color={color} />
@@ -113,28 +114,28 @@ export function DocumentAction({ label, icon, onPress, outline, blue, wide, read
 
 const detail = StyleSheet.create({
   navigation: { width: '100%', maxWidth: 600, paddingHorizontal: 16, paddingVertical: 8, alignSelf: 'center' },
-  card: { borderRadius: 17, gap: 9, padding: 13, borderColor: '#DAE9E1', borderWidth: 1, backgroundColor: '#fff',
+  card: { borderRadius: 17, gap: 9, padding: 13, borderColor: palette.line, borderWidth: 1, backgroundColor: '#fff',
     boxShadow: '0px 1px 2px #10241b0b' },
-  coverStage: { borderRadius: 12, backgroundColor: '#EFF5F1', alignItems: 'center', justifyContent: 'center', paddingVertical: 15, gap: 8 },
-  coverLabel: { fontSize: 10, color: '#35594A', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, borderWidth: 1,
-    borderColor: '#DAE9E1', backgroundColor: '#fff' },
-  coverLink: { color: '#1B7F5A', textDecorationLine: 'underline' },
-  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, fontWeight: '800', fontSize: 11, color: '#1B7F5A', backgroundColor: '#E6F4EE' },
+  coverStage: { borderRadius: 12, backgroundColor: palette.tint, alignItems: 'center', justifyContent: 'center', paddingVertical: 15, gap: 8 },
+  coverLabel: { fontSize: 10, color: palette.muted, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, borderWidth: 1,
+    borderColor: palette.line, backgroundColor: '#fff' },
+  coverLink: { color: palette.primary, textDecorationLine: 'underline' },
+  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, fontWeight: '800', fontSize: 11, color: palette.primary, backgroundColor: palette.tint },
   pointsTag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, fontWeight: '700', fontSize: 11, color: '#92520C', backgroundColor: '#FEF2D5' },
-  title: { fontSize: 18, lineHeight: 23, fontWeight: '600', color: '#10241B' },
-  priceRow: { justifyContent: 'space-between', borderTopWidth: 1, borderColor: '#EEF4F0', paddingTop: 9, flexWrap: 'wrap' },
-  price: { fontSize: 20, color: '#1B7F5A', fontWeight: '900' },
+  title: { fontSize: 18, lineHeight: 23, fontWeight: '600', color: palette.ink },
+  priceRow: { justifyContent: 'space-between', borderTopWidth: 1, borderColor: palette.tint, paddingTop: 9, flexWrap: 'wrap' },
+  price: { fontSize: 20, color: palette.primary, fontWeight: '900' },
   pointsPrice: { color: '#A5560B' },
   star: { color: '#A9650B' },
-  meta: { fontSize: 12, lineHeight: 17, color: '#526B5F' },
+  meta: { fontSize: 12, lineHeight: 17, color: palette.muted },
   factRow: { flexDirection: 'row', gap: 7 },
-  fact: { flex: 1, gap: 4, padding: 9, borderRadius: 11, backgroundColor: '#F4F8F5', borderWidth: 1, borderColor: '#E2ECE7' },
-  factValue: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: '#0F3D2E' },
-  description: { color: '#10241B', fontSize: 14, lineHeight: 21 },
+  fact: { flex: 1, gap: 4, padding: 9, borderRadius: 11, backgroundColor: palette.search, borderWidth: 1, borderColor: palette.line },
+  factValue: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: palette.ink },
+  description: { color: palette.ink, fontSize: 14, lineHeight: 21 },
   seller: { flexDirection: 'row', alignItems: 'center' },
   sellerName: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
-  sellerLink: { color: '#1B7F5A', fontSize: 11, fontWeight: '700', marginTop: 2 },
-  scope: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#E6F4EE', borderColor: '#BFE2D2', borderWidth: 1, borderRadius: 13, padding: 11 },
+  sellerLink: { color: palette.primary, fontSize: 11, fontWeight: '700', marginTop: 2 },
+  scope: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: palette.tint, borderColor: palette.railHover, borderWidth: 1, borderRadius: 13, padding: 11 },
   scopeLocked: { backgroundColor: '#FEF3C7', borderColor: '#F6DFAD' },
   report: { paddingVertical: 7, alignSelf: 'flex-start' },
   actions: { flexDirection: 'row', gap: 8 },

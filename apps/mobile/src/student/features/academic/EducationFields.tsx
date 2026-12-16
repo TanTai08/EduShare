@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';
@@ -61,13 +62,13 @@ export function EducationFields({ value, change, onReadyChange, compact = false,
   };
 
   const regionFields = <View style={s.group}>
-    <View style={s.row}><Ionicons name="location-outline" size={17} color="#1B7F5A" />
+    <View style={s.row}><Ionicons name="location-outline" size={17} color={palette.primary} />
       <Text style={s.cardTitle}>Khu vực (Tỉnh/Thành)</Text></View>
     <Choice label="Khu vực" placeholder="Chọn tỉnh hoặc thành phố" items={academicRegions} value={value.region} choose={chooseRegion} />
   </View>;
   const schoolFields = <View style={s.group}>
     <View style={s.row}>
-      <Ionicons name="business-outline" size={17} color="#1B7F5A" />
+      <Ionicons name="business-outline" size={17} color={palette.primary} />
       <Text style={s.cardTitle}>Trường học{selectedRegion ? ' · ' + selectedRegion.name : ''}</Text>
     </View>
     {!customSchool && <Choice key={value.region} label="Trường / cơ sở" placeholder="Chọn trường hoặc cơ sở"
@@ -84,7 +85,7 @@ export function EducationFields({ value, change, onReadyChange, compact = false,
     </Pressable>}
   </View>;
   const majorFields = <View style={s.group}>
-    <View style={s.row}><Ionicons name="school-outline" size={17} color="#1B7F5A" />
+    <View style={s.row}><Ionicons name="school-outline" size={17} color={palette.primary} />
       <Text style={s.cardTitle}>Ngành học</Text></View>
     {!canEnterMajor && <Choice key={value.schoolId} label="Ngành học" placeholder="Chọn ngành của trường"
       items={majors.rows} value={value.majorId} disabled={!majors.rows.length || majors.loading || !!majors.error} choose={chooseMajor} />}
@@ -140,7 +141,7 @@ function Choice({ label, placeholder, items, value, choose, disabled, clearable,
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open, disabled }}
       disabled={disabled} onPress={() => { setOpen(active => !active); setQuery(''); }} style={[s.trigger, disabled && s.disabled]}>
       <Text style={s.text}>{items.find(item => item.id === value)?.name || placeholder}</Text>
-      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={17} color="#1B7F5A" />
+      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={17} color={palette.primary} />
     </Pressable>
     {open && !disabled && <View style={s.options}>
       {items.length > 1 && <TextInput accessibilityLabel={'Tìm ' + label.toLowerCase()} placeholder={'Tìm ' + label.toLowerCase()}
@@ -149,7 +150,7 @@ function Choice({ label, placeholder, items, value, choose, disabled, clearable,
       {clearable && <Pressable accessibilityRole="button" onPress={() => pick('')} style={s.option}><Text style={s.hint}>Bỏ chọn chuyên ngành</Text></Pressable>}
       {matches.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: value === item.id }}
         onPress={() => pick(item.id)} style={[s.option, item.id === value && s.selected]}><Text style={s.text}>{item.name}</Text>
-        {item.id === value && <Ionicons name="checkmark" size={17} color="#1B7F5A" />}
+        {item.id === value && <Ionicons name="checkmark" size={17} color={palette.primary} />}
       </Pressable>)}
       {!matches.length && <Text style={s.option}>Không tìm thấy kết quả</Text>}
       </ScrollView>
@@ -158,24 +159,24 @@ function Choice({ label, placeholder, items, value, choose, disabled, clearable,
 }
 
 const s = StyleSheet.create({
-  card: { padding: 12, gap: 8, borderRadius: 16, backgroundColor: '#fff', borderColor: '#E2ECE7', borderWidth: 1 },
+  card: { padding: 12, gap: 8, borderRadius: 16, backgroundColor: '#fff', borderColor: palette.line, borderWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  cardTitle: { color: '#10241B', fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  link: { color: '#1B7F5A', fontSize: 12, fontWeight: '700', paddingVertical: 4 },
+  cardTitle: { color: palette.ink, fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  link: { color: palette.primary, fontSize: 12, fontWeight: '700', paddingVertical: 4 },
   fields: { gap: 10 },
   group: { gap: 7 },
   field: { gap: 5 },
-  label: { fontSize: 13, fontWeight: '700', color: '#0F3D2E' },
+  label: { fontSize: 13, fontWeight: '700', color: palette.ink },
   hint: { fontSize: 12, color: '#526579' },
   error: { fontSize: 13, color: '#a72b29' },
   trigger: { minHeight: 46, borderRadius: 15, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row',
-    gap: 10, alignItems: 'center', backgroundColor: '#F1F6F3' },
+    gap: 10, alignItems: 'center', backgroundColor: palette.tint },
   disabled: { opacity: 0.55 },
-  text: { flex: 1, fontSize: 14, color: '#0F3D2E' },
-  options: { borderWidth: 1, borderColor: '#DCE8E1', borderRadius: 12, overflow: 'hidden', backgroundColor: '#fff' },
-  selected: { backgroundColor: '#E6F4EE' },
+  text: { flex: 1, fontSize: 14, color: palette.ink },
+  options: { borderWidth: 1, borderColor: palette.line, borderRadius: 12, overflow: 'hidden', backgroundColor: '#fff' },
+  selected: { backgroundColor: palette.tint },
   optionList: { maxHeight: 246 },
   option: { minHeight: 42, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#F1F6F3' },
-  search: { margin: 8, paddingHorizontal: 10, minHeight: 38, borderRadius: 8, backgroundColor: '#F1F6F3', color: '#0F3D2E' },
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.tint },
+  search: { margin: 8, paddingHorizontal: 10, minHeight: 38, borderRadius: 8, backgroundColor: palette.tint, color: palette.ink },
 });

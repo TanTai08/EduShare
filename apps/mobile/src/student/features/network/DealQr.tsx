@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Typography';
@@ -44,12 +45,12 @@ export function HandoffQr({ create, scan }: { create: () => Promise<{ code: stri
   return <View style={s.card}>
     {create ? <>
       {valid ? <>
-        <View style={s.timer}><Ionicons name="time-outline" size={17} color="#1B7F5A" />
+        <View style={s.timer}><Ionicons name="time-outline" size={17} color={palette.primary} />
           <Text style={s.timerText}>Còn {String(Math.floor(remaining / 60)).padStart(2, '0')}:{String(remaining % 60).padStart(2, '0')}</Text></View>
         <View accessibilityLabel="Mã QR giao nhận" style={s.qr}><QRCode value={issued.code} size={176} /></View>
         <Text style={s.heading}>Đưa mã cho người nhận quét</Text>
       </> : <>
-        <View style={s.symbol}><Ionicons name="qr-code-outline" size={32} color="#1B7F5A" /></View>
+        <View style={s.symbol}><Ionicons name="qr-code-outline" size={32} color={palette.primary} /></View>
         <Text style={s.heading}>{issued ? 'Mã QR đã hết hạn' : 'Tạo mã QR khi gặp người nhận'}</Text>
         <Text style={s.hint}>Mã có hiệu lực 5 phút.</Text>
       </>}
@@ -61,7 +62,7 @@ export function HandoffQr({ create, scan }: { create: () => Promise<{ code: stri
           })} />
       </View>
     </> : <>
-      <View style={s.symbol}><Ionicons name="scan-outline" size={31} color="#1B7F5A" /></View>
+      <View style={s.symbol}><Ionicons name="scan-outline" size={31} color={palette.primary} /></View>
       <Text style={s.heading}>Quét mã của người giao</Text>
       <Text style={s.hint}>Xác nhận khi bạn đã nhận đúng tài liệu tại điểm hẹn.</Text>
       <QrScanner scanned={submit} disabled={action.busy} />
@@ -71,11 +72,11 @@ export function HandoffQr({ create, scan }: { create: () => Promise<{ code: stri
 }
 
 const s = StyleSheet.create({
-  card: { padding: 13, gap: 11, borderRadius: 16, borderWidth: 1, borderColor: '#DAE9E1', backgroundColor: '#fff' },
-  timer: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#E4F4EB' },
-  timerText: { color: '#146B4B', fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  card: { padding: 13, gap: 11, borderRadius: 16, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  timer: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: palette.tint },
+  timerText: { color: palette.primaryHover, fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
   qr: { padding: 12, backgroundColor: '#fff', alignSelf: 'center' },
-  heading: { color: '#10241B', fontSize: 16, fontWeight: '700', textAlign: 'center' },
-  hint: { color: '#526B5F', fontSize: 13, textAlign: 'center' },
-  symbol: { alignSelf: 'center', width: 51, height: 51, borderRadius: 15, backgroundColor: '#E4F4EB', alignItems: 'center', justifyContent: 'center' },
+  heading: { color: palette.ink, fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  hint: { color: palette.muted, fontSize: 13, textAlign: 'center' },
+  symbol: { alignSelf: 'center', width: 51, height: 51, borderRadius: 15, backgroundColor: palette.tint, alignItems: 'center', justifyContent: 'center' },
 });

@@ -17,7 +17,7 @@ export function DetailRow({ label, value }: { label: string; value?: string }) {
 }
 export function Identity({ person, caption }: { person: { name: string; avatar?: string }; caption: string }) {
   return (
-    <View style={[s.row, { padding: 16, borderRadius: 12, backgroundColor: colors.mint }]}>
+    <View style={[s.row, { padding: 16, borderRadius: 12, backgroundColor: colors.tint }]}>
       <Avatar person={person} size={48} />
       <View style={s.flex}>
         <Text style={s.h2}>{person.name}</Text>

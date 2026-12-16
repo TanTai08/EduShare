@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
@@ -40,9 +41,9 @@ function Entries({ api, query, initial }: { api: Api; query: string; initial: Po
   return <>
     {rows.map(p => {
       const debit = p.amount < 0;
-      const color = debit ? '#AB352D' : '#126846';
+      const color = debit ? '#AB352D' : palette.primaryHover;
       return <View key={p._id} style={[styles.panel, styles.row, {backgroundColor:'#fff'}]}>
-        <View style={{backgroundColor:debit ? '#FDEAE8' : '#DEF4E9', borderRadius:18, padding:8}}>
+        <View style={{backgroundColor:debit ? '#FDEAE8' : palette.selected, borderRadius:18, padding:8}}>
           <Ionicons name={debit ? 'arrow-up-outline' : 'arrow-down-outline'} color={color} size={18}/>
         </View>
         <View style={[styles.flex, {gap:4}]}>
@@ -53,7 +54,7 @@ function Entries({ api, query, initial }: { api: Api; query: string; initial: Po
       </View>;
     })}
     {!rows.length && state === 'end' && <View style={styles.emptyState}>
-      <Ionicons name="wallet-outline" size={28} color="#157353"/>
+      <Ionicons name="wallet-outline" size={28} color={palette.primary}/>
       <Text style={styles.bold}>Chưa có giao dịch phù hợp</Text>
     </View>}
     {state !== 'end' && <Button alt disabled={state === 'loading'} caption={state === 'loading' ? 'Đang tải…' : state === 'error' ? 'Thử lại' : 'Xem thêm giao dịch'}

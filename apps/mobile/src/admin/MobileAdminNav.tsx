@@ -24,10 +24,10 @@ export function MobileAdminNav({ tab, go, pending, reports, logout, logoutBusy }
     const active = key === 'more' ? open || !primary.some(item => item.key === tab) : !open && tab === key;
     return <Pressable key={key} accessibilityRole="button" accessibilityLabel={title}
       accessibilityHint={count ? key === 'more' ? count + ' báo cáo cần xử lý' : count + ' bài chờ duyệt' : undefined}
-      accessibilityState={{ selected: active }} style={layout.bottomItem}
+      accessibilityState={{ selected: active }} style={[layout.bottomItem, active && {backgroundColor: colors.primary, borderRadius: 10}]}
       onPress={() => key === 'more' ? setOpen(true) : go(key)}>
       <View>
-        <Icon name={icon} size={21} color={active ? colors.green : colors.muted} />
+        <Icon name={icon} size={21} color={active ? colors.white : colors.railIcon} />
         <View style={styles.counter}><Badge count={count} /></View>
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[layout.bottomLabel, active && layout.bottomActive]}>{title}</Text>
@@ -38,7 +38,7 @@ export function MobileAdminNav({ tab, go, pending, reports, logout, logoutBusy }
     return <Pressable key={key} accessibilityRole="button" accessibilityLabel={title} disabled={exiting && logoutBusy}
       onPress={() => { close(); if (key === 'logout') logout(); else go(key); }}
       style={({ pressed }) => [s.row, styles.row, (pressed || tab === key) && styles.active]}>
-      <Icon name={icon} color={exiting ? colors.red : colors.green} />
+      <Icon name={icon} color={exiting ? colors.red : colors.primary} />
       <Text style={[s.bold, s.flex, exiting && {color: colors.red}]}>{title}</Text>
       {key === 'reports' && <Badge count={reports} />}
       {!exiting && <Icon name="chevron-forward" color={colors.muted} />}
@@ -69,7 +69,7 @@ export function MobileAdminNav({ tab, go, pending, reports, logout, logoutBusy }
 }
 
 const styles = StyleSheet.create({
-  active: { backgroundColor: colors.mint },
+  active: { backgroundColor: colors.tint },
   counter: { position: 'absolute', top: -5, left: 15, width: 30, alignItems: 'flex-start' },
   badge: { backgroundColor: colors.red, color: colors.white, fontSize: 10, fontWeight: '800',
     minWidth: 17, lineHeight: 17, textAlign: 'center', borderRadius: 10, paddingHorizontal: 4, overflow: 'hidden' },

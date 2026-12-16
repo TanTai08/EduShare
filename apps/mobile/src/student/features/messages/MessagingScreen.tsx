@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';
@@ -16,7 +17,7 @@ const calendarDate = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_M
 const avatarTints = [
   { background: '#EDE6FA', ink: '#60467C' },
   { background: '#F8E0E8', ink: '#884657' },
-  { background: '#E2F1E8', ink: '#14664F' },
+  { background: palette.line, ink: palette.primaryHover },
 ];
 
 function conversationTime(value?: string) {
@@ -65,10 +66,10 @@ export function InboxScreen({ onBrowse, contactQuery, setContactQuery, contacts,
             {!!last?.text && <Text numberOfLines={1} style={inbox.message}>{last.from === viewerId ? 'Bạn: ' : ''}{last.text}</Text>}
             {!!time && <Text style={inbox.time}>{time}</Text>}
           </View>
-          <Ionicons name="chevron-forward" size={16} color="#105E48" />
+          <Ionicons name="chevron-forward" size={16} color={palette.primaryHover} />
         </Pressable>;
       }) : <View style={styles.emptyState}>
-        <Ionicons name="mail-open-outline" size={28} color="#157353" />
+        <Ionicons name="mail-open-outline" size={28} color={palette.primary} />
         <Text style={styles.bold}>{contactQuery.trim() ? 'Không tìm thấy cuộc trò chuyện' : 'Chưa có tin nhắn'}</Text>
         {!contactQuery.trim() && <Text style={[styles.small,{textAlign:'center'}]}>Mở một cuốn sách hoặc tài liệu photo và chọn “Chat riêng 1-1” để liên hệ người đăng.</Text>}
         {contactQuery.trim() ? <Button caption="Xóa từ khóa" alt onPress={() => setContactQuery('')} /> :
@@ -127,7 +128,7 @@ export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBoo
   return <KeyboardAvoidingView style={chat.frame} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <View style={chat.header}>
       <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={styles.siteBack}>
-        <Ionicons name="arrow-back" size={18} color="#0F3D2E" />
+        <Ionicons name="arrow-back" size={18} color={palette.ink} />
       </Pressable>
       <View style={styles.flex}>
         <Text accessibilityRole="header" style={chat.name} numberOfLines={1}>{peer.name}</Text>
@@ -183,10 +184,10 @@ export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBoo
       {!!(notice || attachmentError) && <Text accessibilityRole="alert" style={styles.notice}>{notice || attachmentError}</Text>}
       {!!attachment && <View style={chat.draft}>
         {attachment.previewUri ? <Image source={{ uri: attachment.previewUri }} style={chat.draftImage} /> :
-          <Ionicons name="document-attach-outline" size={22} color="#105E48" />}
+          <Ionicons name="document-attach-outline" size={22} color={palette.primaryHover} />}
         <Text numberOfLines={1} style={[styles.bold, styles.flex]}>{attachment.name}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Bỏ tệp đính kèm" disabled={busy || picking}
-          style={chat.tool} onPress={() => setAttachment(undefined)}><Ionicons name="close" color="#105E48" size={18} /></Pressable>
+          style={chat.tool} onPress={() => setAttachment(undefined)}><Ionicons name="close" color={palette.primaryHover} size={18} /></Pressable>
       </View>}
       {!!listing && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         contentContainerStyle={chat.quick}>
@@ -196,14 +197,14 @@ export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBoo
       <View style={chat.composeRow}>
         {!focused && pickers.map(picker => <Pressable key={picker.kind} accessibilityRole="button" accessibilityLabel={picker.name}
           disabled={busy || picking} style={[chat.tool, (busy || picking) && chat.disabled]} onPress={() => void chooseAttachment(picker.kind)}>
-          <Ionicons name={picker.icon} size={19} color="#105E48" />
+          <Ionicons name={picker.icon} size={19} color={palette.primaryHover} />
         </Pressable>)}
-        <TextInput accessibilityLabel="Nhập tin nhắn" placeholder="Nhắn riêng…" placeholderTextColor="#677D73"
+        <TextInput accessibilityLabel="Nhập tin nhắn" placeholder="Nhắn riêng…" placeholderTextColor={palette.muted}
           style={chat.input} value={message} onChangeText={setMessage} multiline maxLength={2000}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
         <Pressable accessibilityRole="button" accessibilityLabel="Gửi tin nhắn" disabled={!canSend}
           style={[chat.send, !canSend && chat.disabled]} onPress={() => { setAttachmentError(''); onSend(); }}>
-          <Ionicons name="send-outline" size={19} color="#fff" />
+          <Ionicons name="send-outline" size={19} color={palette.onAccent} />
         </Pressable>
       </View>
     </View>
@@ -242,74 +243,74 @@ function ChatMessageAttachment({ item, token, onError }: { item: Message; token:
       finally { setOpening(false); }
     })()}>
     {image && source ? <Image source={source} resizeMode="cover" style={chat.messageImage} /> : <>
-      <Ionicons name={image ? 'image-outline' : 'document-attach-outline'} size={23} color="#105E48" />
+      <Ionicons name={image ? 'image-outline' : 'document-attach-outline'} size={23} color={palette.primaryHover} />
       <View style={chat.fileCopy}>
         <Text numberOfLines={2} style={styles.bold}>{attachment.name}</Text>
         <Text style={styles.small}>{opening ? 'Đang mở…' : Math.max(1, Math.round(attachment.size / 1000)) + ' KB'}</Text>
       </View>
-      <Ionicons name="download-outline" size={16} color="#105E48" />
+      <Ionicons name="download-outline" size={16} color={palette.primaryHover} />
     </>}
   </Pressable>;
 }
 
 const inbox = StyleSheet.create({
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 15, borderRadius: 18, backgroundColor: '#123C32' },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 15, borderRadius: 18, backgroundColor: palette.navy },
   eyebrow: { color: '#D6EEAB', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
   heroTitle: { marginTop: 3, color: '#fff', fontSize: 20, fontWeight: '700' },
-  symbol: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#2A574B', alignItems: 'center', justifyContent: 'center' },
+  symbol: { width: 44, height: 44, borderRadius: 12, backgroundColor: palette.primary, alignItems: 'center', justifyContent: 'center' },
   section: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionTitle: { fontSize: 15, color: '#132B24', fontWeight: '700' },
+  sectionTitle: { fontSize: 15, color: palette.ink, fontWeight: '700' },
   count: { borderRadius: 13, minWidth: 24, paddingHorizontal: 5, paddingVertical: 3, textAlign: 'center',
-    color: '#105E48', backgroundColor: '#E2F1E8', fontSize: 11, fontWeight: '800' },
+    color: palette.primaryHover, backgroundColor: palette.line, fontSize: 11, fontWeight: '800' },
   list: { gap: 8 },
   card: { minHeight: 65, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 11, paddingVertical: 9,
-    borderWidth: 1, borderColor: '#DCE9E2', borderRadius: 15, backgroundColor: '#fff' },
+    borderWidth: 1, borderColor: palette.line, borderRadius: 15, backgroundColor: '#fff' },
   avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   initial: { fontSize: 17, fontWeight: '800' },
   summary: { flex: 1, minWidth: 0, gap: 2 },
-  name: { color: '#132B24', fontSize: 14, fontWeight: '800' },
-  message: { color: '#36584C', fontSize: 13 },
-  time: { color: '#526F64', fontSize: 11 },
+  name: { color: palette.ink, fontSize: 14, fontWeight: '800' },
+  message: { color: palette.muted, fontSize: 13 },
+  time: { color: palette.muted, fontSize: 11 },
 });
 
 const chat = StyleSheet.create({
-  frame: { flex: 1, minHeight: 0, width: '100%', maxWidth: 690, alignSelf: 'center', backgroundColor: '#F4F8F5' },
-  header: { backgroundColor: '#fff', padding: 11, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderColor: '#E2ECE7' },
-  name: { fontSize: 16, fontWeight: '800', color: '#10241B' },
-  profile: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, backgroundColor: '#EDF5F0' },
-  profileLabel: { fontSize: 11, fontWeight: '800', color: '#0F3D2E' },
-  pinned: { paddingHorizontal: 12, paddingVertical: 9, gap: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#E2ECE7' },
+  frame: { flex: 1, minHeight: 0, width: '100%', maxWidth: 690, alignSelf: 'center', backgroundColor: palette.search },
+  header: { backgroundColor: '#fff', padding: 11, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderColor: palette.line },
+  name: { fontSize: 16, fontWeight: '800', color: palette.ink },
+  profile: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, backgroundColor: palette.tint },
+  profileLabel: { fontSize: 11, fontWeight: '800', color: palette.ink },
+  pinned: { paddingHorizontal: 12, paddingVertical: 9, gap: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: palette.line },
   pinnedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bookTitle: { fontSize: 13, fontWeight: '600', lineHeight: 17, color: '#10241B' },
-  bookPrice: { fontSize: 12, fontWeight: '800', color: '#1B7F5A', marginTop: 2 },
+  bookTitle: { fontSize: 13, fontWeight: '600', lineHeight: 17, color: palette.ink },
+  bookPrice: { fontSize: 12, fontWeight: '800', color: palette.primary, marginTop: 2 },
   booking: { minHeight: 31, paddingHorizontal: 7, paddingVertical: 4, flexDirection: 'row', gap: 4, alignItems: 'center',
-    maxWidth: '43%', borderRadius: 15, backgroundColor: '#1B7F5A' },
+    maxWidth: '43%', borderRadius: 15, backgroundColor: palette.primary },
   bookingLabel: { color: '#fff', fontSize: 11, fontWeight: '700', flexShrink: 1 },
   thread: { flex: 1, minHeight: 0 },
   messages: { padding: 13, gap: 11 },
   message: { alignSelf: 'flex-start', maxWidth: '84%', gap: 2 },
   myMessage: { alignSelf: 'flex-end', alignItems: 'flex-end' },
-  bubble: { backgroundColor: '#fff', color: '#10241B', fontSize: 14, lineHeight: 20, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 15, borderBottomLeftRadius: 4 },
-  myBubble: { backgroundColor: '#1B7F5A', color: '#fff', borderBottomLeftRadius: 15, borderBottomRightRadius: 4 },
-  time: { fontSize: 10, color: '#526B5F', paddingHorizontal: 3 },
-  empty: { color: '#526B5F', padding: 12, fontSize: 13, textAlign: 'center' },
-  composer: { paddingHorizontal: 10, paddingVertical: 8, gap: 7, borderTopWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff' },
+  bubble: { backgroundColor: '#fff', color: palette.ink, fontSize: 14, lineHeight: 20, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 15, borderBottomLeftRadius: 4 },
+  myBubble: { backgroundColor: palette.primary, color: '#fff', borderBottomLeftRadius: 15, borderBottomRightRadius: 4 },
+  time: { fontSize: 10, color: palette.muted, paddingHorizontal: 3 },
+  empty: { color: palette.muted, padding: 12, fontSize: 13, textAlign: 'center' },
+  composer: { paddingHorizontal: 10, paddingVertical: 8, gap: 7, borderTopWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
   quick: { gap: 6, alignItems: 'center' },
-  quickChip: { borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: '#EDF5F0' },
-  quickLabel: { fontSize: 11, color: '#0F3D2E', fontWeight: '600' },
+  quickChip: { borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: palette.tint },
+  quickLabel: { fontSize: 11, color: palette.ink, fontWeight: '600' },
   input: { flex: 1, minWidth: 0, minHeight: 42, maxHeight: 100, paddingHorizontal: 13, paddingVertical: 9,
-    backgroundColor: '#F4F8F5', borderWidth: 1, borderColor: '#DAE9E1', borderRadius: 22, color: '#10241B', fontSize: 14 },
+    backgroundColor: palette.search, borderWidth: 1, borderColor: palette.line, borderRadius: 22, color: palette.ink, fontSize: 14 },
   composeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 5 },
-  tool: { width: 33, height: 36, borderRadius: 10, marginBottom: 3, backgroundColor: '#DAEFE5',
+  tool: { width: 33, height: 36, borderRadius: 10, marginBottom: 3, backgroundColor: palette.selected,
     justifyContent: 'center', alignItems: 'center' },
   draft: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingHorizontal: 9,
-    borderRadius: 12, backgroundColor: '#EAF5EF' },
+    borderRadius: 12, backgroundColor: palette.tint },
   draftImage: { width: 36, height: 36, borderRadius: 7 },
   messageFile: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 9, maxWidth: '100%',
-    minWidth: 144, borderRadius: 12, borderWidth: 1, borderColor: '#DAE9E1', backgroundColor: '#EAF5EF' },
+    minWidth: 144, borderRadius: 12, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.tint },
   messageImageCard: { padding: 0, overflow: 'hidden' },
   messageImage: { width: 200, maxWidth: '100%', height: 145 },
   fileCopy: { flexShrink: 1, minWidth: 0, gap: 3 },
-  send: { width: 42, height: 42, borderRadius: 22, backgroundColor: '#1B7F5A', alignItems: 'center', justifyContent: 'center' },
+  send: { width: 42, height: 42, borderRadius: 22, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.5 },
 });

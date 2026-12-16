@@ -89,6 +89,6 @@ export function ListEnd({ feed }: { feed: Feed<unknown> }) {
   if (!tail) return null;
   if (tail.retry) return <Action label="Thử tải thêm" onPress={tail.next} />;
   return <View collapsable={false} ref={anchor} style={{minHeight: 1}}>
-    {tail.loading && <ActivityIndicator accessibilityLabel="Đang tải thêm" color={colors.green} />}
+    {tail.loading && <ActivityIndicator accessibilityLabel="Đang tải thêm" color={colors.primary} />}
   </View>;
 }

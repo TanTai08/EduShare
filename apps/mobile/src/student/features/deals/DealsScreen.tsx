@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { useState } from 'react';
 import { type Appointment, appointmentTimestamp, formatAppointment, parseAppointment } from '../../../../../../packages/contracts/appointment';
 import { AppointmentPicker } from './AppointmentPicker';
@@ -28,7 +29,7 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
     </View>
     <View style={s.historyList}>
       {visibleDeals.length ? visibleDeals.map(deal => {
-        const tone = deal.status === 'completed' ? { icon: 'checkmark' as const, color: '#14664F', surface: '#E1F2E9' } :
+        const tone = deal.status === 'completed' ? { icon: 'checkmark' as const, color: palette.primaryHover, surface: palette.selected } :
           deal.status === 'cancelled' ? { icon: 'close' as const, color: '#8D3E32', surface: '#F9EBE8' } :
             { icon: 'time-outline' as const, color: '#75490E', surface: '#FBEDD4' };
         const cost = deal.type === 'points' ? deal.price + ' EduPoints' : deal.type === 'sale' ? money(deal.price) : undefined;
@@ -45,10 +46,10 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
             {!!deal.time && <HistoryFact icon="time-outline" text={deal.time} />}
             {!!deal.location && <HistoryFact icon="location-outline" text={deal.location} />}
           </View>
-          <Ionicons name="chevron-forward" size={16} color="#105E48" />
+          <Ionicons name="chevron-forward" size={16} color={palette.primaryHover} />
         </Pressable>;
       }) : <View style={styles.emptyState}>
-        <Ionicons name="swap-horizontal-outline" size={26} color="#157353" />
+        <Ionicons name="swap-horizontal-outline" size={26} color={palette.primary} />
         <Text style={styles.bold}>{dealFilter ? 'Chưa có giao dịch ở trạng thái này' : 'Bạn chưa có giao dịch'}</Text>
         {!!dealFilter && <Button alt caption="Xem tất cả giao dịch" onPress={() => setDealFilter('')} />}
       </View>}
@@ -58,7 +59,7 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
 
 function HistoryFact({ icon, text }: { icon: 'time-outline' | 'location-outline'; text: string }) {
   return <View style={s.historyFact}>
-    <Ionicons name={icon} size={13} color="#526F64" />
+    <Ionicons name={icon} size={13} color={palette.muted} />
     <Text numberOfLines={1} style={s.historyDetail}>{text}</Text>
   </View>;
 }
@@ -90,7 +91,7 @@ export function DealSummary({ deal, review = false, onProfile }: {
       {!review && !!deal.time && <Fact icon="calendar-outline" value={deal.time} />}
       {deal.counterparty && (onProfile ? <Pressable accessibilityRole="button" accessibilityLabel={'Xem hồ sơ ' + deal.counterparty.name}
         style={s.fact} onPress={() => onProfile(deal.counterparty!)}><Party deal={deal} />
-        <Ionicons name="chevron-forward" size={15} color="#1B7F5A" /></Pressable> : <View style={s.fact}><Party deal={deal} /></View>)}
+        <Ionicons name="chevron-forward" size={15} color={palette.primary} /></Pressable> : <View style={s.fact}><Party deal={deal} /></View>)}
     </View>
   </View>;
 }
@@ -199,7 +200,7 @@ export function ReviewScreen({ deal, rating, setRating, message, setMessage }: {
       <Text accessibilityRole="header" style={s.reviewTitle}>Trải nghiệm của bạn thế nào?</Text>
       <View style={s.stars}>{[1, 2, 3, 4, 5].map(value => <Pressable key={value} accessibilityRole="button" accessibilityLabel={value + ' sao'}
         accessibilityState={{ selected: rating === value }} aria-pressed={rating === value} style={s.star} onPress={() => setRating(value)}>
-        <Ionicons name={value <= rating ? 'star' : 'star-outline'} size={32} color={value <= rating ? '#C37711' : '#71857B'} />
+        <Ionicons name={value <= rating ? 'star' : 'star-outline'} size={32} color={value <= rating ? '#C37711' : palette.muted} />
       </Pressable>)}</View>
       <Text accessibilityLiveRegion="polite" style={s.ratingLabel}>{ratingLabels[rating] || 'Chọn từ 1 đến 5 sao'}</Text>
       <View style={s.suggestions}>{suggestions.map(item => {
@@ -210,7 +211,7 @@ export function ReviewScreen({ deal, rating, setRating, message, setMessage }: {
             if (selected) setMessage(lines.filter(line => line !== item).join('\n'));
             else if (message.trimEnd().length + item.length + 1 <= 500) setMessage([message.trimEnd(), item].filter(Boolean).join('\n'));
           }}>
-          {selected && <Ionicons name="checkmark" size={13} color="#1B7F5A" />}<Text style={s.suggestionText}>{item}</Text>
+          {selected && <Ionicons name="checkmark" size={13} color={palette.primary} />}<Text style={s.suggestionText}>{item}</Text>
         </Pressable>;
       })}</View>
       <Field appearance="site" label="Nhận xét" placeholder="Chia sẻ trải nghiệm của bạn…" value={message} change={setMessage} multiline maxLength={500} />
@@ -224,61 +225,61 @@ function DealBook({ deal, compact }: { deal: Deal; compact?: boolean }) {
 }
 
 function Fact({ icon, value }: { icon: React.ComponentProps<typeof Ionicons>['name']; value: string }) {
-  return <View style={s.fact}><Ionicons name={icon} size={17} color="#1B7F5A" /><Text style={[styles.small, styles.flex]}>{value}</Text></View>;
+  return <View style={s.fact}><Ionicons name={icon} size={17} color={palette.primary} /><Text style={[styles.small, styles.flex]}>{value}</Text></View>;
 }
 
 function Party({ deal }: { deal: Deal }) {
-  return <><Ionicons name="person-outline" size={17} color="#1B7F5A" />
+  return <><Ionicons name="person-outline" size={17} color={palette.primary} />
     <View style={styles.flex}><Text style={styles.bold}>{deal.counterparty?.name}</Text>
       {!!deal.counterparty?.school && <Text style={styles.small}>{deal.counterparty.school}</Text>}</View></>;
 }
 
 const s = StyleSheet.create({
-  card: { gap: 11, padding: 13, borderRadius: 16, borderWidth: 1, borderColor: '#DAE9E1', backgroundColor: '#fff' },
-  historyCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 15, borderWidth: 1, borderColor: '#DAE9E1', backgroundColor: '#fff' },
-  title: { fontSize: 18, lineHeight: 23, fontWeight: '700', color: '#10241B' },
+  card: { gap: 11, padding: 13, borderRadius: 16, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  historyCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 15, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  title: { fontSize: 18, lineHeight: 23, fontWeight: '700', color: palette.ink },
   badge: { alignSelf: 'flex-start', marginTop: 5, marginBottom: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10,
     color: '#7A480B', backgroundColor: '#FEF2D5', fontSize: 11, fontWeight: '800' },
-  badgeDone: { color: '#146B4B', backgroundColor: '#E4F4EB' },
-  badgeMuted: { color: '#526B5F', backgroundColor: '#EDF3EF' },
+  badgeDone: { color: palette.primaryHover, backgroundColor: palette.tint },
+  badgeMuted: { color: palette.muted, backgroundColor: palette.tint },
   historyFilters: { flexDirection: 'row', flexWrap:'wrap', gap: 6 },
   historyFilter: { minHeight: 42, flexGrow:1, alignItems:'center', paddingHorizontal: 8, paddingVertical: 5, justifyContent: 'center', borderRadius: 9,
-    backgroundColor: '#fff', borderWidth: 1, borderColor: '#D9E7DF' },
-  historyFilterActive: { backgroundColor: '#105E48', borderColor: '#105E48' },
-  historyFilterLabel: { color: '#36584C', fontSize: 12, fontWeight: '800' },
+    backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line },
+  historyFilterActive: { backgroundColor: palette.primaryHover, borderColor: palette.primaryHover },
+  historyFilterLabel: { color: palette.muted, fontSize: 12, fontWeight: '800' },
   historyFilterLabelActive: { color: '#fff' },
   historyList: { gap: 9 },
   historyCopy: { flex: 1, minWidth: 0, gap: 4 },
   historyBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2 },
   historyStatus: { flexShrink: 1, fontSize: 11, lineHeight: 15, fontWeight: '800' },
-  historyCounterparty: { color: '#18352B', fontSize: 12, fontWeight: '700' },
+  historyCounterparty: { color: palette.ink, fontSize: 12, fontWeight: '700' },
   historyFact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  historyDetail: { flex: 1, color: '#526F64', fontSize: 11 },
-  payment: { color: '#35594A', fontSize: 12, lineHeight: 17, fontWeight: '600' },
-  facts: { borderTopWidth: 1, borderColor: '#EDF4F0', paddingTop: 9, gap: 9 },
+  historyDetail: { flex: 1, color: palette.muted, fontSize: 11 },
+  payment: { color: palette.muted, fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  facts: { borderTopWidth: 1, borderColor: palette.tint, paddingTop: 9, gap: 9 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  success: { alignItems: 'center', padding: 17, borderRadius: 16, gap: 6, borderWidth: 1, borderColor: '#BEE3D2', backgroundColor: '#E1F3E9' },
-  successIcon: { width: 43, height: 43, borderRadius: 24, backgroundColor: '#1B7F5A', alignItems: 'center', justifyContent: 'center' },
+  success: { alignItems: 'center', padding: 17, borderRadius: 16, gap: 6, borderWidth: 1, borderColor: palette.railHover, backgroundColor: palette.selected },
+  successIcon: { width: 43, height: 43, borderRadius: 24, backgroundColor: palette.primary, alignItems: 'center', justifyContent: 'center' },
   step: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
   rail: { width: 24, alignItems: 'center', paddingTop: 6 },
-  marker: { width: 19, height: 19, borderRadius: 11, borderWidth: 2, borderColor: '#A7BBB0', alignItems: 'center', justifyContent: 'center' },
-  markerDone: { backgroundColor: '#1B7F5A', borderColor: '#1B7F5A' },
-  markerCurrent: { borderColor: '#1B7F5A', borderWidth: 3 },
-  line: { flex: 1, width: 2, minHeight: 7, marginTop: 3, backgroundColor: '#D8E7DF' },
-  lineDone: { backgroundColor: '#1B7F5A' },
+  marker: { width: 19, height: 19, borderRadius: 11, borderWidth: 2, borderColor: palette.primary, alignItems: 'center', justifyContent: 'center' },
+  markerDone: { backgroundColor: palette.primary, borderColor: palette.primary },
+  markerCurrent: { borderColor: palette.primary, borderWidth: 3 },
+  line: { flex: 1, width: 2, minHeight: 7, marginTop: 3, backgroundColor: palette.line },
+  lineDone: { backgroundColor: palette.primary },
   stepBody: { flex: 1, minHeight: 32, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 9, gap: 3 },
-  stepCurrent: { backgroundColor: '#E4F4EB' },
-  stepTitle: { color: '#0F3D2E', fontSize: 14, fontWeight: '700' },
-  stepInactive: { color: '#60766C', fontWeight: '600' },
+  stepCurrent: { backgroundColor: palette.tint },
+  stepTitle: { color: palette.ink, fontSize: 14, fontWeight: '700' },
+  stepInactive: { color: palette.muted, fontWeight: '600' },
   quiet: { alignSelf: 'center', paddingHorizontal: 8, paddingVertical: 5 },
   cancel: { color: '#853E30', fontSize: 13, fontWeight: '600' },
-  link: { color: '#146B4B', fontSize: 13, fontWeight: '800' },
-  reviewTitle: { color: '#10241B', fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  link: { color: palette.primaryHover, fontSize: 13, fontWeight: '800' },
+  reviewTitle: { color: palette.ink, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 4 },
   star: { minWidth: 43, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   ratingLabel: { textAlign: 'center', color: '#7A480B', fontSize: 13, fontWeight: '700' },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginVertical: 3 },
-  suggestion: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 13, borderWidth: 1, borderColor: '#DCE8E1', paddingHorizontal: 8, paddingVertical: 5 },
-  selectedSuggestion: { borderColor: '#81B69D', backgroundColor: '#E4F4EB' },
-  suggestionText: { color: '#0F3D2E', fontSize: 12 },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 13, borderWidth: 1, borderColor: palette.line, paddingHorizontal: 8, paddingVertical: 5 },
+  selectedSuggestion: { borderColor: palette.primary, backgroundColor: palette.tint },
+  suggestionText: { color: palette.ink, fontSize: 12 },
 });

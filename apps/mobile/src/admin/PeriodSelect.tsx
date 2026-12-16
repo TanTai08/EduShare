@@ -46,7 +46,7 @@ export function RangeCalendar({ value, change }: Props) {
               }}
               style={{
                 borderBottomWidth: 2,
-                borderColor: editing === key ? colors.green : colors.line,
+                borderColor: editing === key ? colors.primary : colors.line,
                 paddingBottom: 6,
                 flex: 1,
                 alignItems: key === 'from' ? 'flex-start' : 'flex-end',
@@ -60,7 +60,7 @@ export function RangeCalendar({ value, change }: Props) {
       </View>
       <View style={s.between}>
         <View
-          style={[s.row, { backgroundColor: colors.mint, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 }]}
+          style={[s.row, { backgroundColor: colors.tint, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 }]}
         >
           <Icon name="calendar-outline" size={16} />
           <Text style={s.bold}>{month.slice(5) + '/' + month.slice(0, 4)}</Text>
@@ -107,7 +107,7 @@ export function RangeCalendar({ value, change }: Props) {
                   {
                     width: '100%',
                     height: 36,
-                    backgroundColor: active ? colors.mint : 'transparent',
+                    backgroundColor: active ? colors.tint : 'transparent',
                     borderTopLeftRadius: day === from ? 20 : 0,
                     borderBottomLeftRadius: day === from ? 20 : 0,
                     borderTopRightRadius: day === (to || from) ? 20 : 0,
@@ -118,7 +118,7 @@ export function RangeCalendar({ value, change }: Props) {
                 <View
                   style={[
                     styles.center,
-                    { width: 34, height: 34, borderRadius: 17, backgroundColor: edge ? colors.green : 'transparent' },
+                    { width: 34, height: 34, borderRadius: 17, backgroundColor: edge ? colors.primary : 'transparent' },
                   ]}
                 >
                   <Text
@@ -155,7 +155,7 @@ export function RangeCalendar({ value, change }: Props) {
             style={[
               styles.center,
               styles.preset,
-              to === today && from === offsetDay(today, 1 - n) && { backgroundColor: colors.mint },
+              to === today && from === offsetDay(today, 1 - n) && { backgroundColor: colors.tint },
             ]}
           >
             <Text style={s.bold}>{n === 1 ? 'Hôm nay' : n + ' ngày'}</Text>
@@ -210,7 +210,7 @@ export function PeriodSelect({ value, change, allowAll = true }: Props) {
                         style={[
                           s.between,
                           { minHeight: 48, borderRadius: 10, paddingHorizontal: 12 },
-                          current && { backgroundColor: colors.mint },
+                          current && { backgroundColor: colors.tint },
                         ]}
                         onPress={() => (p.id === 'custom' ? open('custom') : apply({ period: p.id }))}
                       >

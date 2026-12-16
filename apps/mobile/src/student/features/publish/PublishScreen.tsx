@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, View, type TextInputProps } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';
@@ -35,12 +36,12 @@ export function PublishScreen({ wide, editing, busy, page, region, school, form,
     <View style={publish.heading}>
       <View style={publish.navigation}>
         <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={publish.iconControl}>
-          <Ionicons name="arrow-back" color="#124C3E" size={17} />
+          <Ionicons name="arrow-back" color={palette.ink} size={17} />
         </Pressable>
         <Text accessibilityRole="header" aria-level={1} style={[publish.title, styles.flex, {fontSize:wide ? 26 : 21}]}>{editing ? 'Sửa tài liệu' : 'Đăng tài liệu mới'}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Hướng dẫn đăng tài liệu" accessibilityState={{ expanded: showHelp }}
           onPress={() => setShowHelp(value => !value)} style={publish.iconControl}>
-          <Ionicons name="help-circle-outline" color="#124C3E" size={18} />
+          <Ionicons name="help-circle-outline" color={palette.ink} size={18} />
         </Pressable>
       </View>
       <Text style={publish.subtitle}>{editing ? 'Kiểm tra nội dung trước khi gửi duyệt lại.' : 'Tự lưu bản nháp trên thiết bị, trừ tệp và ảnh.'}</Text>
@@ -59,7 +60,7 @@ export function PublishScreen({ wide, editing, busy, page, region, school, form,
           return <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected, disabled: scanBusy }}
             aria-pressed={selected} accessibilityLabel={listingLabels[item]} disabled={scanBusy} onPress={() => chooseType(item)}
             style={[publish.mode, selected && publish.modeSelected]}>
-            <Ionicons name={modeIcons[item]} size={17} color={selected ? '#fff' : '#42685D'} />
+            <Ionicons name={modeIcons[item]} size={17} color={selected ? '#fff' : palette.muted} />
             <Text style={[publish.modeLabel, selected && publish.modeLabelSelected]}>{item === 'points' ? 'Đổi điểm' : listingLabels[item]}</Text>
           </Pressable>;
         })}
@@ -73,9 +74,9 @@ export function PublishScreen({ wide, editing, busy, page, region, school, form,
             return <Pressable key={item} accessibilityRole="button" accessibilityLabel={item} aria-pressed={selected}
               accessibilityState={{ selected, disabled: scanBusy }} disabled={scanBusy} onPress={() => formField('category')(item)}
               style={[publish.paperMode, selected && publish.paperSelected]}>
-              <Ionicons name={icon} size={15} color="#105E48" />
+              <Ionicons name={icon} size={15} color={palette.primaryHover} />
               <Text style={publish.paperLabel}>{item}</Text>
-              {selected && <Ionicons name="checkmark" size={13} color="#105E48" />}
+              {selected && <Ionicons name="checkmark" size={13} color={palette.primaryHover} />}
             </Pressable>;
           })}
         </View>
@@ -83,7 +84,7 @@ export function PublishScreen({ wide, editing, busy, page, region, school, form,
     </View>
     {digital ? <>
       <Pressable accessibilityRole="button" accessibilityLabel="Chọn tệp tài liệu" onPress={onPickFile} style={publish.pdfBox}>
-        <PanelGradient from="#083344" to="#0D7490" />
+        <PanelGradient from={palette.uploadStart} to={palette.uploadEnd} />
         <View style={publish.row}>
           <Ionicons name="cloud-upload-outline" color="#FDE68A" size={20} />
           <Text style={publish.pdfTitle}>Tải tệp tài liệu</Text>
@@ -108,7 +109,7 @@ export function PublishScreen({ wide, editing, busy, page, region, school, form,
         <View accessible={false} importantForAccessibility="no-hide-descendants" style={publish.scanArt} pointerEvents="none">
           <View style={publish.scanHalo} />
           <Ionicons name="scan-outline" color="#DCF6A7" size={49} />
-          <Ionicons name="document-text" color="#9EDDCA" size={30} style={publish.scanPage} />
+          <Ionicons name="document-text" color={palette.railHover} size={30} style={publish.scanPage} />
           <Ionicons name="sparkles" color="#E8F9B8" size={16} style={publish.scanSpark} />
         </View>
       </View>
@@ -145,7 +146,7 @@ export function PublishScreen({ wide, editing, busy, page, region, school, form,
       {type === 'points' && <Text style={publish.hint}>Sau khi quét QR, bạn nhận số điểm quy đổi và có thể nhận thêm {pointsShareReward} điểm cho 3 lượt thưởng đầu tiên, sau đó {standardHandoffReward} điểm mỗi lượt.</Text>}
     </View>
     <View style={publish.range}>
-      <Ionicons name={digital ? 'globe-outline' : 'location-outline'} color="#105E48" size={17} />
+      <Ionicons name={digital ? 'globe-outline' : 'location-outline'} color={palette.primaryHover} size={17} />
       <Text style={[publish.hint,styles.flex]}>{digital ? 'Tài liệu số miễn phí · Toàn quốc' : 'Giao nhận nội vùng · ' + [region, school].filter(Boolean).join(' · ')}</Text>
     </View>
     </View>
@@ -160,21 +161,21 @@ export function PublishScreen({ wide, editing, busy, page, region, school, form,
       <Text style={styles.body}>{form.description}</Text>
       {!digital && <Text style={styles.body}>Tình trạng · {form.condition}</Text>}
       <View style={publish.range}>
-        <Ionicons name={digital ? 'document-text-outline' : 'location-outline'} color="#105E48" size={18} />
+        <Ionicons name={digital ? 'document-text-outline' : 'location-outline'} color={palette.primaryHover} size={18} />
         <Text style={[publish.hint, styles.flex]}>{digital ? form.fileName || 'Tệp đã tải lên' : 'Giao nhận tại ' + region}</Text>
       </View>
     </View>
     <Button caption="Gửi bài để duyệt" disabled={busy} onPress={onSubmit} />
     <Button caption="Chỉnh sửa" alt disabled={busy} onPress={onEdit} />
   </>;
-  return <View style={styles.hero}><Ionicons name="checkmark-circle" size={50} color="#287248" /><Text style={styles.heading}>Tài liệu đang chờ duyệt</Text><Button caption="Bài đăng của tôi" onPress={onMine} /></View>;
+  return <View style={styles.hero}><Ionicons name="checkmark-circle" size={50} color={palette.primary} /><Text style={styles.heading}>Tài liệu đang chờ duyệt</Text><Button caption="Bài đăng của tôi" onPress={onMine} /></View>;
 }
 
 export function PublishPreviewButton({ disabled, onPress }: { disabled: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel="Xem trước bài đăng" disabled={disabled} onPress={onPress}
     style={[publish.previewButton, disabled && publish.disabled]}>
     <Text style={publish.previewLabel}>Xem trước bài đăng</Text>
-    <Ionicons name="arrow-forward" color="#BDE8D6" size={18} style={publish.previewArrow} />
+    <Ionicons name="arrow-forward" color={palette.onAccent} size={18} style={publish.previewArrow} />
   </Pressable>;
 }
 
@@ -183,7 +184,7 @@ function CoverAction({ label, icon, disabled, onPress, standout }: {
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
     style={[publish.coverAction, standout && publish.coverActionBright, disabled && publish.disabled]}>
-    <Ionicons name={icon} color={standout ? '#164834' : '#DCF3E9'} size={15} />
+    <Ionicons name={icon} color={standout ? palette.ink : palette.selected} size={15} />
     <Text style={[publish.coverActionText, standout && publish.coverActionInk]}>{label}</Text>
   </Pressable>;
 }
@@ -194,7 +195,7 @@ function PublishField({ label, error, unit, multiline, ...input }: Pick<TextInpu
     <Text style={publish.fieldLabel}>{label} <Text style={publish.required}>*</Text></Text>
     <View style={[publish.inputBox, !!error && publish.inputError]}>
       <TextInput {...input} accessibilityLabel={label} accessibilityHint={error} autoCapitalize="none" multiline={multiline}
-        placeholderTextColor="#637D73" style={[publish.input, multiline && publish.multiline]} />
+        placeholderTextColor={palette.muted} style={[publish.input, multiline && publish.multiline]} />
       {!!unit && <Text style={publish.unit}>{unit}</Text>}
     </View>
     {!!error && <Text accessibilityRole="alert" style={publish.error}>{error}</Text>}
@@ -204,60 +205,60 @@ function PublishField({ label, error, unit, multiline, ...input }: Pick<TextInpu
 const publish = StyleSheet.create({
   heading: { gap: 4, paddingBottom: 2 },
   navigation: { gap: 8, flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
-  iconControl: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#fff', borderColor: '#DAE8E0', borderWidth: 1,
+  iconControl: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#fff', borderColor: palette.line, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#132B24', fontSize: 28, lineHeight: 34, fontWeight: '700' },
-  subtitle: { color: '#506C62', fontSize: 13, lineHeight: 19 },
-  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#DCE9E1', borderRadius: 17, padding: 13, gap: 8 },
-  cardTitle: { color: '#132B24', fontSize: 15, lineHeight: 20, fontWeight: '700' },
-  modes: { flexDirection: 'row', gap: 4, borderRadius: 11, padding: 4, backgroundColor: '#EDF4F0' },
+  title: { color: palette.ink, fontSize: 28, lineHeight: 34, fontWeight: '700' },
+  subtitle: { color: palette.muted, fontSize: 13, lineHeight: 19 },
+  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line, borderRadius: 17, padding: 13, gap: 8 },
+  cardTitle: { color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  modes: { flexDirection: 'row', gap: 4, borderRadius: 11, padding: 4, backgroundColor: palette.tint },
   mode: { flex: 1, minWidth: 0, minHeight: 51, paddingHorizontal: 4, paddingVertical: 5, gap: 4,
     justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
-  modeSelected: { backgroundColor: '#105E48' },
-  modeLabel: { flexShrink: 1, color: '#284B40', textAlign: 'center', fontSize: 11, fontWeight: '700', lineHeight: 14 },
+  modeSelected: { backgroundColor: palette.primaryHover },
+  modeLabel: { flexShrink: 1, color: palette.primaryHover, textAlign: 'center', fontSize: 11, fontWeight: '700', lineHeight: 14 },
   modeLabelSelected: { color: '#fff' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   paperMode: { flex: 1, minWidth: 0, minHeight: 36, paddingHorizontal: 5, paddingVertical: 5, flexDirection: 'row',
-    alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 9, borderWidth: 1, borderColor: '#DCE9E1' },
-  paperSelected: { backgroundColor: '#E3F2E9', borderColor: '#BADCC8' },
-  paperLabel: { flexShrink: 1, textAlign: 'center', color: '#174437', fontSize: 11, fontWeight: '700' },
-  hint: { flexShrink: 1, color: '#49685D', fontSize: 12, lineHeight: 17 },
-  pdfBox: { padding: 14, gap: 10, borderRadius: 17, overflow: 'hidden', backgroundColor: '#0C576F' },
+    alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 9, borderWidth: 1, borderColor: palette.line },
+  paperSelected: { backgroundColor: palette.selected, borderColor: palette.railHover },
+  paperLabel: { flexShrink: 1, textAlign: 'center', color: palette.ink, fontSize: 11, fontWeight: '700' },
+  hint: { flexShrink: 1, color: palette.muted, fontSize: 12, lineHeight: 17 },
+  pdfBox: { padding: 14, gap: 10, borderRadius: 17, overflow: 'hidden', backgroundColor: palette.uploadStart },
   pdfTitle: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '700' },
   pdfText: { color: '#F0FAFD', fontSize: 12, lineHeight: 18 },
   file: { backgroundColor: '#ffffff24', borderRadius: 10, padding: 10 },
   fileText: { color: '#D6F1FC', fontSize: 13, fontWeight: '600', flex: 1 },
   pill: { color: '#fff', backgroundColor: '#ffffff26', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, fontSize: 11 },
-  coverBox: { gap: 11, backgroundColor: '#103C31', borderRadius: 17, padding: 13 },
+  coverBox: { gap: 11, backgroundColor: palette.navy, borderRadius: 17, padding: 13 },
   coverHeader: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   coverCopy: { flex: 1, minWidth: 0, gap: 4 },
   aiPill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 4,
-    backgroundColor: '#285742', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
+    backgroundColor: palette.primaryHover, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
   aiPillText: { color: '#E0F7B1', fontWeight: '800', fontSize: 9, textTransform: 'uppercase' },
   coverTitle: { color: '#fff', fontSize: 19, lineHeight: 23, fontWeight: '700' },
-  coverText: { flexShrink: 1, color: '#D6EDE5', fontSize: 12, lineHeight: 17 },
-  scanArt: { width: 78, height: 78, borderRadius: 39, backgroundColor: '#205546', alignItems: 'center', justifyContent: 'center' },
-  scanHalo: { position: 'absolute', top: 8, left: 8, right: 8, bottom: 8, borderRadius: 32, borderWidth: 1, borderStyle: 'dotted', borderColor: '#79AF90' },
+  coverText: { flexShrink: 1, color: palette.selected, fontSize: 12, lineHeight: 17 },
+  scanArt: { width: 78, height: 78, borderRadius: 39, backgroundColor: palette.primaryHover, alignItems: 'center', justifyContent: 'center' },
+  scanHalo: { position: 'absolute', top: 8, left: 8, right: 8, bottom: 8, borderRadius: 32, borderWidth: 1, borderStyle: 'dotted', borderColor: palette.primary },
   scanPage: { position: 'absolute', transform: [{ rotate: '-13deg' }] },
   scanSpark: { position: 'absolute', right: 6, top: 6 },
-  coverPhoto: { width: '100%', height: 144, borderRadius: 11, backgroundColor: '#DCEEE6' },
+  coverPhoto: { width: '100%', height: 144, borderRadius: 11, backgroundColor: palette.line },
   coverAction: { flex: 1, minWidth: 0, minHeight: 37, paddingHorizontal: 6, paddingVertical: 6, borderRadius: 9,
-    borderWidth: 1, borderColor: '#48786A', backgroundColor: '#25584B', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+    borderWidth: 1, borderColor: palette.muted, backgroundColor: palette.primaryHover, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   coverActionBright: { borderColor: '#D4EBA2', backgroundColor: '#DCF4AE' },
   coverActionText: { color: '#fff', textAlign: 'center', flexShrink: 1, fontSize: 11, fontWeight: '800' },
-  coverActionInk: { color: '#154533' },
+  coverActionInk: { color: palette.ink },
   disabled: { opacity: 0.48 },
   field: { gap: 4 },
-  fieldLabel: { fontSize: 12, lineHeight: 16, fontWeight: '700', color: '#1A352C' },
+  fieldLabel: { fontSize: 12, lineHeight: 16, fontWeight: '700', color: palette.ink },
   required: { color: '#AA412F' },
-  inputBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F3F8F5', borderRadius: 9, borderWidth: 1, borderColor: '#DDEAE2' },
-  input: { flex: 1, minWidth: 0, minHeight: 38, paddingHorizontal: 10, paddingVertical: 7, fontSize: 14, color: '#132B24' },
+  inputBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: palette.search, borderRadius: 9, borderWidth: 1, borderColor: palette.line },
+  input: { flex: 1, minWidth: 0, minHeight: 38, paddingHorizontal: 10, paddingVertical: 7, fontSize: 14, color: palette.ink },
   multiline: { minHeight: 66, textAlignVertical: 'top' },
-  unit: { marginRight: 8, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, backgroundColor: '#E1F0E8', fontSize: 10, fontWeight: '800', color: '#105E48' },
+  unit: { marginRight: 8, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, backgroundColor: palette.line, fontSize: 10, fontWeight: '800', color: palette.primaryHover },
   inputError: { borderColor: '#BF5B4D' },
   error: { color: '#9E3629', fontSize: 12, lineHeight: 16 },
   range: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 3 },
-  previewButton: { minHeight: 45, borderRadius: 12, backgroundColor: '#105E48', paddingHorizontal: 30, justifyContent: 'center', alignItems: 'center' },
-  previewLabel: { color: '#fff', textAlign: 'center', fontSize: 14, fontWeight: '800' },
+  previewButton: { minHeight: 45, borderRadius: 12, backgroundColor: palette.reader, paddingHorizontal: 30, justifyContent: 'center', alignItems: 'center' },
+  previewLabel: { color: palette.onAccent, textAlign: 'center', fontSize: 14, fontWeight: '800' },
   previewArrow: { position: 'absolute', right: 15 },
 });

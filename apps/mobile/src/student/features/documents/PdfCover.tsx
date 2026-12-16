@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { useState, type ComponentProps } from 'react';
 import { Image, StyleSheet, View,
   type StyleProp, type ViewStyle } from 'react-native';
@@ -15,7 +16,7 @@ function subjectTheme(subject: string): Theme {
   if (/mang|an toan|bao mat/.test(name)) return { icon: 'globe-outline', ink: '#0D607B', paper: '#E6F5FA' };
   if (/lap trinh|du lieu|tin hoc|he dieu hanh/.test(name)) return { icon: 'code-slash-outline', ink: '#514887', paper: '#EEEBFA' };
   if (/toan|xac suat|thong ke/.test(name)) return { icon: 'calculator-outline', ink: '#8B530A', paper: '#FCF1DD' };
-  if (/kinh te|quan tri|tai chinh/.test(name)) return { icon: 'stats-chart-outline', ink: '#14634A', paper: '#E2F2EA' };
+  if (/kinh te|quan tri|tai chinh/.test(name)) return { icon: 'stats-chart-outline', ink: palette.primaryHover, paper: palette.selected };
   return { icon: 'document-text-outline', ink: '#0D607B', paper: '#EAF4F7' };
 }
 

@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,9 +31,9 @@ type Reputation = PublicUser & {
   reviews: ProfileReview[];
 };
 
-const forest = '#0F3D2E';
-const emerald = '#1B7F5A';
-const muted = '#526C61';
+const forest = palette.ink;
+const emerald = palette.primary;
+const muted = palette.muted;
 const amber = '#E59A24';
 const monthFormat = new Intl.DateTimeFormat('en-GB', { month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 const reviewDateFormat = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
@@ -59,8 +60,8 @@ export function PublicProfileScreen({ person, api, onOpen }: {
   const allVerified = reviews.length > 0 && reviews.every(review => review.verified);
   const stats = [
     { label: 'Đánh giá', value: data?.rating?.toFixed(1).replace('.', ',') ?? '—', star: true, color: '#8A4905', surface: '#FFF6DF' },
-    { label: 'Đơn QR xong', value: data?.qrDeals ?? '—', color: emerald, surface: '#E4F2EC' },
-    { label: 'Phản hồi', value: data?.replyRate === undefined ? '—' : data.replyRate + '%', color: forest, surface: '#F0F5F2' },
+    { label: 'Đơn QR xong', value: data?.qrDeals ?? '—', color: emerald, surface: palette.tint },
+    { label: 'Phản hồi', value: data?.replyRate === undefined ? '—' : data.replyRate + '%', color: forest, surface: palette.tint },
     { label: 'PDF chia sẻ', value: data?.pdfs ?? '—', color: '#0D7490', surface: '#EAF6FB' },
   ];
 
@@ -113,7 +114,7 @@ export function PublicProfileScreen({ person, api, onOpen }: {
             <Text style={[s.rowTitle, s.fill]}>{review.author?.name || 'Sinh viên EduShare'}</Text>
             <View accessible accessibilityLabel={review.rating + ' trên 5 sao'} style={s.stars}>
               {Array.from({ length: 5 }, (_, index) => <Ionicons key={index}
-                name={index < review.rating ? 'star' : 'star-outline'} size={13} color={index < review.rating ? amber : '#809589'} />)}
+                name={index < review.rating ? 'star' : 'star-outline'} size={13} color={index < review.rating ? amber : palette.primary} />)}
             </View>
           </View>
           {!!review.book && <Text style={s.school}>Đã giao dịch: {review.book}</Text>}
@@ -153,16 +154,16 @@ function Verified() {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderColor: '#DAE9E1', borderWidth: 1, borderRadius: 17, padding: 13, gap: 10,
+  card: { backgroundColor: '#fff', borderColor: palette.line, borderWidth: 1, borderRadius: 17, padding: 13, gap: 10,
     boxShadow: '0px 1px 2px #10241b0b' },
   identity: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   fill: { flex: 1, minWidth: 0 },
   avatar: { width: 49, height: 49, borderRadius: 25, backgroundColor: forest, alignItems: 'center', justifyContent: 'center' },
   initials: { color: '#fff', fontSize: 17, fontWeight: '800' },
   name: { color: forest, fontWeight: '800', fontSize: 17, marginBottom: 2 },
-  school: { color: '#18674E', fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  school: { color: palette.primaryHover, fontSize: 12, lineHeight: 17, fontWeight: '600' },
   meta: { color: muted, fontSize: 12, lineHeight: 17 },
-  stats: { flexDirection: 'row', gap: 5, borderTopColor: '#E7EFEA', borderTopWidth: 1, paddingTop: 10 },
+  stats: { flexDirection: 'row', gap: 5, borderTopColor: palette.tint, borderTopWidth: 1, paddingTop: 10 },
   stat: { flex: 1, minWidth: 0, paddingHorizontal: 2, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 11, gap: 3 },
   statValue: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   value: { fontSize: 15, fontWeight: '800' },
@@ -170,14 +171,14 @@ const s = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   sectionTitle: { color: forest, fontWeight: '700', fontSize: 14 },
-  verified: { color: '#18674E', fontSize: 10, fontWeight: '700' },
-  rowCard: { padding: 10, gap: 3, borderWidth: 1, borderColor: '#DFEBE4', borderRadius: 12, backgroundColor: '#F4F8F5' },
+  verified: { color: palette.primaryHover, fontSize: 10, fontWeight: '700' },
+  rowCard: { padding: 10, gap: 3, borderWidth: 1, borderColor: palette.line, borderRadius: 12, backgroundColor: palette.search },
   rowTitle: { color: forest, fontWeight: '700', fontSize: 13 },
-  review: { color: '#263C32', fontSize: 13, lineHeight: 19 },
+  review: { color: palette.primaryHover, fontSize: 13, lineHeight: 19 },
   stars: { flexDirection: 'row', gap: 2 },
   listing: { flexDirection: 'row', gap: 7, alignItems: 'center', minHeight: 48 },
-  pressed: { backgroundColor: '#E6F2EB' },
+  pressed: { backgroundColor: palette.tint },
   price: { color: emerald, fontSize: 12, fontWeight: '800' },
   points: { color: '#8A4905' },
-  retry: { alignSelf: 'flex-start', padding: 8, borderRadius: 8, backgroundColor: '#E4F2EC' },
+  retry: { alignSelf: 'flex-start', padding: 8, borderRadius: 8, backgroundColor: palette.tint },
 });

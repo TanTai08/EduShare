@@ -354,7 +354,7 @@ export function SchoolStats(props: Props) {
                 <View
                   style={[
                     desktop ? layout.tableHeading : s.wrap,
-                    { backgroundColor: colors.mint, padding: 10, borderRadius: 9 },
+                    { backgroundColor: colors.tint, padding: 10, borderRadius: 9 },
                   ]}
                 >
                   {desktop && <Text style={[s.bold, { flex: 2 }]}>Trường đại học</Text>}
@@ -397,7 +397,7 @@ export function SchoolStats(props: Props) {
                           <Text style={[s.body, s.flex]}>{number(r.posts)}</Text>
                         </>
                       )}
-                      <Text style={[s.bold, { color: colors.green, width: 70, textAlign: 'center' }]}>Xem →</Text>
+                      <Text style={[s.bold, { color: colors.primary, width: 70, textAlign: 'center' }]}>Xem →</Text>
                     </Pressable>
                   ))}
                 </View>

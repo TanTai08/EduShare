@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { Text } from '../../../components/Typography';
@@ -84,12 +85,12 @@ export function AppointmentPicker({ value, onChange }: { value: Appointment | nu
     <Pressable accessibilityRole="button" accessibilityLabel="Chọn ngày và giờ hẹn"
       accessibilityValue={value ? { text: formatAppointment(value) } : undefined} onPress={open}
       style={s.trigger}>
-      <View style={s.calendarIcon}><Ionicons name="calendar-outline" size={21} color="#17493A" /></View>
+      <View style={s.calendarIcon}><Ionicons name="calendar-outline" size={21} color={palette.ink} /></View>
       <View style={styles.flex}>
         <Text style={s.value}>{value ? formatAppointment(value) : 'Chọn ngày và giờ'}</Text>
         <Text style={styles.small}>Người bán sẽ xác nhận lịch hẹn</Text>
       </View>
-      <Ionicons name="chevron-forward" size={17} color="#5C7267" />
+      <Ionicons name="chevron-forward" size={17} color={palette.muted} />
     </Pressable>
     {draft && <Modal visible transparent animationType="slide" onRequestClose={close}>
       <View style={s.overlay}>
@@ -99,7 +100,7 @@ export function AppointmentPicker({ value, onChange }: { value: Appointment | nu
           <View style={s.header}>
             <Text accessibilityRole="header" style={[styles.heading, styles.flex]}>Chọn thời gian hẹn</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Đóng bộ chọn lịch" onPress={close} style={[s.iconButton, s.close]}>
-              <Ionicons name="close" size={20} color="#0F3D2E" />
+              <Ionicons name="close" size={20} color={palette.ink} />
             </Pressable>
           </View>
           <ScrollView style={s.body} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -109,10 +110,10 @@ export function AppointmentPicker({ value, onChange }: { value: Appointment | nu
                 <Pressable accessibilityRole="button" accessibilityLabel="Tháng trước"
                   disabled={!canGoBack} onPress={() => setMonth(current => shiftMonth(current, -1))}
                   style={[s.iconButton, !canGoBack && s.disabled]}>
-                  <Ionicons name="chevron-back" size={17} color="#0F3D2E" />
+                  <Ionicons name="chevron-back" size={17} color={palette.ink} />
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel="Tháng sau" onPress={() => setMonth(current => shiftMonth(current, 1))} style={s.iconButton}>
-                  <Ionicons name="chevron-forward" size={17} color="#0F3D2E" />
+                  <Ionicons name="chevron-forward" size={17} color={palette.ink} />
                 </Pressable>
               </View>
             </View>
@@ -208,43 +209,43 @@ function TimeWheel({ label, options, value, disabled, onChange }: {
 
 const s = StyleSheet.create({
   trigger: { minHeight: 68, paddingHorizontal: 11, paddingVertical: 9, flexDirection: 'row', gap: 10, alignItems: 'center',
-    backgroundColor: '#fff', borderRadius: 15, borderColor: '#D6E5DD', borderWidth: 1 },
-  value: { color: '#10241B', fontSize: 15, lineHeight: 20, fontWeight: '800' },
+    backgroundColor: '#fff', borderRadius: 15, borderColor: palette.line, borderWidth: 1 },
+  value: { color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '800' },
   calendarIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FDF0D0', borderRadius: 12 },
-  overlay: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', backgroundColor: '#10241B73' },
+  overlay: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', backgroundColor: '#192E4873' },
   sheet: { width: '100%', maxWidth: 500, maxHeight: '96%', flexShrink: 1, borderTopLeftRadius: 27, borderTopRightRadius: 27, backgroundColor: '#fff', overflow: 'hidden' },
-  handle: { height: 4, width: 40, borderRadius: 4, backgroundColor: '#DCE8E1', alignSelf: 'center', marginTop: 8, marginBottom: 4 },
+  handle: { height: 4, width: 40, borderRadius: 4, backgroundColor: palette.line, alignSelf: 'center', marginTop: 8, marginBottom: 4 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, paddingVertical: 5 },
   body: { flexGrow: 0, flexShrink: 1 },
   content: { paddingHorizontal: 17, gap: 6 },
   monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 5 },
-  month: { color: '#2F6551', fontSize: 16, fontWeight: '800' },
+  month: { color: palette.primary, fontSize: 16, fontWeight: '800' },
   monthButtons: { flexDirection: 'row', gap: 6 },
-  iconButton: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: '#DCE8E1',
+  iconButton: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: palette.line,
     backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  close: { width: 38, height: 38, borderRadius: 19, borderWidth: 0, backgroundColor: '#EEF4F0' },
+  close: { width: 38, height: 38, borderRadius: 19, borderWidth: 0, backgroundColor: palette.tint },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekCell: { width: '14.28%', height: 30, alignItems: 'center', justifyContent: 'center' },
   cell: { width: '14.28%', minHeight: 39, alignItems: 'center', justifyContent: 'center' },
-  weekday: { fontSize: 12, color: '#526B5F', fontWeight: '600' },
+  weekday: { fontSize: 12, color: palette.muted, fontWeight: '600' },
   sunday: { color: '#9A4B3A' },
   day: { width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  dayNumber: { color: '#10241B', fontSize: 15 },
-  selected: { backgroundColor: '#1B7F5A' },
+  dayNumber: { color: palette.ink, fontSize: 15 },
+  selected: { backgroundColor: palette.primary },
   selectedNumber: { color: '#fff', fontWeight: '800' },
   disabled: { opacity: 0.32 },
   timeRow: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 7, paddingTop: 5 },
-  wheelLabel: { fontSize: 13, color: '#526B5F', textAlign: 'center' },
+  wheelLabel: { fontSize: 13, color: palette.muted, textAlign: 'center' },
   wheel: { height: wheelStep * 5 },
   wheelScroll: { flex: 1 },
   wheelContent: { paddingVertical: wheelStep * 2 },
   wheelItem: { height: wheelStep, alignItems: 'center', justifyContent: 'center' },
-  wheelNumber: { fontSize: 23, color: '#526B5F', lineHeight: 29 },
-  wheelDim: { color: '#879B92' },
-  wheelSelected: { color: '#14684A', fontSize: 29, fontWeight: '900', lineHeight: 33 },
+  wheelNumber: { fontSize: 23, color: palette.muted, lineHeight: 29 },
+  wheelDim: { color: palette.primary },
+  wheelSelected: { color: palette.primaryHover, fontSize: 29, fontWeight: '900', lineHeight: 33 },
   wheelMarker: { position: 'absolute', top: wheelStep * 2, left: 0, right: 0, height: wheelStep,
-    borderTopWidth: 2, borderBottomWidth: 2, borderColor: '#B9CBC2' },
-  colon: { color: '#184437', fontWeight: '800', fontSize: 25, paddingTop: 18 },
+    borderTopWidth: 2, borderBottomWidth: 2, borderColor: palette.railHover },
+  colon: { color: palette.ink, fontWeight: '800', fontSize: 25, paddingTop: 18 },
   footer: { paddingHorizontal: 17, paddingTop: 6, paddingBottom: 10, gap: 7 },
-  summary: { textAlign: 'center', fontSize: 12, color: '#526B5F' },
+  summary: { textAlign: 'center', fontSize: 12, color: palette.muted },
 });

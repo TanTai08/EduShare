@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { WebView } from 'react-native-webview';
 
 export function DocumentViewer({ url, onPage }: { url: string; onPage: (value: unknown) => void }) {
@@ -5,6 +6,6 @@ export function DocumentViewer({ url, onPage }: { url: string; onPage: (value: u
     onMessage={event => onPage(event.nativeEvent.data)}
     onShouldStartLoadWithRequest={request => request.url === url}
     nestedScrollEnabled allowFileAccess={false} javaScriptCanOpenWindowsAutomatically={false} setSupportMultipleWindows={false}
-    containerStyle={{ flex: 1, minHeight: 0, backgroundColor: '#EDF2F0' }}
-    style={{ backgroundColor: '#EDF2F0' }} />;
+    containerStyle={{ flex: 1, minHeight: 0, backgroundColor: palette.tint }}
+    style={{ backgroundColor: palette.tint }} />;
 }

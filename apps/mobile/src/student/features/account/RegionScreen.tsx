@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,16 +22,16 @@ export function RegionScreen({ profileRegion, selected, query, setQuery, choose 
       <Text style={s.description}>Mua bán và nhận bằng điểm áp dụng trong cùng khu vực. File miễn phí có thể tải ở mọi nơi.</Text>
     </View>
     <View style={s.search}>
-      <Ionicons name="search-outline" color="#527568" size={18} />
+      <Ionicons name="search-outline" color={palette.muted} size={18} />
       <TextInput accessibilityLabel="Tìm tỉnh hoặc thành phố" placeholder="Tìm tỉnh hoặc thành phố"
-        placeholderTextColor="#587367" value={query} onChangeText={setQuery} style={s.input} />
+        placeholderTextColor={palette.muted} value={query} onChangeText={setQuery} style={s.input} />
     </View>
     <ScrollView style={s.list} contentContainerStyle={s.listContent} nestedScrollEnabled keyboardShouldPersistTaps="handled">
       {matches.map(({ id, name }) => {
         const checked = name === selected;
         return <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: checked }} aria-pressed={checked}
           accessibilityLabel={name} onPress={() => choose(name)} style={[s.option, checked && s.selected]}>
-          <Ionicons name="location-outline" color={checked ? '#DBF3C1' : '#57766A'} size={17} />
+          <Ionicons name="location-outline" color={checked ? '#DBF3C1' : palette.muted} size={17} />
           <Text style={[s.label, checked && s.selectedLabel]}>{name}</Text>
           {checked && <Ionicons name="checkmark" color="#DBF3C1" size={17} />}
         </Pressable>;
@@ -41,21 +42,21 @@ export function RegionScreen({ profileRegion, selected, query, setQuery, choose 
 }
 
 const s = StyleSheet.create({
-  hero: { padding: 15, gap: 9, borderRadius: 19, backgroundColor: '#123C32' },
+  hero: { padding: 15, gap: 9, borderRadius: 19, backgroundColor: palette.navy },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-  symbol: { width: 43, height: 43, borderRadius: 12, backgroundColor: '#2A574B', justifyContent: 'center', alignItems: 'center' },
+  symbol: { width: 43, height: 43, borderRadius: 12, backgroundColor: palette.primary, justifyContent: 'center', alignItems: 'center' },
   copy: { flex: 1, gap: 2 },
   eyebrow: { color: '#D8EEAA', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
   name: { color: '#fff', fontSize: 22, fontWeight: '800' },
-  description: { color: '#D1E7DE', fontSize: 12, lineHeight: 17 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderColor: '#DCE9E2', borderWidth: 1,
+  description: { color: palette.line, fontSize: 12, lineHeight: 17 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderColor: palette.line, borderWidth: 1,
     borderRadius: 12, paddingHorizontal: 12, minHeight: 42 },
-  input: { flex: 1, minWidth: 0, fontSize: 14, color: '#132B24', paddingVertical: 8 },
-  list: { maxHeight: 414, borderRadius: 17, borderColor: '#DCE9E2', borderWidth: 1, backgroundColor: '#fff' },
+  input: { flex: 1, minWidth: 0, fontSize: 14, color: palette.ink, paddingVertical: 8 },
+  list: { maxHeight: 414, borderRadius: 17, borderColor: palette.line, borderWidth: 1, backgroundColor: '#fff' },
   listContent: { padding: 6 },
   option: { minHeight: 40, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  selected: { backgroundColor: '#105E48' },
-  label: { flex: 1, color: '#132B24', fontSize: 14, fontWeight: '600' },
+  selected: { backgroundColor: palette.primaryHover },
+  label: { flex: 1, color: palette.ink, fontSize: 14, fontWeight: '600' },
   selectedLabel: { color: '#fff', fontWeight: '800' },
-  empty: { padding: 14, color: '#506C62', fontSize: 13 },
+  empty: { padding: 14, color: palette.muted, fontSize: 13 },
 });

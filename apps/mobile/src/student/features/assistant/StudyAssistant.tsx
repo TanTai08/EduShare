@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';
@@ -24,20 +25,20 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
     <View style={s.header}>
       <View style={s.headerRow}>
         <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" style={s.headerButton} onPress={onBack}>
-          <Ionicons name="arrow-back" size={20} color="#12644D" />
+          <Ionicons name="arrow-back" size={20} color={palette.primaryHover} />
         </Pressable>
         <Text accessibilityRole="header" style={s.title}>Trợ lý EduShare AI</Text>
-        <Ionicons name="sparkles" size={18} color="#1B8062" />
+        <Ionicons name="sparkles" size={18} color={palette.primary} />
         {!!turns.length && <Pressable accessibilityRole="button" accessibilityLabel="Về đầu cuộc trò chuyện"
           style={s.history} onPress={() => transcript.current?.scrollTo({ y: 0, animated: true })}>
-          <Ionicons name="time-outline" size={21} color="#12644D" />
+          <Ionicons name="time-outline" size={21} color={palette.primaryHover} />
         </Pressable>}
       </View>
       <View style={s.subline}>
         <Text style={s.subtitle}>Tìm tài liệu và hỏi về EduShare</Text>
         {balance !== undefined && <Pressable accessibilityRole="button" accessibilityLabel={'Ví điểm, ' + balance + ' EduPoints'}
           onPress={onWallet} style={s.balance}>
-          <Ionicons name="sparkles-outline" size={12} color="#12644D" />
+          <Ionicons name="sparkles-outline" size={12} color={palette.primaryHover} />
           <Text style={s.balanceText}>{balance.toLocaleString('vi-VN')} EduPoints</Text>
         </Pressable>}
       </View>
@@ -47,15 +48,15 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
       onContentSizeChange={() => { if (turns.length || pending) transcript.current?.scrollToEnd({ animated: true }); }}>
       {!turns.length && !pending && <View style={s.promptCard}>
         <View style={s.promptHeading}>
-          <View style={s.avatar}><Ionicons name="sparkles" size={17} color="#12644D" /></View>
+          <View style={s.avatar}><Ionicons name="sparkles" size={17} color={palette.primaryHover} /></View>
           <Text style={s.promptTitle}>Bạn cần hỗ trợ gì?</Text>
         </View>
         <View style={s.prompts}>
           {prompts.map(prompt => <Pressable key={prompt.label} accessibilityLabel={prompt.label} accessibilityRole="button" disabled={busy}
             onPress={() => submit(prompt.question)} style={s.prompt}>
-            <Ionicons name="chatbubble-outline" size={16} color="#176649" />
+            <Ionicons name="chatbubble-outline" size={16} color={palette.primaryHover} />
             <Text style={s.promptText}>{prompt.question}</Text>
-            <Ionicons name="arrow-forward" size={16} color="#176649" />
+            <Ionicons name="arrow-forward" size={16} color={palette.primaryHover} />
           </Pressable>)}
         </View>
       </View>}
@@ -63,7 +64,7 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
       {turns.map((turn, index) => <View key={index} style={s.turn}>
         <View style={s.userBubble}><Text selectable style={s.userText}>{turn.question}</Text></View>
         <View style={s.replyRow}>
-          <View style={s.avatar}><Ionicons name="sparkles" size={15} color="#12644D" /></View>
+          <View style={s.avatar}><Ionicons name="sparkles" size={15} color={palette.primaryHover} /></View>
           <View style={s.reply}>
             <Text selectable style={s.replyText}>{turn.answer}</Text>
             {turn.sources.map(source => {
@@ -80,7 +81,7 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
                   <Text numberOfLines={2} style={s.sourceTitle}>{source.title}</Text>
                   {!!metadata && <Text numberOfLines={2} style={s.sourceMeta}>{metadata}</Text>}
                 </View>
-                <Ionicons name="chevron-forward" size={16} color="#506A61" />
+                <Ionicons name="chevron-forward" size={16} color={palette.muted} />
               </Pressable>;
             })}
           </View>
@@ -89,8 +90,8 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
       {!!pending && <View style={s.turn}>
         <View style={s.userBubble}><Text style={s.userText}>{pending}</Text></View>
         <View style={s.replyRow}>
-          <View style={s.avatar}><Ionicons name="sparkles" size={15} color="#12644D" /></View>
-          <View style={[s.reply, s.waiting]}><ActivityIndicator color="#12644D" />
+          <View style={s.avatar}><Ionicons name="sparkles" size={15} color={palette.primaryHover} /></View>
+          <View style={[s.reply, s.waiting]}><ActivityIndicator color={palette.primaryHover} />
             <Text accessibilityLiveRegion="polite" style={s.replyText}>Đang trả lời…</Text>
           </View>
         </View>
@@ -101,12 +102,12 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
     <View style={s.composerBar}>
       <View style={[s.composer, composerFocused && s.composerFocused]}>
         <TextInput accessibilityLabel="Câu hỏi cho trợ lý AI" multiline maxLength={1000}
-          placeholder="Hỏi về sách, tài liệu, EduPoints…" placeholderTextColor="#52665F" style={s.input}
+          placeholder="Hỏi về sách, tài liệu, EduPoints…" placeholderTextColor={palette.muted} style={s.input}
           value={question} onChangeText={change} editable={!busy} onFocus={() => setComposerFocused(true)}
           onBlur={() => setComposerFocused(false)} />
         <Pressable accessibilityRole="button" accessibilityLabel="Gửi câu hỏi" disabled={!canSend}
           onPress={() => submit(question)} style={[s.send, !canSend && s.sendDisabled]}>
-          <Ionicons name="send-outline" size={18} color="#fff" />
+          <Ionicons name="send-outline" size={18} color={palette.onAccent} />
         </Pressable>
       </View>
     </View>
@@ -114,44 +115,44 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, minHeight: 0, backgroundColor: '#F2F7F4' },
-  header: { backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#DCE9E2', paddingHorizontal: 15, paddingVertical: 11, gap: 3 },
+  screen: { flex: 1, minHeight: 0, backgroundColor: palette.search },
+  header: { backgroundColor: '#fff', borderBottomWidth: 1, borderColor: palette.line, paddingHorizontal: 15, paddingVertical: 11, gap: 3 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   headerButton: { width: 32, height: 38, alignItems: 'center', justifyContent: 'center', marginLeft: -5 },
-  title: { flexShrink: 1, fontSize: 20, fontWeight: '700', color: '#125642' },
+  title: { flexShrink: 1, fontSize: 20, fontWeight: '700', color: palette.primaryHover },
   history: { marginLeft: 'auto', width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   subline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  subtitle: { flex: 1, color: '#465C55', fontSize: 12 },
-  balance: { flexDirection: 'row', gap: 4, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 12, backgroundColor: '#E0F4EA' },
-  balanceText: { color: '#125642', fontSize: 11, fontWeight: '700' },
+  subtitle: { flex: 1, color: palette.muted, fontSize: 12 },
+  balance: { flexDirection: 'row', gap: 4, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 12, backgroundColor: palette.selected },
+  balanceText: { color: palette.primaryHover, fontSize: 11, fontWeight: '700' },
   transcript: { flex: 1, minHeight: 0 },
   messages: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: 14, padding: 14 },
-  promptCard: { gap: 9, backgroundColor: '#fff', borderWidth: 1, borderColor: '#DEE9E4', padding: 11, borderRadius: 15 },
+  promptCard: { gap: 9, backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line, padding: 11, borderRadius: 15 },
   promptHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  promptTitle: { flex: 1, color: '#17352B', fontSize: 18, fontWeight: '700' },
-  avatar: { width: 30, height: 30, borderRadius: 10, backgroundColor: '#E0F4EA', alignItems: 'center', justifyContent: 'center' },
+  promptTitle: { flex: 1, color: palette.ink, fontSize: 18, fontWeight: '700' },
+  avatar: { width: 30, height: 30, borderRadius: 10, backgroundColor: palette.selected, alignItems: 'center', justifyContent: 'center' },
   prompts: { gap: 8 },
-  prompt: { flexDirection:'row', alignItems:'center', gap:10, padding:12, minHeight:48, borderRadius:12, backgroundColor:'#EFF8F3' },
-  promptText: { flex:1, color: '#175842', fontSize: 14, fontWeight: '600' },
+  prompt: { flexDirection:'row', alignItems:'center', gap:10, padding:12, minHeight:48, borderRadius:12, backgroundColor:palette.tint },
+  promptText: { flex:1, color: palette.primaryHover, fontSize: 14, fontWeight: '600' },
   turn: { gap: 12 },
-  userBubble: { alignSelf: 'flex-end', maxWidth: '87%', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 15, backgroundColor: '#12664D' },
+  userBubble: { alignSelf: 'flex-end', maxWidth: '87%', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 15, backgroundColor: palette.primaryHover },
   userText: { color: '#fff', fontSize: 14, lineHeight: 21 },
   replyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7, paddingRight: 13 },
-  reply: { flexShrink: 1, minWidth: 0, gap: 9, borderWidth: 1, borderColor: '#E1EBE5', borderRadius: 15, backgroundColor: '#fff', padding: 11 },
-  replyText: { color: '#162D25', fontSize: 14, lineHeight: 21, flexShrink: 1 },
+  reply: { flexShrink: 1, minWidth: 0, gap: 9, borderWidth: 1, borderColor: palette.line, borderRadius: 15, backgroundColor: '#fff', padding: 11 },
+  replyText: { color: palette.ink, fontSize: 14, lineHeight: 21, flexShrink: 1 },
   waiting: { flexDirection: 'row', alignItems: 'center' },
-  source: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: '#DEE8E3', backgroundColor: '#F7F9F8' },
+  source: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.search },
   sourceText: { flex: 1, minWidth: 0, gap: 3 },
-  sourceTag: { alignSelf: 'flex-start', fontSize: 10, fontWeight: '700', color: '#176249', backgroundColor: '#DDF2E8', paddingHorizontal: 6, borderRadius: 6 },
+  sourceTag: { alignSelf: 'flex-start', fontSize: 10, fontWeight: '700', color: palette.primaryHover, backgroundColor: palette.selected, paddingHorizontal: 6, borderRadius: 6 },
   digitalTag: { color: '#116278', backgroundColor: '#E2F3F8' },
-  sourceTitle: { color: '#152D24', fontSize: 13, fontWeight: '600' },
-  sourceMeta: { color: '#52665F', fontSize: 11 },
+  sourceTitle: { color: palette.ink, fontSize: 13, fontWeight: '600' },
+  sourceMeta: { color: palette.muted, fontSize: 11 },
   notice: { color: '#8A381B', fontSize: 13, padding: 10, backgroundColor: '#FFF0E7', borderRadius: 9 },
-  composerBar: { backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#DDE8E2', paddingHorizontal: 13, paddingVertical: 9 },
+  composerBar: { backgroundColor: '#fff', borderTopWidth: 1, borderColor: palette.line, paddingHorizontal: 13, paddingVertical: 9 },
   composer: { width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row', alignItems: 'flex-end', gap: 8,
-    minHeight: 46, borderWidth: 1, borderColor: '#D5E3DC', borderRadius: 12, backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 4 },
-  composerFocused: { borderColor: '#1B8062' },
-  input: { flex: 1, minWidth: 0, maxHeight: 100, paddingVertical: 8, color: '#142E24', fontSize: 14 },
-  send: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#12664D', justifyContent: 'center', alignItems: 'center' },
-  sendDisabled: { backgroundColor: '#54776A' },
+    minHeight: 46, borderWidth: 1, borderColor: palette.line, borderRadius: 12, backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 4 },
+  composerFocused: { borderColor: palette.primary },
+  input: { flex: 1, minWidth: 0, maxHeight: 100, paddingVertical: 8, color: palette.ink, fontSize: 14 },
+  send: { width: 36, height: 36, borderRadius: 18, backgroundColor: palette.reader, justifyContent: 'center', alignItems: 'center' },
+  sendDisabled: { backgroundColor: palette.muted },
 });

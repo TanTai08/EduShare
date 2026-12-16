@@ -1,3 +1,4 @@
+import { PdfCover } from '../documents/PdfCover';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,27 +9,27 @@ import { price, type LibraryData } from '../../models';
 const types = {
   sale: { label: 'Mua bán', hint: 'Sách và giáo trình bản in', icon: 'bag-handle-outline', color: '#fff1bf' },
   points: { label: 'Đổi điểm', hint: 'Dùng điểm nhận bản in', icon: 'swap-horizontal-outline', color: '#e6eeff' },
-  digital: { label: 'Miễn phí', hint: 'Đề thi, đề cương và PDF', icon: 'document-text-outline', color: '#e2f4e9' },
-  gift: { label: 'Đã nhận', hint: 'Tài liệu được tặng', icon: 'gift-outline', color: '#e2f4e9' },
+  digital: { label: 'Miễn phí', hint: 'Đề thi, đề cương và PDF', icon: 'document-text-outline', color: palette.tint },
+  gift: { label: 'Đã nhận', hint: 'Tài liệu được tặng', icon: 'gift-outline', color: palette.tint },
   barter: { label: 'Đã đổi sách', hint: 'Sách trao đổi trực tiếp', icon: 'repeat-outline', color: '#f1e9fc' },
 } satisfies Record<ListingType, { label: string; hint: string; icon: Glyph; color: string }>;
 const covers: Record<ListingType, { background: string; light: string }> = {
-  sale: { background: '#E5F4E9', light: '#1B7F5A' },
-  points: { background: '#e0f3e9', light: '#316151' },
+  sale: { background: palette.tint, light: palette.primary },
+  points: { background: palette.selected, light: palette.primary },
   digital: { background: '#DFF3F6', light: '#0D7490' },
-  gift: { background: '#E5F4E9', light: '#1B7F5A' },
+  gift: { background: palette.tint, light: palette.primary },
   barter: { background: '#F1E9FC', light: '#5C437E' },
 };
 function listingCardBasis(width: number) {
   return width >= 1360 ? '23.8%' : width >= 1170 ? '32%' : '48.5%';
 }
-function ListingCard({ item, onOpen, size, label }: { item: Listing; onOpen: () => void; size: ReturnType<typeof listingCardBasis>; label?: string }) {
-  const color = covers[item.type];
+function ListingCard({ item, onOpen, size, label, mobile }: { mobile: boolean; item: Listing; onOpen: () => void; size: ReturnType<typeof listingCardBasis>; label?: string }) {
+  const color = mobile ? { background: palette.selected, light: palette.ink } : covers[item.type];
   const cost = price(item);
   return <Pressable accessibilityRole="button" accessibilityLabel={label || item.title} onPress={onOpen}
     style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [s.card, { flexBasis: size }, hovered && s.cardHover, pressed && s.pressed]}>
     <View style={[s.cardArt, { backgroundColor: color.background }]}>
-      {item.cover ? <Image source={{ uri: item.cover }} style={s.photo} resizeMode="cover" /> : <>
+      {mobile && item.type === 'digital' && item.hasPdfThumbnail ? <PdfCover doc={item} frame={s.photo} /> : item.cover ? <Image source={{ uri: item.cover }} style={s.photo} resizeMode="cover" /> : <>
         <View style={[s.artRing, { borderColor: color.light }]} /><View style={[s.artRingSmall, { borderColor: color.light }]} />
         <View style={s.artCopy}><Text numberOfLines={1} style={[s.artCategory, { color: color.light }]}>{item.category}</Text>
           <Text numberOfLines={2} style={s.artTitle}>{item.title}</Text></View>
@@ -84,11 +85,11 @@ export function StudentLibrary({ data, selected, choose, query, change, onOpen, 
     </View>
     {!!recent.length && <>
       <Text accessibilityRole="header" style={s.sectionTitle}>Mở lại gần đây</Text>
-      <View style={s.cards}>{recent.map(item => <ListingCard key={item.id} item={item} label={'Mở lại ' + item.title} size={size} onOpen={() => onOpen(item)} />)}</View>
+      <View style={s.cards}>{recent.map(item => <ListingCard mobile={width < 900} key={item.id} item={item} label={'Mở lại ' + item.title} size={size} onOpen={() => onOpen(item)} />)}</View>
     </>}
     {rows.length ? <>
       {!!recent.length && <Text accessibilityRole="header" style={s.sectionTitle}>Tất cả tài liệu</Text>}
-      <View style={s.cards}>{rows.map(item => <ListingCard key={item.id} item={item} size={size} onOpen={() => onOpen(item)} />)}</View>
+      <View style={s.cards}>{rows.map(item => <ListingCard mobile={width < 900} key={item.id} item={item} size={size} onOpen={() => onOpen(item)} />)}</View>
     </> : <View style={s.empty}><Ionicons name="bookmark-outline" size={26} color={palette.muted} />
       <Text style={s.bold}>{query.trim() ? 'Không tìm thấy tài liệu phù hợp' : 'Chưa có tài liệu trong mục này'}</Text>
       {query.trim() ? <WebButton title="Xóa từ khóa" onPress={() => change('')} /> :
@@ -100,7 +101,7 @@ const s = StyleSheet.create({
   librarySearch: { minHeight: 37, paddingHorizontal: 12, minWidth: 166, flexGrow: 1, borderRadius: 9, backgroundColor: 'white', borderColor: palette.line, borderWidth: 1, color: palette.ink },
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.84 },
-  active: { backgroundColor: '#E4F2E9', borderColor: '#8EC5AC' },
+  active: { backgroundColor: palette.tab, borderColor: palette.tabBorder },
   bold: { color: palette.ink, fontSize: 13, fontWeight: '800' },
   hint: { color: palette.muted, fontSize: 12, lineHeight: 17 },
   categoryButton: { minHeight: 37, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11,
@@ -127,6 +128,6 @@ const s = StyleSheet.create({
   avatarText: { fontSize: 11, fontWeight: '800', color: palette.navy },
   cardFoot: { marginTop: 'auto', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderColor: palette.line, paddingTop: 8 },
   cost: { color: '#805b08', fontSize: 14, fontWeight: '900' },
-  free: { color: '#196846' },
+  free: { color: palette.primary },
   empty: { gap: 8, padding: 24, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line, alignItems: 'center' },
 });

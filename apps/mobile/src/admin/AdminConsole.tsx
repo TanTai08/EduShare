@@ -286,7 +286,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
   return <SafeAreaView style={layout.safe} edges={desktop ? [] : ['top', 'bottom']}>
     <View style={layout.shell}>
       {desktop && <ScrollView style={{ width: 232, flexGrow: 0 }} contentContainerStyle={[layout.sidebar, { flexGrow: 1 }]}>
-        <View style={layout.brand}><View style={layout.logo}><Icon name="book-outline" color={colors.navy} size={22} /></View>
+        <View style={layout.brand}><View style={layout.logo}><Icon name="book-outline" color={colors.white} size={22} /></View>
           <View><Text style={layout.brandText}>EduShare</Text><Text style={layout.brandKicker}>TRUNG TÂM QUẢN TRỊ</Text></View></View>
         <Text style={layout.navKicker}>QUẢN TRỊ</Text>
         <View style={layout.nav}>{desktopNav.map(navItem)}</View>
@@ -310,7 +310,7 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
               if (globalQuery.trim()) go(tab === 'users' ? 'users' : 'posts', globalQuery.trim());
             }} /></View>
             <Pressable accessibilityRole="button" accessibilityLabel="Báo cáo vi phạm" onPress={() => go('reports')}><Icon name="notifications-outline" size={22} /></Pressable>
-          </> : <View style={[layout.brand, s.flex]}><View style={layout.logo}><Icon name="book-outline" color={colors.navy} size={20} /></View>
+          </> : <View style={[layout.brand, s.flex]}><View style={layout.logo}><Icon name="book-outline" color={colors.white} size={20} /></View>
             <View><Text style={layout.mobileBrand}>EduShare</Text><Text style={s.label}>QUẢN TRỊ</Text></View></View>}
           <Pressable accessibilityRole="button" accessibilityLabel="Phiên quản trị" style={s.row} onPress={() => go('settings')}>
             <Avatar person={me} />{desktop && <View><Text style={s.bold}>{me.name}</Text><Text style={s.muted}>Quản trị viên</Text></View>}

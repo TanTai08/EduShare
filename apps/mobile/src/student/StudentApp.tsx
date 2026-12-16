@@ -726,7 +726,7 @@ export default function EduShare() {
     {page === 'detail' && <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={() => saveListing(doc)} busy={busy} />}
     {compactHeading && <View style={[styles.siteFooterInner, styles.siteHeading]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.siteBack}>
-        <Ionicons name="arrow-back" size={18} color="#0F3D2E" />
+        <Ionicons name="arrow-back" size={18} color={palette.ink} />
       </Pressable>
       <Text accessibilityRole="header" style={styles.siteTitle}>{heading[page]}</Text>
       <View style={styles.siteBackSpacer} />
@@ -740,7 +740,7 @@ export default function EduShare() {
       {largeHeading && <View style={styles.pageHeading}>
         <View style={styles.siteHeading}>
           <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.pageHeadingButton}>
-            <Ionicons name="arrow-back" size={18} color="#0F3D2E" />
+            <Ionicons name="arrow-back" size={18} color={palette.ink} />
           </Pressable>
           <Text accessibilityRole="header" aria-level={1} style={[styles.pageHeadingTitle, styles.flex, {fontSize: desktop ? 26 : 22}]}>{heading[page]}</Text>
         </View>
@@ -751,7 +751,9 @@ export default function EduShare() {
       </View> : <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.row}><Ionicons name="arrow-back" size={22} /><Text style={styles.heading}>{heading[page]}</Text></Pressable>)}
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
-      {page === 'home' && <DiscoveryHome viewerId={me?.id} api={api} width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
+      {page === 'home' && <DiscoveryHome viewerName={me?.name} avatar={me?.avatar} onAssistant={openAssistant}
+        onWallet={() => openWorkspacePage('wallet')} onSaved={() => { setLibraryFilter('saved'); setLibraryQuery(''); openWorkspacePage('saved'); }}
+        viewerId={me?.id} api={api} width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
         discovery={discovery} onDiscovery={value => {
           setDiscovery(value);
           if (value.schoolRegion) { setRegion(value.schoolRegion); setScope('local'); }
@@ -842,7 +844,7 @@ export default function EduShare() {
           <Button caption={isPublishedListingType(item.type) ? 'Sửa và gửi lại' : 'Chọn hình thức giao dịch mới'}
             onPress={() => editListing(item)} />}
       </View>) : <View style={styles.emptyState}>
-        <Ionicons name="documents-outline" color="#157354" size={30} />
+        <Ionicons name="documents-outline" color={palette.primary} size={30} />
         <Text style={styles.bold}>Bạn chưa đăng tài liệu nào</Text>
         <Button caption="Đăng tài liệu đầu tiên" onPress={startPublish} />
       </View>)}
@@ -857,7 +859,7 @@ export default function EduShare() {
         contacts={visibleContacts} startChat={startChat} viewerId={me?.id} />}
       {page === 'report' && <>{card(doc)}<Field label="Lý do báo cáo" value={reason} change={setReason} /><Field label="Mô tả" value={message} change={setMessage} />{evidence && <Image source={{ uri: evidence }} style={styles.picture} />}<Button caption={evidence ? 'Bỏ ảnh minh chứng' : 'Thêm ảnh minh chứng'} alt onPress={() => void run(async () => setEvidence(evidence ? '' : (await pick()) || ''))} /><Button caption="Gửi báo cáo" onPress={() => void run(async () => { await api('/reports', 'POST', { doc: doc.id, reason, description: message, image: evidence || undefined }); open('reportSent'); })} /></>}
       {page === 'reportSent' && <>
-        <View style={styles.hero}><Ionicons name="checkmark-circle-outline" size={48} color="#287248" /><Text style={styles.heading}>Đã gửi báo cáo</Text><Text style={styles.body}>EduShare sẽ xem xét nội dung và ảnh minh chứng của bạn.</Text></View>
+        <View style={styles.hero}><Ionicons name="checkmark-circle-outline" size={48} color={palette.primary} /><Text style={styles.heading}>Đã gửi báo cáo</Text><Text style={styles.body}>EduShare sẽ xem xét nội dung và ảnh minh chứng của bạn.</Text></View>
         <Button caption="Về chi tiết tài liệu" onPress={() => { history.current.pop(); if (!back()) open('detail'); }} />
       </>}
     </ScrollView>
@@ -911,11 +913,11 @@ export default function EduShare() {
       account={() => me ? secured('account') : secured('home')} register={() => open('register')}
       search={page === 'home' ? undefined : { value: q, change: setQ, submit: submitSearch }}>{content}</Workspace> : content}
     {!desktop && ['home', 'account', 'inbox', 'saved', 'community', 'assistant', 'deals'].includes(page) && <View style={styles.nav}>
-      <Nav icon="home-outline" label="Trang chủ" active={page === 'home'} press={destinations[0].open} />
-      <Nav icon="people-outline" label="Cộng đồng" active={page === 'community'} press={() => secured('community')} />
+      <Nav icon="home" label="Trang chủ" active={page === 'home'} press={destinations[0].open} />
+      <Nav icon="book" label="Thư viện" active={page === 'saved'} press={destinations[1].open} />
       <Nav icon="add" label="Đăng tài liệu" create press={startPublish} />
-      <Nav icon="sparkles-outline" label="Trợ lý AI" active={page === 'assistant'} press={openAssistant} />
-      <Nav icon="person-outline" label="Cá nhân" active={['account','saved','deals','inbox'].includes(page)} press={() => secured('account')} />
+      <Nav icon="people" label="Cộng đồng" active={page === 'community'} press={() => secured('community')} />
+      <Nav icon="person" label="Cá nhân" active={['account','deals','inbox'].includes(page)} press={() => secured('account')} />
     </View>}
   </SafeAreaView>;
 

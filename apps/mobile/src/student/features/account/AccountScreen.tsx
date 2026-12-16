@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import type { ComponentProps } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';
@@ -25,7 +26,7 @@ export function AccountScreen({ wide, api, me, onEdit, onEducation, onSaved, onM
     <View style={account.header}>
       <Text accessibilityRole="header" style={[account.title, styles.flex, wide && {fontSize:26}]}>Cá nhân</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="Đổi khu vực / trường" onPress={onEducation} style={account.edit}>
-        <Ionicons name="create-outline" size={16} color="#1B7F5A" />
+        <Ionicons name="create-outline" size={16} color={palette.primary} />
         <Text style={account.actionText}>Đổi trường / khu vực</Text>
       </Pressable>
     </View>
@@ -43,7 +44,7 @@ export function AccountScreen({ wide, api, me, onEdit, onEducation, onSaved, onM
       <View style={account.stats}>
         <Stat value={reputation.data ? reputation.data.qrDeals + ' lượt' : '—'} label="Giao nhận QR" />
         <Stat value={reputation.data?.rating ? reputation.data.rating.toFixed(1) + ' ★' : '—'} label="Đánh giá uy tín" color="#99600E" />
-        <Stat value={String(me.saved.length)} label="Đã lưu" color="#1B7F5A" />
+        <Stat value={String(me.saved.length)} label="Đã lưu" color={palette.primary} />
       </View>
     </View>
     {!!(balance.error || contacts.error || reputation.error) && <Pressable accessibilityRole="button" style={styles.panel}
@@ -79,10 +80,10 @@ export function EditProfileScreen({ me, avatar, name, setName, educationOnly, ed
   education: EducationDraft; setEducation: (value: EducationDraft) => void; onPickAvatar: () => void;
 }) {
   const identity = <View style={account.nameField}>
-    <View style={account.nameLabel}><Ionicons name="person-outline" size={16} color="#105E48" /><Text style={account.actionText}>Họ và tên</Text></View>
+    <View style={account.nameLabel}><Ionicons name="person-outline" size={16} color={palette.primaryHover} /><Text style={account.actionText}>Họ và tên</Text></View>
     <View style={account.nameBox}>
       <TextInput accessibilityLabel="Họ và tên" value={name} onChangeText={setName} maxLength={90} style={account.nameInput} />
-      <Ionicons name="pencil-outline" size={16} color="#105E48" />
+      <Ionicons name="pencil-outline" size={16} color={palette.primaryHover} />
     </View>
   </View>;
   return <>
@@ -92,7 +93,7 @@ export function EditProfileScreen({ me, avatar, name, setName, educationOnly, ed
         <Text style={account.avatarEyebrow}>Hồ sơ của bạn</Text>
         <Text style={account.avatarTitle}>Ảnh đại diện</Text>
       </View>
-      <View style={account.camera}><Ionicons name="camera-outline" size={17} color="#E1F4DB" /></View>
+      <View style={account.camera}><Ionicons name="camera-outline" size={17} color={palette.selected} /></View>
     </Pressable>}
     <EducationFields value={education} change={setEducation} compact identity={educationOnly ? undefined : identity} />
   </>;
@@ -101,7 +102,7 @@ export function EditProfileScreen({ me, avatar, name, setName, educationOnly, ed
 export function ProfileSaveButton({ busy, onSave }: { busy: boolean; onSave: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel="Lưu thay đổi" disabled={busy} onPress={onSave}
     style={[account.save, busy && account.saveDisabled]}>
-    <Ionicons name="checkmark" color="#D7F2E3" size={19} /><Text style={account.saveLabel}>Lưu thay đổi</Text>
+    <Ionicons name="checkmark" color={palette.selected} size={19} /><Text style={account.saveLabel}>Lưu thay đổi</Text>
   </Pressable>;
 }
 
@@ -109,25 +110,25 @@ export function WalletCard({ balance, onPublish }: {
   balance: number; onPublish: () => void;
 }) {
   return <View style={account.wallet}>
-    <PanelGradient from="#0F3D2E" to="#1B7F5A" />
+    <PanelGradient from={palette.walletStart} to={palette.walletEnd} />
     <Text style={account.walletLabel}>Ví EduPoints khả dụng</Text>
     <View style={account.row}><Ionicons name="cash-outline" size={25} color="#E59A24" />
       <Text style={account.balance}>{balance} điểm</Text></View>
     <Pressable accessibilityRole="button" accessibilityLabel="Đăng tài liệu" onPress={onPublish} style={account.walletAction}>
-      <Ionicons name="add" size={17} color="#fff" />
+      <Ionicons name="add" size={17} color={palette.walletText} />
       <Text style={account.walletActionText}>Đăng tài liệu</Text>
     </Pressable>
   </View>;
 }
 
-function AccountLink({ icon, label, onPress, badge, tint = '#1B7F5A' }: {
+function AccountLink({ icon, label, onPress, badge, tint = palette.primary }: {
   icon: Icon; label: string; onPress: () => void; badge?: string; tint?: string;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={account.link}>
     <Ionicons name={icon} size={18} color={tint} />
     <Text style={[account.linkText, styles.flex]}>{label}</Text>
     {!!badge && <Text style={account.badge}>{badge}</Text>}
-    <Ionicons name="chevron-forward" size={15} color="#597367" />
+    <Ionicons name="chevron-forward" size={15} color={palette.muted} />
   </Pressable>;
 }
 
@@ -137,7 +138,7 @@ function ProfileAvatar({ user }: { user: User }) {
     <View style={account.avatar}><Text style={account.initials}>{initials}</Text></View>;
 }
 
-function Stat({ value, label, color = '#0F3D2E' }: { value: string; label: string; color?: string }) {
+function Stat({ value, label, color = palette.ink }: { value: string; label: string; color?: string }) {
   return <View style={account.stat}>
     <Text style={[account.statValue, { color }]}>{value}</Text><Text style={account.statLabel}>{label}</Text>
   </View>;
@@ -148,39 +149,39 @@ const account = StyleSheet.create({
   columns: { flexDirection:'row', gap:20, alignItems:'flex-start' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { color: '#10241B', fontSize: 18, fontWeight: '700' },
+  title: { color: palette.ink, fontSize: 18, fontWeight: '700' },
   edit: { flexDirection: 'row', gap: 4, alignItems: 'center', minHeight: 42, paddingHorizontal: 10,
-    borderRadius: 20, borderWidth: 1, borderColor: '#D4E4DC', backgroundColor: '#fff' },
-  actionText: { color: '#0F3D2E', fontSize: 12, fontWeight: '700' },
-  card: { padding: 14, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff' },
-  school: { color: '#1B7F5A', fontSize: 12, fontWeight: '600', marginVertical: 3 },
-  meta: { color: '#526B5F', fontSize: 12, lineHeight: 17 },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#1B7F5A', alignItems: 'center', justifyContent: 'center' },
+    borderRadius: 20, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  actionText: { color: palette.ink, fontSize: 12, fontWeight: '700' },
+  card: { padding: 14, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  school: { color: palette.primary, fontSize: 12, fontWeight: '600', marginVertical: 3 },
+  meta: { color: palette.muted, fontSize: 12, lineHeight: 17 },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: palette.primary, alignItems: 'center', justifyContent: 'center' },
   initials: { fontSize: 17, fontWeight: '800', color: '#fff' },
-  avatarEdit: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 14, borderRadius: 18, backgroundColor: '#123C32' },
+  avatarEdit: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 14, borderRadius: 18, backgroundColor: palette.navy },
   avatarEyebrow: { color: '#D8EEAA', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
   avatarTitle: { color: '#fff', fontSize: 17, fontWeight: '700', marginTop: 2 },
-  camera: { width: 38, height: 38, borderRadius: 11, justifyContent: 'center', alignItems: 'center', backgroundColor: '#2A574B' },
+  camera: { width: 38, height: 38, borderRadius: 11, justifyContent: 'center', alignItems: 'center', backgroundColor: palette.primary },
   nameField: { gap: 6 },
   nameLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   nameBox: { minHeight: 43, paddingHorizontal: 11, alignItems: 'center', flexDirection: 'row', gap: 8,
-    borderWidth: 1, borderColor: '#DCE9E2', borderRadius: 12, backgroundColor: '#F1F6F3' },
-  nameInput: { flex: 1, minWidth: 0, paddingVertical: 8, color: '#132B24', fontSize: 14 },
-  save: { minHeight: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 12, backgroundColor: '#105E48' },
+    borderWidth: 1, borderColor: palette.line, borderRadius: 12, backgroundColor: palette.tint },
+  nameInput: { flex: 1, minWidth: 0, paddingVertical: 8, color: palette.ink, fontSize: 14 },
+  save: { minHeight: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 12, backgroundColor: palette.primaryHover },
   saveDisabled: { opacity: 0.5 },
   saveLabel: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  stats: { flexDirection: 'row', gap: 7, borderTopWidth: 1, borderColor: '#EEF4F0', paddingTop: 9 },
-  stat: { flex: 1, minWidth: 0, alignItems: 'center', padding: 7, borderRadius: 13, backgroundColor: '#F4F8F5' },
+  stats: { flexDirection: 'row', gap: 7, borderTopWidth: 1, borderColor: palette.tint, paddingTop: 9 },
+  stat: { flex: 1, minWidth: 0, alignItems: 'center', padding: 7, borderRadius: 13, backgroundColor: palette.search },
   statValue: { fontWeight: '800', fontSize: 14 },
-  statLabel: { color: '#526B5F', fontSize: 11, textAlign: 'center' },
-  wallet: { padding: 16, gap: 9, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0F3D2E' },
-  walletLabel: { color: '#E9F4EE', fontSize: 13 },
-  balance: { fontSize: 29, fontWeight: '800', color: '#fff' },
+  statLabel: { color: palette.muted, fontSize: 11, textAlign: 'center' },
+  wallet: { padding: 16, gap: 9, borderRadius: 18, overflow: 'hidden', backgroundColor: palette.navy },
+  walletLabel: { color: palette.walletHint, fontSize: 13 },
+  balance: { fontSize: 29, fontWeight: '800', color: palette.walletText },
   walletAction: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 4, padding: 6, borderRadius: 12, backgroundColor: '#ffffff26' },
-  walletActionText: { color: '#fff', fontSize: 12, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
-  links: { borderWidth: 1, borderColor: '#E2ECE7', borderRadius: 18, overflow: 'hidden', backgroundColor: '#fff' },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, minHeight: 49, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#E2ECE7' },
-  linkText: { color: '#10241B', fontSize: 14, fontWeight: '700' },
-  badge: { backgroundColor: '#E6F4EE', color: '#1B7F5A', borderRadius: 13, fontSize: 11, fontWeight: '700', paddingVertical: 4, paddingHorizontal: 8 },
+  walletActionText: { color: palette.walletText, fontSize: 12, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  links: { borderWidth: 1, borderColor: palette.line, borderRadius: 18, overflow: 'hidden', backgroundColor: '#fff' },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, minHeight: 49, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.line },
+  linkText: { color: palette.ink, fontSize: 14, fontWeight: '700' },
+  badge: { backgroundColor: palette.tint, color: palette.primary, borderRadius: 13, fontSize: 11, fontWeight: '700', paddingVertical: 4, paddingHorizontal: 8 },
 });

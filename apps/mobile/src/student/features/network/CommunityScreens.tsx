@@ -1,3 +1,4 @@
+import { palette } from '../../palette';
 import { HandoffQr } from './DealQr';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -109,10 +110,10 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
           <Text style={feedStyle.subtitle}>Hỏi bài, tìm sách và chia sẻ tài liệu</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Hộp thư 1-1" onPress={inbox} style={feedStyle.inbox}>
-          <Ionicons name="mail-outline" size={18} color="#0F3D2E" />
+          <Ionicons name="mail-outline" size={18} color={palette.ink} />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Đăng bài" onPress={startPost} style={feedStyle.create}>
-          <Ionicons name="add" size={16} color="#fff" /><Text style={feedStyle.createText}>Đăng bài</Text>
+          <Ionicons name="add" size={16} color={palette.onAccent} /><Text style={[feedStyle.createText, {color: palette.onAccent}]}>Đăng bài</Text>
         </Pressable>
       </View>
       <Segments items={[{ id: 'local', label: 'Khu vực ' + region, icon: 'location-outline' },
@@ -139,7 +140,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
     {!!feed.error && <Button alt caption="Tải lại bảng tin" onPress={feed.refresh} />}
     {feed.loading && <Text style={styles.small}>Đang tải bảng tin…</Text>}
     {feed.data?.length === 0 && <View style={styles.emptyState}>
-      <Ionicons name="chatbubbles-outline" size={30} color="#157353" />
+      <Ionicons name="chatbubbles-outline" size={30} color={palette.primary} />
       <Text style={styles.bold}>{query || filter ? 'Không tìm thấy bài viết' : view === 'saved' ? 'Bạn chưa lưu bài viết nào' :
         view === 'mine' ? 'Bạn chưa đăng bài trong mục này' : 'Chưa có bài viết ở đây'}</Text>
       {query || filter || view !== 'all' ?
@@ -178,7 +179,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
               if (view === 'saved' && expanded) choose('');
               feed.refresh();
             })}>
-            <Ionicons name={post.saved ? 'bookmark' : 'bookmark-outline'} size={20} color="#14694E" />
+            <Ionicons name={post.saved ? 'bookmark' : 'bookmark-outline'} size={20} color={palette.primaryHover} />
           </Pressable>
         </View>
         <Text style={feedStyle.body}>{post.body}</Text>
@@ -201,13 +202,13 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
             accessibilityState={{ expanded: reactionPicker === post.id }} aria-expanded={reactionPicker === post.id}
             onPress={() => setReactionPicker(reactionPicker === post.id ? '' : post.id)}
             style={[feedStyle.action, !!current && feedStyle.actionActive]}>
-            {current ? <Text>{reactionEmoji[current.kind]}</Text> : <Ionicons name="thumbs-up-outline" size={17} color="#3B5246" />}
+            {current ? <Text>{reactionEmoji[current.kind]}</Text> : <Ionicons name="thumbs-up-outline" size={17} color={palette.muted} />}
             <Text style={feedStyle.actionText}>{current ? reactions[current.kind] : 'Thích'}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Đóng bình luận' : 'Bình luận'}
             accessibilityState={{ expanded }} aria-expanded={expanded} onPress={toggle}
             style={[feedStyle.action, expanded && feedStyle.actionActive]}>
-            <Ionicons name="chatbox-outline" size={16} color="#3B5246" />
+            <Ionicons name="chatbox-outline" size={16} color={palette.muted} />
             <Text style={feedStyle.actionText}>{expanded ? 'Đóng bình luận' : 'Bình luận'}</Text>
           </Pressable>
         </View>
@@ -226,24 +227,24 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
           {parent && <View style={feedStyle.replyContext}>
             <Text style={[feedStyle.meta, styles.flex]} numberOfLines={1}>Đang trả lời {parent.author?.name || 'sinh viên ẩn danh'}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Bỏ chọn trả lời" onPress={() => setParent(undefined)} style={feedStyle.clearContext}>
-              <Ionicons name="close" size={17} color="#306654" />
+              <Ionicons name="close" size={17} color={palette.primary} />
             </Pressable>
           </View>}
           {attachment && <View style={feedStyle.replyContext}>
-            <Ionicons name="document-text-outline" size={16} color="#306654" />
+            <Ionicons name="document-text-outline" size={16} color={palette.primary} />
             <Text documentTitle style={[feedStyle.meta, styles.flex]} numberOfLines={1}>{attachment.title}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Bỏ học liệu đính kèm" onPress={() => attach(undefined)} style={feedStyle.clearContext}>
-              <Ionicons name="close" size={17} color="#306654" />
+              <Ionicons name="close" size={17} color={palette.primary} />
             </Pressable>
           </View>}
           <View style={feedStyle.commentComposer}>
             <View style={feedStyle.commentEntry}>
               <TextInput ref={commentInput} accessibilityLabel="Nội dung bình luận"
-                placeholder={parent ? 'Viết câu trả lời…' : 'Viết bình luận…'} placeholderTextColor="#597367"
+                placeholder={parent ? 'Viết câu trả lời…' : 'Viết bình luận…'} placeholderTextColor={palette.muted}
                 style={feedStyle.commentInput} value={reply} onChangeText={setReply} maxLength={1200} multiline />
               <Pressable accessibilityRole="button" accessibilityLabel="Đính kèm học liệu" accessibilityState={{ expanded: showAttachments }} aria-expanded={showAttachments}
                 onPress={() => setShowAttachments(value => !value)} style={[feedStyle.attachButton, showAttachments && feedStyle.actionActive]}>
-                <Ionicons name="attach-outline" size={20} color="#105E48" />
+                <Ionicons name="attach-outline" size={20} color={palette.primaryHover} />
               </Pressable>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Gửi bình luận" disabled={!reply.trim() || action.busy}
@@ -274,7 +275,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
             <View style={feedStyle.row}>
               <Text accessibilityRole="header" style={[feedStyle.title, styles.flex]}>Đăng bài lên Bảng tin Cộng đồng</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Đóng soạn bài" onPress={closePost} style={feedStyle.close}>
-                <Ionicons name="close" size={20} color="#0F3D2E" />
+                <Ionicons name="close" size={20} color={palette.ink} />
               </Pressable>
             </View>
             <Segments items={[{ id: 'local', label: 'Khu vực ' + region }, { id: 'national', label: 'Công khai Toàn quốc' }]}
@@ -283,11 +284,11 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
               {topicKeys.map(key => <TopicChip key={key} label={topics[key]} selected={topic === key} select={() => setTopic(key)} />)}
             </ScrollView>
             <TextInput accessibilityLabel="Nội dung bài viết" value={draft} onChangeText={setDraft} multiline maxLength={1800}
-              placeholder="Đặt câu hỏi bài tập, kinh nghiệm qua môn hoặc tìm giáo trình..." placeholderTextColor="#5C7267"
+              placeholder="Đặt câu hỏi bài tập, kinh nghiệm qua môn hoặc tìm giáo trình..." placeholderTextColor={palette.muted}
               style={feedStyle.textarea} />
             <Pressable accessibilityRole="switch" accessibilityLabel="Chế độ hỏi ẩn danh" accessibilityState={{ checked: anonymous }}
               onPress={() => setAnonymous(!anonymous)} style={feedStyle.anonymous}>
-              <Ionicons name="eye-off-outline" size={18} color="#5C7267" />
+              <Ionicons name="eye-off-outline" size={18} color={palette.muted} />
               <Text style={[feedStyle.actionText, styles.flex]}>Chế độ hỏi ẩn danh</Text>
               <Text style={[feedStyle.switch, anonymous && feedStyle.switchOn]}>{anonymous ? 'Đang bật' : 'Tắt'}</Text>
             </Pressable>
@@ -368,7 +369,7 @@ function AttachmentCard({ doc, onPress, label = 'Xem' }: { doc: Attachment; onPr
     </View>
     <View style={feedStyle.attachmentAction}>
       <Text style={feedStyle.commentActionText}>{label}</Text>
-      <Ionicons name={label === 'Xem' ? 'eye-outline' : 'add'} color="#105E48" size={13} />
+      <Ionicons name={label === 'Xem' ? 'eye-outline' : 'add'} color={palette.primaryHover} size={13} />
     </View>
   </Pressable>;
 }
@@ -437,77 +438,77 @@ export function PreviousSwapOffers({ api, userId, onCompleted }: { api: Api; use
 
 const feedStyle = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 6 },
-  posted: { borderRadius: 12, padding: 11, backgroundColor: '#E6F4EE', color: '#0F3D2E', fontSize: 13, fontWeight: '700' },
-  header: { gap: 11, paddingBottom: 12, borderBottomWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff', marginHorizontal: -16, marginTop: -12, paddingHorizontal: 16, paddingTop: 12 },
+  posted: { borderRadius: 12, padding: 11, backgroundColor: palette.tint, color: palette.ink, fontSize: 13, fontWeight: '700' },
+  header: { gap: 11, paddingBottom: 12, borderBottomWidth: 1, borderColor: palette.line, backgroundColor: '#fff', marginHorizontal: -16, marginTop: -12, paddingHorizontal: 16, paddingTop: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  title: { fontSize: 17, fontWeight: '700', color: '#0F3D2E' },
-  subtitle: { fontSize: 13, lineHeight: 19, color: '#526B5F', marginTop: 2 },
-  inbox: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D4E4DC', borderRadius: 20, backgroundColor: '#F7FAF8' },
-  create: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 42, paddingHorizontal: 8, borderRadius: 24, backgroundColor: '#1B7F5A' },
+  title: { fontSize: 17, fontWeight: '700', color: palette.ink },
+  subtitle: { fontSize: 13, lineHeight: 19, color: palette.muted, marginTop: 2 },
+  inbox: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: palette.line, borderRadius: 20, backgroundColor: palette.canvas },
+  create: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 42, paddingHorizontal: 8, borderRadius: 24, backgroundColor: palette.accent },
   createText: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  chip: { minHeight: 30, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 16, borderWidth: 1, borderColor: '#DCE8E1', backgroundColor: '#F7FAF8' },
-  chipOn: { backgroundColor: '#0F3D2E', borderColor: '#0F3D2E' },
-  chipText: { color: '#3B5246', fontSize: 12, fontWeight: '600' },
+  chip: { minHeight: 30, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 16, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.canvas },
+  chipOn: { backgroundColor: palette.navy, borderColor: palette.ink },
+  chipText: { color: palette.muted, fontSize: 12, fontWeight: '600' },
   chipTextOn: { color: '#fff' },
-  card: { padding: 14, gap: 11, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E2ECE7', borderRadius: 18, boxShadow: '0px 1px 2px #10241b0d' },
-  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E6F4EE' },
-  avatarMine: { backgroundColor: '#1B7F5A' },
-  ask: { color: '#1B7F5A', backgroundColor: '#EDF4F0', paddingHorizontal: 9, paddingVertical: 6, borderRadius: 9, fontSize: 12, fontWeight: '700' },
+  card: { padding: 14, gap: 11, backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line, borderRadius: 18, boxShadow: '0px 1px 2px #10241b0d' },
+  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.tint },
+  avatarMine: { backgroundColor: palette.primary },
+  ask: { color: palette.primary, backgroundColor: palette.tint, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 9, fontSize: 12, fontWeight: '700' },
   postTop: { alignItems: 'flex-start' },
   authorLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 6 },
-  author: { fontSize: 14, color: '#10241B', fontWeight: '700', flexShrink: 1 },
-  time: { color: '#597367', fontSize: 11 },
-  school: { color: '#1B7F5A', fontWeight: '600', fontSize: 11, marginTop: 2 },
-  tag: { color: '#0F3D2E', backgroundColor: '#EDF4F0', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, fontSize: 11, fontWeight: '700' },
-  body: { color: '#10241B', fontSize: 15, lineHeight: 23 },
+  author: { fontSize: 14, color: palette.ink, fontWeight: '700', flexShrink: 1 },
+  time: { color: palette.muted, fontSize: 11 },
+  school: { color: palette.primary, fontWeight: '600', fontSize: 11, marginTop: 2 },
+  tag: { color: palette.ink, backgroundColor: palette.tint, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, fontSize: 11, fontWeight: '700' },
+  body: { color: palette.ink, fontSize: 15, lineHeight: 23 },
   summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginTop: 2 },
-  meta: { color: '#526B5F', fontSize: 12, fontWeight: '500' },
-  actions: { flexDirection: 'row', gap: 5, borderTopWidth: 1, borderColor: '#EEF4F0', paddingTop: 5 },
+  meta: { color: palette.muted, fontSize: 12, fontWeight: '500' },
+  actions: { flexDirection: 'row', gap: 5, borderTopWidth: 1, borderColor: palette.tint, paddingTop: 5 },
   action: { flex: 1, minHeight: 36, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
-  actionActive: { backgroundColor: '#E6F4EE' },
-  actionText: { color: '#3B5246', fontSize: 12, fontWeight: '700' },
+  actionActive: { backgroundColor: palette.tint },
+  actionText: { color: palette.muted, fontSize: 12, fontWeight: '700' },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  reaction: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 14, borderWidth: 1, borderColor: '#E2ECE7' },
+  reaction: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 14, borderWidth: 1, borderColor: palette.line },
   thread: { gap: 8 },
   commentList: { gap: 8 },
   commentBranch: { position: 'relative', gap: 4 },
-  branchRail: { marginLeft: 13, paddingLeft: 12, gap: 7, borderLeftWidth: 1, borderColor: '#BFD4CA' },
+  branchRail: { marginLeft: 13, paddingLeft: 12, gap: 7, borderLeftWidth: 1, borderColor: palette.railHover },
   branchElbow: { position: 'absolute', left: -12, top: 17, width: 10, height: 8, borderBottomWidth: 1,
-    borderLeftWidth: 1, borderBottomLeftRadius: 6, borderColor: '#BFD4CA' },
-  commentBubble: { gap: 4, borderRadius: 15, backgroundColor: '#EAF3EF', paddingHorizontal: 9, paddingVertical: 7 },
-  commentAvatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#D5E9DF' },
+    borderLeftWidth: 1, borderBottomLeftRadius: 6, borderColor: palette.railHover },
+  commentBubble: { gap: 4, borderRadius: 15, backgroundColor: palette.tint, paddingHorizontal: 9, paddingVertical: 7 },
+  commentAvatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: palette.line },
   commentInitial: { fontSize: 11 },
-  commentAuthor: { color: '#132C23', fontWeight: '800', fontSize: 13, flexShrink: 1 },
-  commentBody: { color: '#183329', fontSize: 13, lineHeight: 19, paddingLeft: 1 },
+  commentAuthor: { color: palette.ink, fontWeight: '800', fontSize: 13, flexShrink: 1 },
+  commentBody: { color: palette.ink, fontSize: 13, lineHeight: 19, paddingLeft: 1 },
   commentActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 11, paddingHorizontal: 8 },
   commentAction: { minHeight: 26, justifyContent: 'center' },
-  commentActionText: { color: '#375F51', fontSize: 11, fontWeight: '700' },
-  bestComment: { borderWidth: 1, borderColor: '#AFD7BE', backgroundColor: '#E6F5EB' },
-  bestLabel: { color: '#105E48', fontWeight: '700', fontSize: 11 },
+  commentActionText: { color: palette.muted, fontSize: 11, fontWeight: '700' },
+  bestComment: { borderWidth: 1, borderColor: palette.railHover, backgroundColor: palette.tint },
+  bestLabel: { color: palette.primaryHover, fontWeight: '700', fontSize: 11 },
   attachmentCard: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 7,
-    borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#A7CCB9', backgroundColor: '#EFF7F2' },
-  attachmentAmount: { color: '#106047', fontSize: 11, fontWeight: '800', marginTop: 2 },
+    borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: palette.railHover, backgroundColor: palette.tint },
+  attachmentAmount: { color: palette.primaryHover, fontSize: 11, fontWeight: '800', marginTop: 2 },
   attachmentAction: { alignItems: 'center', justifyContent: 'center', minHeight: 29, flexDirection: 'row', gap: 3,
-    paddingHorizontal: 5, backgroundColor: '#DDEEE5', borderRadius: 8 },
+    paddingHorizontal: 5, backgroundColor: palette.line, borderRadius: 8 },
   attachmentPicker: { gap: 7 },
   replyContext: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 31, paddingLeft: 8,
-    borderRadius: 9, backgroundColor: '#F1F7F4' },
+    borderRadius: 9, backgroundColor: palette.tint },
   clearContext: { padding: 7 },
-  commentComposer: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, paddingTop: 8, borderTopWidth: 1, borderColor: '#E4EFE9' },
+  commentComposer: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, paddingTop: 8, borderTopWidth: 1, borderColor: palette.line },
   commentEntry: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-end', borderRadius: 19, borderWidth: 1,
-    borderColor: '#DCE8E1', backgroundColor: '#F1F7F4' },
+    borderColor: palette.line, backgroundColor: palette.tint },
   commentInput: { flex: 1, minWidth: 0, minHeight: 37, maxHeight: 114, paddingVertical: 8, paddingLeft: 10, paddingRight: 2,
-    color: '#10241B', fontSize: 13 },
+    color: palette.ink, fontSize: 13 },
   attachButton: { width: 35, height: 37, alignItems: 'center', justifyContent: 'center', borderRadius: 18 },
-  fileButton: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#DCE8E1', alignItems: 'center', justifyContent: 'center' },
-  send: { backgroundColor: '#1B7F5A', borderColor: '#1B7F5A' },
+  fileButton: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: palette.line, alignItems: 'center', justifyContent: 'center' },
+  send: { backgroundColor: palette.primary, borderColor: palette.primary },
   disabled: { opacity: 0.5 },
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#10241B73' },
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#192E4873' },
   sheet: { width: '100%', maxWidth: 560, maxHeight: '94%', alignSelf: 'center', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   sheetContent: { padding: 18, paddingBottom: 30, gap: 13 },
-  close: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F1F6F3', alignItems: 'center', justifyContent: 'center' },
-  textarea: { minHeight: 100, textAlignVertical: 'top', padding: 12, borderRadius: 12, backgroundColor: '#F7FAF8', borderWidth: 1, borderColor: '#DCE8E1', fontSize: 14, color: '#10241B' },
-  anonymous: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, backgroundColor: '#F7FAF8', borderRadius: 12, borderWidth: 1, borderColor: '#E2ECE7' },
-  switch: { backgroundColor: '#E4EAE6', color: '#3B5246', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, fontSize: 12, fontWeight: '700' },
-  switchOn: { backgroundColor: '#1B7F5A', color: '#fff' },
+  close: { width: 36, height: 36, borderRadius: 18, backgroundColor: palette.tint, alignItems: 'center', justifyContent: 'center' },
+  textarea: { minHeight: 100, textAlignVertical: 'top', padding: 12, borderRadius: 12, backgroundColor: palette.canvas, borderWidth: 1, borderColor: palette.line, fontSize: 14, color: palette.ink },
+  anonymous: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, backgroundColor: palette.canvas, borderRadius: 12, borderWidth: 1, borderColor: palette.line },
+  switch: { backgroundColor: palette.line, color: palette.muted, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, fontSize: 12, fontWeight: '700' },
+  switchOn: { backgroundColor: palette.primary, color: '#fff' },
 });
