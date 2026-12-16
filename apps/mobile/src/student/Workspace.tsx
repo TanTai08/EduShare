@@ -26,7 +26,6 @@ export function Workspace({ children, title, active, destinations, user, region,
   return <View style={ui.workspace}>
     <View role="navigation" accessibilityLabel="Điều hướng EduShare" style={ui.rail}>
       <Pressable accessibilityRole="button" accessibilityLabel="EduShare · Trang chủ" style={ui.brand} onPress={home}>
-        <View style={ui.logo}><Ionicons name="book-outline" size={22} color={palette.surface} /></View>
         <Text style={ui.brandText}>EduShare</Text>
       </Pressable>
       <ScrollView style={ui.navScroll} contentContainerStyle={ui.navigation}>
@@ -75,8 +74,7 @@ export function Workspace({ children, title, active, destinations, user, region,
 const ui = StyleSheet.create({
   workspace: { flex: 1, flexDirection: 'row', backgroundColor: palette.canvas },
   rail: { flexBasis: 220, backgroundColor: palette.rail, padding: 15, paddingTop: 20, gap: 20 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 7, paddingVertical: 4 },
-  logo: { width: 38, height: 38, borderRadius: 11, backgroundColor: palette.primary, alignItems: 'center', justifyContent: 'center' },
+  brand: { minHeight: 46, justifyContent: "center", paddingHorizontal: 12 },
   brandText: { color: palette.ink, fontSize: 21, fontWeight: '700', letterSpacing: -0.6 },
   navigation: { gap: 6 },
   navItem: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12, borderRadius: 10 },
