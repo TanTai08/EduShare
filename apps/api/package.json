@@ -15,7 +15,7 @@
     "demo:moderation:queue": "tsx --env-file-if-exists=.env test/moderation-live.ts",
     "seed:community": "tsx --env-file-if-exists=.env src/seed-community.ts",
     "recommend:export": "tsx --env-file-if-exists=.env src/modules/recommendations/export.ts",
-    "test": "tsx --test test/flows.test.ts test/recommendations.test.ts test/app.test.ts test/catalog.test.ts test/deals.test.ts test/documents.test.ts test/points-integrity.test.ts test/history.test.ts",
+    "test": "tsx --test test/flows.test.ts test/recommendations.test.ts test/app.test.ts test/catalog.test.ts test/deals.test.ts test/documents.test.ts test/points-integrity.test.ts test/history.test.ts test/recovery.test.ts",
     "catalog:sync": "tsx --env-file-if-exists=.env src/modules/academic/sync.ts"
   },
   "dependencies": {
@@ -25,6 +25,7 @@
     "express": "^5.1.0",
     "image-size": "^2.3.0",
     "mongoose": "^8.18.0",
+    "nodemailer": "^10.6.7",
     "pdf-parse": "^2.4.5",
     "pdfjs-dist": "5.4.296",
     "socket.io": "^4.8.4",
@@ -34,6 +35,7 @@
     "@types/cors": "^2.8.0",
     "@types/express": "^5.0.0",
     "@types/node": "^22.0.0",
+    "@types/nodemailer": "^8.0.2",
     "tsx": "^4.20.0",
     "typescript": "~5.9.2"
   }

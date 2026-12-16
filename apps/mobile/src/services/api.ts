@@ -35,7 +35,7 @@ function connectionError(reason: string) {
 
 export const requestApi: Api = async <T>(path: string, method = 'GET', data?: unknown, token?: string): Promise<T> => {
   if (!endpoint) throw connectionError('Chưa cấu hình API.');
-  const authenticate = path === '/auth/login' || path === '/auth/register';
+  const authenticate = path.startsWith('/auth/') && path !== '/auth/logout';
   const catalog = path.startsWith('/schools?') || path.startsWith('/schools/');
   const controller = authenticate || catalog ? new AbortController() : undefined;
   const timeout = controller ? setTimeout(() => controller.abort(), connectionTimeoutMs) : undefined;

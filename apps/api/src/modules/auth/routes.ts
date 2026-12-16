@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { scryptSync, timingSafeEqual } from 'node:crypto';
 import { models } from '../../models.js';
 import { auth } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
@@ -8,14 +8,16 @@ import { educationFields, validateEducation } from '../academic/selection.js';
 import { disconnectRealtime } from '../realtime/socket.js';
 import { credentials } from './validation.js';
 import { createSession, hashToken } from './session.js';
+import { checkMailboxDomain } from './email.js';
+import { hashPassword } from './password.js';
 
 const router = Router();
 
 router.post('/auth/register', async (req, res) => {
   const input = credentials.extend({ name: text(90), ...educationFields }).parse(req.body);
   const education = validateEducation(input);
-  const salt = randomBytes(16).toString('hex');
-  const password = salt + ':' + scryptSync(input.password, salt, 64).toString('hex');
+  await checkMailboxDomain(input.email);
+  const password = await hashPassword(input.password);
   const user = await models.users.create({ name: input.name, email: input.email, ...education, password });
   res.status(201).json(await createSession(user));
 });

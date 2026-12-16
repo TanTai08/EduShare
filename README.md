@@ -276,3 +276,14 @@ Chạy API bằng `npm run api` và mở web bằng `npm run web` ở terminal t
 - Xem [kết quả kiểm duyệt, lệnh thử hàng đợi và cách đọc báo cáo Hiệu quả AI](docs/moderation/phase-6.md).
 - Trên database demo có sinh viên `demo.danang@edushare.example`, bật **Quét AI** và tắt **Tự động duyệt**, cấu hình khóa Gemini ở API rồi chạy `npm run seed:moderation -w @edushare/api`. Lệnh ghi 5 bài chờ duyệt kèm PDF mẫu vào MongoDB đang cấu hình. Các bài này được đưa thẳng vào hàng đợi. Không dùng database thật cho bước tạo mẫu. Chạy lại sẽ bỏ qua tệp mẫu đã có.
 - Tìm `[Demo` để xem bài bình thường, bản trùng tệp, trang lặp, trang ít chữ và tài liệu sinh học gắn tiêu đề Java. Khi có khóa, Gemini nhận nội dung PDF và thông tin bài để đánh giá. Khi thiếu khóa, kiểm tra tệp trùng và thống kê trang vẫn chạy. Không phê duyệt các bài mẫu nếu muốn tránh phát điểm.
+
+### Khôi phục mật khẩu sinh viên qua Gmail
+
+Đăng ký và đăng nhập dùng email và mật khẩu EduShare. Đăng ký kiểm tra định dạng và tên miền nhận thư. Chỉ luồng **Quên mật khẩu?** gửi OTP. Hệ thống không yêu cầu người dùng nhập mật khẩu Gmail.
+
+1. Bật xác minh hai bước cho tài khoản Google dùng để gửi thư. Tạo [mật khẩu ứng dụng](https://myaccount.google.com/apppasswords) cho EduShare nếu tài khoản hỗ trợ.
+2. Đặt `GMAIL_USER` (địa chỉ gửi) và `GMAIL_APP_PASSWORD` (mật khẩu ứng dụng 16 ký tự) trong `apps/api/.env` hoặc biến môi trường riêng của máy chủ API. Không đưa các giá trị vào Git, ứng dụng di động hoặc biến EXPO_PUBLIC.
+3. Chạy `npm ci` tại thư mục gốc rồi khởi động lại API bằng `npm run api`. Máy chủ cần truy cập SMTP Gmail qua TLS cổng 465 và MongoDB hỗ trợ giao dịch (Atlas hoặc replica set).
+4. Dùng tài khoản sinh viên có hộp thư bạn kiểm soát, chọn **Đăng nhập → Quên mật khẩu? → Gửi mã OTP**. Nhập mã và mật khẩu mới, sau đó đăng nhập lại. Khi thiếu cấu hình Gmail, chỉ tính năng khôi phục bị tắt.
+
+Mã có hiệu lực 5 phút, tối đa 5 lần thử. Gửi lại sau 60 giây, tối đa 5 yêu cầu mỗi địa chỉ và 30 mỗi IP trong một giờ theo đồng hồ máy chủ. Mã mới thay thế mã trước. API không tiết lộ tài khoản có tồn tại hay không. Nếu không nhận được thư, kiểm tra thư rác, nhật ký SMTP trên máy chủ và quyền sử dụng mật khẩu ứng dụng. Đổi mật khẩu sẽ kết thúc các phiên đăng nhập cũ.

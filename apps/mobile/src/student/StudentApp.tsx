@@ -627,9 +627,9 @@ export default function EduShare() {
       if (previous !== 'login' && previous !== 'register') afterLogin.current = 'home';
       if (!back()) { pendingSave.current = undefined; open('welcome'); }
     };
-    return <AuthScreen page={page} desktop={desktop} open={open} step={registrationStep} leaveAuth={leaveAuth}
+    return <AuthScreen key={page} page={page} desktop={desktop} open={open} step={registrationStep} leaveAuth={leaveAuth}
       nextStep={() => { setNotice(''); setRegistrationStep(2); }}
-      name={name} setName={setName} email={email} setEmail={setEmail} password={password} setPassword={setPassword}
+      name={name} setName={setName} email={email} setEmail={value => { setNotice(''); setEmail(value); }} password={password} setPassword={value => { setNotice(''); setPassword(value); }}
       confirmation={confirmation} setConfirmation={setConfirmation} education={registration} setEducation={setRegistration} notice={notice} busy={busy} authenticate={authenticate} />;
   }
   function openProfileEditor(destination: 'edit' | 'education') {

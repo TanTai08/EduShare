@@ -21,6 +21,13 @@ export const models = {
     avatar: String, points: { type: Number, default: 0 }, role: { type: String, default: 'student' },
     saved: [String], savedPosts: [String], status: { type: String, default: 'active' }, dealVersion: Number,
   }, { timestamps: true })),
+  resets: mongoose.model('PasswordReset', new Schema({
+    _id: String, user: String, nonce: String, digest: String, attempts: Number, nextSend: Date,
+    expires: { type: Date, expires: 0 },
+  })),
+  resetLimits: mongoose.model('ResetLimit', new Schema({
+    _id: String, count: Number, expires: { type: Date, expires: 0 },
+  })),
   tokens: mongoose.model('Session', new Schema({
     hash: { type: String, unique: true }, user: String, expires: { type: Date, expires: 0 },
   })),

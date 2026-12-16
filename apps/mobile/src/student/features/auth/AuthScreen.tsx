@@ -1,8 +1,9 @@
-import { useState, type ComponentProps } from 'react';
-import { Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Modal, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { EducationFields, type EducationDraft } from '../academic/EducationFields';
+import { requestApi } from '../../../services/api';
 import { PanelGradient } from '../../ui';
 import { styles } from '../../styles';
 
@@ -22,6 +23,7 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
   education: EducationDraft; setEducation: (value: EducationDraft) => void;
   notice: string; busy: boolean; authenticate: () => void;
 }) {
+  const [recovering, setRecovering] = useState(false);
   const [basicError, setBasicError] = useState('');
   const [educationReady, setEducationReady] = useState(false);
   const welcome = page === 'welcome';
@@ -119,6 +121,9 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
             </>}
             {!!(notice || (register && !academic && basicError)) &&
               <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.notice}>{notice || basicError}</Text>}
+            {!register && <Pressable accessibilityRole="button" style={auth.forgot} disabled={busy} onPress={() => {
+              setPassword(''); setConfirmation(''); setRecovering(true);
+            }}><Text style={auth.link}>Quên mật khẩu?</Text></Pressable>}
             {!register && <AuthButton label={busy ? 'Đang xử lý…' : 'Đăng nhập'} onPress={submit} disabled={busy} />}
             <View style={[auth.footer, desktop && !register && {marginTop: 6}]}>
               {academic && <AuthButton label={busy ? 'Đang xử lý…' : 'Hoàn tất & Khám phá'} onPress={submit} disabled={busy || !educationReady} />}
@@ -133,6 +138,10 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+    {recovering && <Recovery initial={email} close={value => {
+      if (value) setEmail(value);
+      setRecovering(false);
+    }} />}
   </SafeAreaView>;
 }
 
@@ -179,6 +188,12 @@ function SwitchAuth({ prompt, label, onPress, inverse, disabled }: {
 }
 
 const auth = StyleSheet.create({
+  forgot: { alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center' },
+  shade: { flex: 1, backgroundColor: 'rgba(6,32,24,0.56)' },
+  recoveryScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 14 },
+  recoveryCard: { width: '100%', maxWidth: 440, padding: 20, gap: 14, borderRadius: 20, backgroundColor: '#fff' },
+  otp: { color: '#0F3D2E', borderWidth: 1, borderColor: '#ABCDBF', borderRadius: 14, fontSize: 23,
+    padding: 12, letterSpacing: 6, textAlign: 'center', fontWeight: '700' },
   flex: { flex: 1, minWidth: 0 },
   shell: { flex: 1, backgroundColor: '#EEF5F0' },
   welcomeShell: { flex: 1, backgroundColor: '#0F3D2E' },
@@ -234,3 +249,101 @@ const auth = StyleSheet.create({
   link: { color: '#146B4B', fontSize: 13, fontWeight: '700' },
   inverseLink: { color: '#FDE68A' },
 });
+
+function Recovery({ initial, close }: { initial: string; close: (email?: string) => void }) {
+  const [step, setStep] = useState<'request'|'reset'|'done'>('request');
+  const [email, setEmail] = useState(initial.trim());
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const [until, setUntil] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!until) return;
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      setSeconds(left);
+      if (!left) clearInterval(timer);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [until]);
+  function clearFields() {
+    setPassword(''); setRepeat(''); setCode(''); setError('');
+  }
+  function back() {
+    if (pending.current) return;
+    if (step === 'reset') { clearFields(); setStep('request'); return; }
+    close(step === 'done' ? email : undefined);
+  }
+  async function submit(reset: boolean) {
+    if (pending.current) return;
+    const address = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return setError('Vui lòng nhập email hợp lệ.');
+    if (reset) {
+      if (code.length !== 6) return setError('Hãy nhập đủ 6 chữ số OTP.');
+      if (password.length < 8) return setError('Mật khẩu mới cần có ít nhất 8 ký tự.');
+      if (password !== repeat) return setError('Mật khẩu xác nhận chưa khớp.');
+    }
+    pending.current = true;
+    setBusy(true); setError(''); Keyboard.dismiss();
+    try {
+      if (!reset) {
+        const response = await requestApi<{retryAfter:number}>('/auth/forgot-password', 'POST', {email:address});
+        setEmail(address); setCode(''); setSeconds(response.retryAfter);
+        setUntil(Date.now() + response.retryAfter * 1000); setStep('reset');
+      } else {
+        await requestApi('/auth/reset-password', 'POST', {email:address, code, password});
+        clearFields(); setUntil(0); setStep('done');
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Chưa xử lý được yêu cầu. Hãy thử lại.');
+    } finally { pending.current = false; setBusy(false); }
+  }
+  const send = () => void submit(false);
+  const reset = () => void submit(true);
+  return <Modal transparent visible animationType="fade" onRequestClose={back}>
+    <SafeAreaView style={auth.shade}>
+      <KeyboardAvoidingView style={auth.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={auth.recoveryScroll}>
+          <View style={auth.recoveryCard}>
+            <View style={{flexDirection:'row', alignItems:'center', justifyContent:'space-between'}}>
+              <Ionicons name={step === 'done' ? 'checkmark-circle' : 'lock-closed-outline'} color="#1B7F5A" size={30} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Đóng" style={auth.back} disabled={busy}
+                onPress={() => close(step === 'done' ? email : undefined)}>
+                <Ionicons name="close" color="#0F3D2E" size={22} />
+              </Pressable>
+            </View>
+            <Text accessibilityRole="header" style={auth.heading}>{step === 'request' ? 'Quên mật khẩu?' :
+              step === 'reset' ? 'Đặt lại mật khẩu' : 'Đã đổi mật khẩu'}</Text>
+            {step === 'request' ? <>
+              <Text style={auth.description}>Nhập email đã đăng ký EduShare để nhận mã OTP.</Text>
+              <AuthInput label="Email đã đăng ký" icon="mail-outline" placeholder="Nhập địa chỉ email" email maxLength={254}
+                value={email} change={value => { if (!pending.current) setEmail(value); }} submit={send} />
+            </> : step === 'reset' ? <>
+              <Text style={auth.description}>Nếu {email} đã đăng ký tài khoản sinh viên, bạn sẽ nhận được mã có hiệu lực trong 5 phút. Hãy kiểm tra cả thư rác.</Text>
+              <TextInput accessibilityLabel="Mã OTP" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode"
+                placeholder="Mã OTP" placeholderTextColor="#637970" style={auth.otp} value={code} editable={!busy}
+                onChangeText={value => setCode(value.replace(/\D/g, '').slice(0,6))} />
+              <AuthInput label="Mật khẩu mới" icon="lock-closed-outline" placeholder="Ít nhất 8 ký tự" value={password}
+                change={setPassword} secret maxLength={128} />
+              <AuthInput label="Xác nhận mật khẩu mới" icon="lock-closed-outline" placeholder="Nhập lại mật khẩu mới"
+                value={repeat} change={setRepeat} secret maxLength={128} submit={reset} />
+              <View style={{flexDirection:'row', justifyContent:'space-between', flexWrap:'wrap'}}>
+                <Pressable accessibilityRole="button" disabled={busy} onPress={back} style={auth.forgot}><Text style={auth.link}>Đổi email</Text></Pressable>
+                <Pressable accessibilityRole="button" disabled={busy || seconds > 0} onPress={send} style={auth.forgot}>
+                  <Text style={seconds ? auth.hint : auth.link}>{seconds ? 'Gửi lại sau ' + seconds + 's' : 'Gửi lại mã'}</Text>
+                </Pressable>
+              </View>
+            </> : <Text style={auth.description}>Các phiên cũ đã đăng xuất. Hãy đăng nhập bằng mật khẩu mới.</Text>}
+            {!!error && <Text accessibilityRole="alert" style={styles.notice}>{error}</Text>}
+            <AuthButton label={busy ? 'Đang xử lý…' : step === 'request' ? 'Gửi mã OTP' : step === 'reset' ? 'Đổi mật khẩu' : 'Về đăng nhập'}
+              disabled={busy} onPress={step === 'request' ? send : step === 'reset' ? reset : back} />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  </Modal>;
+}
