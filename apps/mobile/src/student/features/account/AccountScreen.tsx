@@ -10,9 +10,9 @@ import { useFeature } from '../network/useFeature';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
 
-export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, onDeals, onWallet, onLogout, onPublish,
+export function AccountScreen({ wide, api, me, onEdit, onEducation, onSaved, onMine, onDeals, onWallet, onLogout, onPublish,
   onInbox, onReputation }: {
-  api: Api; me: User; onEdit: () => void; onEducation: () => void; onSaved: () => void; onMine: () => void;
+  wide: boolean; api: Api; me: User; onEdit: () => void; onEducation: () => void; onSaved: () => void; onMine: () => void;
   onDeals: () => void; onWallet: () => void; onLogout: () => void; onPublish: () => void;
   onInbox: () => void; onReputation: () => void;
 }) {
@@ -22,12 +22,14 @@ export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, o
   const points = balance.data?.balance ?? me.points;
   return <>
     <View style={account.header}>
-      <Text accessibilityRole="header" style={[account.title, styles.flex]}>Cá nhân &amp; Ví điểm</Text>
+      <Text accessibilityRole="header" style={[account.title, styles.flex, wide && {fontSize:26}]}>Cá nhân</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="Đổi khu vực / trường" onPress={onEducation} style={account.edit}>
         <Ionicons name="create-outline" size={16} color="#1B7F5A" />
-        <Text style={account.actionText}>Đổi khu vực / trường</Text>
+        <Text style={account.actionText}>Đổi trường / khu vực</Text>
       </Pressable>
     </View>
+    <View style={[account.layout, wide && account.columns]}>
+    <View style={[account.layout, wide && styles.flex]}>
     <View style={account.card}>
       <View style={account.row}>
         <ProfileAvatar user={me} />
@@ -40,7 +42,7 @@ export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, o
       <View style={account.stats}>
         <Stat value={reputation.data ? reputation.data.qrDeals + ' lượt' : '—'} label="Giao nhận QR" />
         <Stat value={reputation.data?.rating ? reputation.data.rating.toFixed(1) + ' ★' : '—'} label="Đánh giá uy tín" color="#99600E" />
-        <Stat value={points + ' pts'} label="EduPoints" color="#1B7F5A" />
+        <Stat value={String(me.saved.length)} label="Đã lưu" color="#1B7F5A" />
       </View>
     </View>
     {!!(balance.error || contacts.error || reputation.error) && <Pressable accessibilityRole="button" style={styles.panel}
@@ -49,6 +51,8 @@ export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, o
     </Pressable>}
     {!me.major && <AccountLink icon="school-outline" label="Bổ sung ngành học để cải thiện gợi ý" onPress={onEducation} />}
     <WalletCard balance={points} onPublish={onPublish} />
+    </View>
+    <View style={[account.layout, wide && styles.flex]}>
     <View style={account.links}>
       <AccountLink icon="mail-outline" label="Hộp thư giao dịch riêng 1-1" onPress={onInbox}
         badge={contacts.data?.length ? contacts.data.length + ' hội thoại' : undefined} />
@@ -60,7 +64,11 @@ export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, o
       <AccountLink icon="book-outline" label="Bài đăng của tôi" onPress={onMine} />
       <AccountLink icon="swap-horizontal-outline" label="Lịch sử giao dịch" onPress={onDeals} />
       <AccountLink icon="star-outline" label="Lịch sử EduPoints" onPress={onWallet} />
-      <AccountLink icon="log-out-outline" label="Đăng xuất" onPress={onLogout} />
+    </View>
+    <View style={account.links}>
+      <AccountLink icon="log-out-outline" tint="#AA3930" label="Đăng xuất" onPress={onLogout} />
+    </View>
+    </View>
     </View>
   </>;
 }
@@ -135,10 +143,12 @@ function Stat({ value, label, color = '#0F3D2E' }: { value: string; label: strin
 }
 
 const account = StyleSheet.create({
+  layout: { gap: 12, minWidth: 0 },
+  columns: { flexDirection:'row', gap:20, alignItems:'flex-start' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { color: '#10241B', fontSize: 18, fontWeight: '700' },
-  edit: { flexDirection: 'row', gap: 4, alignItems: 'center', minHeight: 36, paddingHorizontal: 9,
+  edit: { flexDirection: 'row', gap: 4, alignItems: 'center', minHeight: 42, paddingHorizontal: 10,
     borderRadius: 20, borderWidth: 1, borderColor: '#D4E4DC', backgroundColor: '#fff' },
   actionText: { color: '#0F3D2E', fontSize: 12, fontWeight: '700' },
   card: { padding: 14, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: '#E2ECE7', backgroundColor: '#fff' },

@@ -10,6 +10,8 @@ export const styles = StyleSheet.create({
   webScroll: { flex: 1, minHeight: 0 },
   webWide: { maxWidth: 1440, padding: 26, gap: 19 },
   webPage: { maxWidth: 960, padding: 24, gap: 15 },
+  webForm: { maxWidth: 810 },
+  emptyState: { backgroundColor: 'white', borderWidth: 1, borderColor: palette.line, borderRadius: 16, padding: 22, gap: 12, alignItems: 'center' },
   sitePage: { maxWidth: 600, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 18, gap: 12 },
   siteHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   siteBack: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 18,
@@ -76,5 +78,5 @@ export const styles = StyleSheet.create({
   avatar: { width: 42, height: 42, backgroundColor: '#e7d7fd', borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   picture: { width: '100%', height: 180, resizeMode: 'contain', backgroundColor: '#E0F3E8', borderRadius: 12 },
   nav: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 8, borderTopWidth: 1, borderColor: '#D8E7DF', backgroundColor: '#fff' },
-  navItem: { alignItems: 'center', gap: 3, paddingHorizontal: 4 },
+  navItem: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', gap: 3 },
 });

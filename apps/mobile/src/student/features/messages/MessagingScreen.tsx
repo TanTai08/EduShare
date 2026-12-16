@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing, PublicUser } from '../../../../../../packages/contracts';
-import { BookCover, Field } from '../../ui';
+import { BookCover, Button, Field } from '../../ui';
 import { styles } from '../../styles';
 import { HandoffProgress } from '../deals/HandoffProgress';
 import { price, type Conversation, type Deal, type Message } from '../../models';
@@ -31,8 +31,8 @@ function conversationTime(value?: string) {
   return calendarDate.format(timestamp);
 }
 
-export function InboxScreen({ desktop, contactQuery, setContactQuery, contacts, startChat, viewerId }: {
-  desktop: boolean; contactQuery: string; setContactQuery: (value: string) => void;
+export function InboxScreen({ onBrowse, contactQuery, setContactQuery, contacts, startChat, viewerId }: {
+  onBrowse: () => void; contactQuery: string; setContactQuery: (value: string) => void;
   contacts: Conversation[]; startChat: (user: PublicUser) => void; viewerId?: string;
 }) {
   return <>
@@ -43,7 +43,7 @@ export function InboxScreen({ desktop, contactQuery, setContactQuery, contacts, 
       </View>
       <View style={inbox.symbol}><Ionicons name="chatbox-ellipses-outline" size={21} color="#D9F1AE" /></View>
     </View>
-    {desktop && <Field label="Tìm cuộc trò chuyện" value={contactQuery} change={setContactQuery} />}
+    {(contacts.length > 0 || !!contactQuery) && <Field label="Tìm cuộc trò chuyện" placeholder="Tên hoặc tin nhắn gần nhất" value={contactQuery} change={setContactQuery} maxLength={100} />}
     <View style={inbox.section}>
       <Text accessibilityRole="header" style={inbox.sectionTitle}>Cuộc trò chuyện</Text>
       <Text accessibilityLabel={contacts.length + ' cuộc trò chuyện'} style={inbox.count}>{contacts.length}</Text>
@@ -66,7 +66,13 @@ export function InboxScreen({ desktop, contactQuery, setContactQuery, contacts, 
           </View>
           <Ionicons name="chevron-forward" size={16} color="#105E48" />
         </Pressable>;
-      }) : <Text style={styles.small}>{contactQuery.trim() ? 'Không tìm thấy cuộc trò chuyện.' : 'Bắt đầu trò chuyện từ trang chi tiết tài liệu.'}</Text>}
+      }) : <View style={styles.emptyState}>
+        <Ionicons name="mail-open-outline" size={28} color="#157353" />
+        <Text style={styles.bold}>{contactQuery.trim() ? 'Không tìm thấy cuộc trò chuyện' : 'Chưa có tin nhắn'}</Text>
+        {!contactQuery.trim() && <Text style={[styles.small,{textAlign:'center'}]}>Mở một cuốn sách hoặc tài liệu photo và chọn “Chat riêng 1-1” để liên hệ người đăng.</Text>}
+        {contactQuery.trim() ? <Button caption="Xóa từ khóa" alt onPress={() => setContactQuery('')} /> :
+          <Button caption="Khám phá tài liệu" alt onPress={onBrowse} />}
+      </View>}
     </View>
   </>;
 }

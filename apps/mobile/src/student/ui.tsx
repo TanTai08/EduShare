@@ -93,7 +93,7 @@ export function Nav({ icon, label, press, active, create = false }: {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={create ? undefined : { selected: active }}
     onPress={press} style={styles.navItem}>
     <View style={create ? book.create : undefined}><Ionicons name={icon} size={create ? 25 : 20} color={create ? '#fff' : active ? '#1B7F5A' : '#5C7267'} /></View>
-    {!create && <Text numberOfLines={1} style={[styles.small, active && book.active]}>{label}</Text>}
+    {!create && <Text numberOfLines={1} style={[styles.small, {fontSize:11}, active && book.active]}>{label}</Text>}
   </Pressable>;
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { type Appointment, appointmentTimestamp, formatAppointment, parseAppointment } from '../../../../../../packages/contracts/appointment';
 import { AppointmentPicker } from './AppointmentPicker';
-import { Alert, Linking, ScrollView, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { PublicUser } from '../../../../../../packages/contracts';
 import { BookCover, Button, Field } from '../../ui';
@@ -13,7 +13,7 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
   dealFilter: string; setDealFilter: (value: string) => void; visibleDeals: Deal[]; onSelectDeal: (id: string) => void;
 }) {
   return <>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.historyFilters}>
+    <View style={s.historyFilters}>
       {[
         { key: '', label: 'Tất cả' }, { key: 'requested', label: 'Chờ xác nhận' }, { key: 'scheduled', label: 'Đã hẹn' },
         { key: 'completed', label: 'Hoàn tất' }, { key: 'cancelled', label: 'Đã hủy' },
@@ -24,7 +24,7 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
           <Text style={[s.historyFilterLabel, selected && s.historyFilterLabelActive]}>{item.label}</Text>
         </Pressable>;
       })}
-    </ScrollView>
+    </View>
     <View style={s.historyList}>
       {visibleDeals.length ? visibleDeals.map(deal => {
         const tone = deal.status === 'completed' ? { icon: 'checkmark' as const, color: '#14664F', surface: '#E1F2E9' } :
@@ -46,7 +46,11 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
           </View>
           <Ionicons name="chevron-forward" size={16} color="#105E48" />
         </Pressable>;
-      }) : <Text style={styles.small}>{dealFilter ? 'Chưa có giao dịch ở trạng thái này.' : 'Chưa có giao dịch.'}</Text>}
+      }) : <View style={styles.emptyState}>
+        <Ionicons name="swap-horizontal-outline" size={26} color="#157353" />
+        <Text style={styles.bold}>{dealFilter ? 'Chưa có giao dịch ở trạng thái này' : 'Bạn chưa có giao dịch'}</Text>
+        {!!dealFilter && <Button alt caption="Xem tất cả giao dịch" onPress={() => setDealFilter('')} />}
+      </View>}
     </View>
   </>;
 }
@@ -236,11 +240,11 @@ const s = StyleSheet.create({
     color: '#7A480B', backgroundColor: '#FEF2D5', fontSize: 11, fontWeight: '800' },
   badgeDone: { color: '#146B4B', backgroundColor: '#E4F4EB' },
   badgeMuted: { color: '#526B5F', backgroundColor: '#EDF3EF' },
-  historyFilters: { flexDirection: 'row', gap: 6 },
-  historyFilter: { minHeight: 33, paddingHorizontal: 8, paddingVertical: 5, justifyContent: 'center', borderRadius: 9,
+  historyFilters: { flexDirection: 'row', flexWrap:'wrap', gap: 6 },
+  historyFilter: { minHeight: 42, flexGrow:1, alignItems:'center', paddingHorizontal: 8, paddingVertical: 5, justifyContent: 'center', borderRadius: 9,
     backgroundColor: '#fff', borderWidth: 1, borderColor: '#D9E7DF' },
   historyFilterActive: { backgroundColor: '#105E48', borderColor: '#105E48' },
-  historyFilterLabel: { color: '#36584C', fontSize: 11, fontWeight: '800' },
+  historyFilterLabel: { color: '#36584C', fontSize: 12, fontWeight: '800' },
   historyFilterLabelActive: { color: '#fff' },
   historyList: { gap: 9 },
   historyCopy: { flex: 1, minWidth: 0, gap: 4 },

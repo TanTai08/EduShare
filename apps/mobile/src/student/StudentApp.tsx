@@ -172,8 +172,9 @@ export default function EduShare() {
     if (next === page) return;
     if (page === 'chat') activeChat.current = '';
     if (next === 'register') setRegistrationStep(1);
+    const switchingForms = (next === 'login' || next === 'register') && (page === 'login' || page === 'register');
     if (next === 'home' || next === 'welcome') history.current = [];
-    else history.current.push({ page, listing: page === 'detail' ? doc : undefined,
+    else if (!switchingForms) history.current.push({ page, listing: page === 'detail' ? doc : undefined,
       person: page === 'profile' ? profilePerson : undefined });
     setNotice(''); setMessage(''); go(next);
   }
@@ -386,6 +387,7 @@ export default function EduShare() {
   }
   function openWorkspacePage(destination: Page) {
     if (!me) { secured(destination); return; }
+    if (destination === 'inbox') setContactQuery('');
     void run(async () => { await loadWorkspaceData(destination); open(destination); });
   }
   function openInbox() {
@@ -394,14 +396,14 @@ export default function EduShare() {
   function openDeal(id: string) { setSelectedDeal(id); open('dealProgress'); }
   function showDeals(destination: 'deals' | 'notifications' = 'deals') { openWorkspacePage(destination); }
   const draftKey = 'edushare:post:' + me?.id;
-  const [draftHint, setDraftHint] = useState('');
+  const [draftHint, setDraftHint] = useState<'restored' | 'error' | ''>('');
   useEffect(() => {
     if (page !== 'publish' || editing || !me || form === blank) return;
     const {title, subject, description, cost, category, condition} = form;
     const saved = {type, title, subject, description, cost, category, condition};
     const write = title || subject || description || cost || condition
       ? AsyncStorage.setItem(draftKey, JSON.stringify(saved)) : AsyncStorage.removeItem(draftKey);
-    void write.catch(() => setDraftHint('Không lưu được bản nháp trên thiết bị.'));
+    void write.catch(() => setDraftHint('error'));
   }, [page, editing, draftKey, type, form]);
   function startPublish() {
     if (page !== 'publish' && page !== 'preview') {
@@ -418,7 +420,7 @@ export default function EduShare() {
             for (const key of keys) restored[key] = draft[key];
             publishDraft.reset(restored);
             setType(draft.type);
-            setDraftHint('Đã khôi phục bản nháp. Hãy chọn lại tệp hoặc ảnh bìa.');
+            setDraftHint('restored');
           }
           open('publish');
         });
@@ -501,9 +503,9 @@ export default function EduShare() {
     if (value !== region) setDiscovery(current => ({ ...current, school: '', schoolRegion: current.schoolRegion ? value : '' }));
     setRegion(value);
   }
-  function clearCatalog() { catalog.current.y = 0; setQ(''); setFilter(''); setCategory(''); setDiscovery(initialDiscoveryFilters); setLatestOnly(false); }
+  function clearCatalog() { catalog.current.y = 0; setScope('national'); setQ(''); setFilter(''); setCategory(''); setDiscovery(initialDiscoveryFilters); setLatestOnly(false); }
   function submitSearch() {
-    setFilter(''); setCategory(''); setDiscovery(initialDiscoveryFilters); setLatestOnly(false);
+    catalog.current.y = 0; setFilter(''); setCategory(''); setDiscovery(initialDiscoveryFilters); setLatestOnly(false);
     if (page !== 'home') open('home');
   }
   function openDocumentFile(download = false) {
@@ -640,18 +642,19 @@ export default function EduShare() {
       majorId: me.majorId, specializationId: me.specializationId, customSchool: me.customSchool, customMajor: me.customMajor });
     open(destination);
   }
-  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Thư viện của tôi', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý EduShare AI', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', reportSent: 'Đã gửi báo cáo', community: 'Cộng đồng' };
+  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: editing ? 'Sửa tài liệu' : 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Thư viện của tôi', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý EduShare AI', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', reportSent: 'Đã gửi báo cáo', community: 'Cộng đồng' };
   const destinations: Destination[] = [
     { key: 'home', label: 'Trang chủ', icon: 'home-outline', open: () => { clearCatalog(); open('home'); scroll.current?.scrollTo({ y: 0 }); } },
     { key: 'saved', label: 'Thư viện', icon: 'bookmark-outline', open: () => { setLibraryFilter(''); setLibraryQuery(''); openWorkspacePage('saved'); } },
     { key: 'publish', label: 'Đăng tài liệu', icon: 'add-circle-outline', open: startPublish },
+    { key: 'deals', label: 'Giao dịch', icon: 'swap-horizontal-outline', open: () => showDeals() },
     { key: 'inbox', label: 'Tin nhắn', icon: 'chatbubble-outline', open: () => openWorkspacePage('inbox') },
     { key: 'community', label: 'Cộng đồng', icon: 'people-outline', open: () => secured('community') },
     { key: 'assistant', label: 'Trợ lý AI', icon: 'sparkles-outline', open: openAssistant },
     { key: 'account', label: 'Cá nhân', icon: 'person-outline', open: () => secured('account') },
   ];
-  const active = ['preview', 'posted'].includes(page) ? 'publish' : ['edit', 'education', 'mine', 'wallet'].includes(page) ? 'account' :
-    page === 'chat' ? 'inbox' : ['appointment', 'dealProgress', 'handoff', 'review'].includes(page) ? 'deals' : page;
+  const active = ['preview', 'posted'].includes(page) ? 'publish' : ['edit', 'education', 'mine', 'wallet', 'profile'].includes(page) ? 'account' :
+    page === 'detail' ? (history.current.at(-1)?.page === 'saved' ? 'saved' : 'home') : page === 'chat' ? 'inbox' : ['appointment', 'dealProgress', 'handoff', 'review'].includes(page) ? 'deals' : page;
   const isWidePage = ['home', 'saved'].includes(page);
   const sitePage = ['deals', 'region', 'inbox', 'community', 'account', 'edit', 'education', 'publish', 'wallet', 'detail', 'appointment', 'dealProgress', 'handoff', 'review', 'profile'].includes(page);
   const dealHeading = page === 'dealProgress' || page === 'handoff' || page === 'review';
@@ -680,7 +683,9 @@ export default function EduShare() {
   });
   const visibleDeals = !dealFilter ? deals : deals.filter(deal =>
     deal.status === dealFilter || (dealFilter === 'scheduled' && deal.status === 'waiting'));
-  const visibleContacts = desktop ? contacts.filter(user => searchable(user.name).includes(searchable(contactQuery.trim()))) : contacts;
+  const contactTerm = searchable(contactQuery.trim());
+  const visibleContacts = contactTerm ? contacts.filter(user =>
+    searchable(user.name).includes(contactTerm) || searchable(user.lastMessage?.text || '').includes(contactTerm)) : contacts;
   const relatedDeal = page === 'chat' ? deals.find(deal =>
     deal.counterparty?.id === peer.id && (!chatDocument || deal.doc === chatDocument.id) &&
       ['requested', 'scheduled', 'waiting'].includes(deal.status)) : undefined;
@@ -732,17 +737,14 @@ export default function EduShare() {
         catalog.current.y = Math.max(0, e.contentOffset.y);
         if (more === 'ready' && e.contentOffset.y + e.layoutMeasurement.height >= e.contentSize.height - 300) void loadMore();
       }} keyboardShouldPersistTaps="handled" style={styles.webScroll}
-      contentContainerStyle={[styles.content, desktop && (isWidePage ? styles.webWide : styles.webPage), sitePage && styles.sitePage]}>
+      contentContainerStyle={[styles.content, desktop && (isWidePage ? styles.webWide : styles.webPage), !desktop && sitePage && styles.sitePage, desktop && sitePage && page !== 'account' && page !== 'publish' && styles.webForm, !desktop && width < 390 && {paddingHorizontal:14}]}>
       {largeHeading && <View style={styles.pageHeading}>
         <View style={styles.siteHeading}>
           <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.pageHeadingButton}>
             <Ionicons name="arrow-back" size={18} color="#0F3D2E" />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cài đặt tài khoản" onPress={() => secured('account')} style={styles.pageHeadingButton}>
-            <Ionicons name="settings-outline" size={17} color="#0F3D2E" />
-          </Pressable>
+          <Text accessibilityRole="header" aria-level={1} style={[styles.pageHeadingTitle, styles.flex, {fontSize: desktop ? 26 : 22}]}>{heading[page]}</Text>
         </View>
-        <Text accessibilityRole="header" aria-level={1} style={styles.pageHeadingTitle}>{heading[page]}</Text>
       </View>}
       {heading[page] && !ownHeading && (desktop ? <View style={styles.webHeading}>
         <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={() => { if (!back()) open('home'); }} style={styles.webBack}><Ionicons name="arrow-back" size={19} color={palette.navy} /></Pressable>
@@ -751,10 +753,18 @@ export default function EduShare() {
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
       {page === 'home' && <DiscoveryHome viewerId={me?.id} api={api} width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
-        discovery={discovery} onDiscovery={value => { setDiscovery(value); if (value.schoolRegion) setRegion(value.schoolRegion); setLatestOnly(false); }}
+        discovery={discovery} onDiscovery={value => {
+          setDiscovery(value);
+          if (value.schoolRegion) { setRegion(value.schoolRegion); setScope('local'); }
+          else setScope('national');
+          setLatestOnly(false);
+        }}
         onSort={sort => setDiscovery(current => ({ ...current, sort }))}
         latestOnly={latestOnly} onLatest={() => setLatestOnly(value => !value)}
-        onScope={setScope} onFilter={value => { if (value && category && (value === 'digital') !== (category === pdfListingCategory)) setCategory('');
+        onScope={value => {
+          setScope(value); setLatestOnly(false);
+          if (value === 'national') setDiscovery(current => ({...current, school:'', schoolRegion:''}));
+        }} onFilter={value => { if (value && category && (value === 'digital') !== (category === pdfListingCategory)) setCategory('');
           setFilter(value); setLatestOnly(false); }}
         onCategory={value => { if (value && filter && (value === pdfListingCategory) !== (filter === 'digital')) setFilter('');
           setCategory(value); setLatestOnly(false); }}
@@ -792,7 +802,7 @@ export default function EduShare() {
           if (currentToken.current === token) setDeals(rows => rows.map(row => row._id === result._id
             ? { ...row, ...result, proposedTime: result.proposedTime, proposedBy: result.proposedBy } : row));
         })}
-        onProfile={showPeer} onCancel={() => void act(currentDeal._id, 'cancel')} onHistory={() => showDeals()} />}
+        onProfile={showPeer} onCancel={() => void act(currentDeal._id, 'cancel')} onHistory={() => history.current.at(-1)?.page === 'deals' ? goBack() : showDeals()} />}
       {page === 'handoff' && currentDeal && ['scheduled', 'waiting'].includes(currentDeal.status) && me && <>
         <DealSummary deal={currentDeal} />
         <DealQr key={currentDeal._id} api={api} deal={currentDeal} seller={currentDeal.seller === me.id}
@@ -803,20 +813,21 @@ export default function EduShare() {
       </>}
       {page === 'review' && currentDeal && <ReviewScreen deal={currentDeal} rating={rating} setRating={setRating} message={message} setMessage={setMessage} />}
       {dealHeading && !currentDeal && <Text style={styles.small}>Không tìm thấy giao dịch.</Text>}
-      {page === 'publish' && !editing && <View style={styles.panel}>
-        <Text style={styles.small}>{draftHint || 'Tự lưu nội dung nháp trên thiết bị này. Tệp và ảnh cần được chọn lại.'}</Text>
-        {!!draftHint && <Button alt caption="Tạo bản mới" onPress={() => void run(async () => {
+      {page === 'publish' && !editing && !!draftHint && <View style={styles.panel}>
+        <Text style={styles.small}>{draftHint === 'error' ? 'Không lưu được bản nháp trên thiết bị.' :
+          'Đã khôi phục bản nháp. Hãy chọn lại tệp hoặc ảnh bìa.'}</Text>
+        {draftHint === 'restored' && <Button alt caption="Tạo bản mới" onPress={() => void run(async () => {
           await AsyncStorage.removeItem(draftKey);
           setDraftHint(''); publishDraft.reset(); setType('digital'); setPublishChecked(false);
         })} />}
       </View>}
-      {(page === 'publish' || page === 'preview' || page === 'posted') && <PublishScreen page={page} region={me?.region || region} school={me?.school} form={form} aiFields={aiFields} errors={publishChecked ? validateDraft() : {}}
+      {(page === 'publish' || page === 'preview' || page === 'posted') && <PublishScreen wide={desktop && width >= 1080} editing={!!editing} busy={busy} page={page} region={me?.region || region} school={me?.school} form={form} aiFields={aiFields} errors={publishChecked ? validateDraft() : {}}
         type={type} changingLegacyMode={changingLegacyMode} chooseType={chooseType} formField={formField} onCover={() => publishDraft.chooseCover(type)}
         onCamera={Platform.OS !== 'web' ? () => publishDraft.chooseCover(type, true) : undefined}
         onReadCover={() => publishDraft.rescan(type)} onPickFile={pickDocument}
         scanBusy={scanBusy} scanning={publishDraft.phase === 'scanning'} scanError={publishDraft.phase === 'error'} scanFeedback={publishDraft.feedback}
         onBack={goBack} onSubmit={() => void submit()} onEdit={goBack} onMine={() => loadList('/documents/mine', 'mine')} />}
-      {page === 'account' && me && <AccountScreen api={api} me={me} onEdit={() => openProfileEditor('edit')}
+      {page === 'account' && me && <AccountScreen wide={desktop && width >= 1080} api={api} me={me} onEdit={() => openProfileEditor('edit')}
         onEducation={() => openProfileEditor('education')} onSaved={() => { setLibraryFilter('saved'); setLibraryQuery(''); openWorkspacePage('saved'); }}
         onMine={() => loadList('/documents/mine', 'mine')} onDeals={() => showDeals()} onWallet={() => openWorkspacePage('wallet')}
         onLogout={logout} onPublish={startPublish} onInbox={openInbox} onReputation={() => showPeer(me)} />}
@@ -824,14 +835,18 @@ export default function EduShare() {
         setName={setProfileName} educationOnly={page === 'education'} education={education} setEducation={setEducation}
         onPickAvatar={() => void run(async () => { const value = await pick(); if (value) setAvatar(value); })} />}
       {page === 'saved' && <StudentLibrary data={library} selected={libraryFilter} choose={setLibraryFilter} query={libraryQuery}
-        change={setLibraryQuery} onOpen={showListing} onBrowse={() => open('home')} width={width} />}
+        change={setLibraryQuery} onOpen={showListing} onBrowse={destinations[0].open} width={width} />}
       {page === 'mine' && (list.length ? list.map(item => <View key={item.id} style={styles.panel}>
         {card(item)}{!withAvailability(item).fulfilled && <Text>{status[item.status]}</Text>}{!!item.feedback && <Text style={styles.small}>{item.feedback}</Text>}
         {!withAvailability(item).fulfilled && (item.status === 'revision' ||
           (!isPublishedListingType(item.type) && ['approved', 'pending'].includes(item.status))) &&
           <Button caption={isPublishedListingType(item.type) ? 'Sửa và gửi lại' : 'Chọn hình thức giao dịch mới'}
             onPress={() => editListing(item)} />}
-      </View>) : <Text>Chưa có bài đăng.</Text>)}
+      </View>) : <View style={styles.emptyState}>
+        <Ionicons name="documents-outline" color="#157354" size={30} />
+        <Text style={styles.bold}>Bạn chưa đăng tài liệu nào</Text>
+        <Button caption="Đăng tài liệu đầu tiên" onPress={startPublish} />
+      </View>)}
       {page === 'wallet' && <><WalletCard balance={points.balance} onPublish={startPublish} />
         <Text style={styles.bold}>Đang tạm giữ · {points.held ?? 0} EduPoints</Text>
         <WalletHistory api={api} initial={points.entries} /></>}
@@ -839,7 +854,7 @@ export default function EduShare() {
         scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })}
         openDoc={id => void run(async () => showListing(await api<Listing>('/documents/' + id)))} />}
       {page === 'profile' && profilePerson && <PublicProfileScreen key={profilePerson.id} person={profilePerson} api={api} onOpen={showListing} />}
-      {page === 'inbox' && <InboxScreen desktop={desktop} contactQuery={contactQuery} setContactQuery={setContactQuery}
+      {page === 'inbox' && <InboxScreen onBrowse={destinations[0].open} contactQuery={contactQuery} setContactQuery={setContactQuery}
         contacts={visibleContacts} startChat={startChat} viewerId={me?.id} />}
       {page === 'report' && <>{card(doc)}<Field label="Lý do báo cáo" value={reason} change={setReason} /><Field label="Mô tả" value={message} change={setMessage} />{evidence && <Image source={{ uri: evidence }} style={styles.picture} />}<Button caption={evidence ? 'Bỏ ảnh minh chứng' : 'Thêm ảnh minh chứng'} alt onPress={() => void run(async () => setEvidence(evidence ? '' : (await pick()) || ''))} /><Button caption="Gửi báo cáo" onPress={() => void run(async () => { await api('/reports', 'POST', { doc: doc.id, reason, description: message, image: evidence || undefined }); open('reportSent'); })} /></>}
       {page === 'reportSent' && <>
@@ -894,14 +909,14 @@ export default function EduShare() {
   return <SafeAreaView style={[styles.shell, desktop && styles.webShell]}>
     {desktop ? <Workspace title={heading[page] || 'Trang chủ'} active={active} destinations={destinations} user={me} region={region}
       home={destinations[0].open} changeRegion={() => open('region')} notifications={() => showDeals('notifications')}
-      account={() => secured('account')} register={() => open('register')}
+      account={() => me ? secured('account') : secured('home')} register={() => open('register')}
       search={page === 'home' ? undefined : { value: q, change: setQ, submit: submitSearch }}>{content}</Workspace> : content}
     {!desktop && ['home', 'account', 'inbox', 'saved', 'community', 'assistant', 'deals'].includes(page) && <View style={styles.nav}>
-      <Nav icon="home-outline" label="Trang chủ" active={page === 'home'} press={() => { clearCatalog(); open('home'); }} />
+      <Nav icon="home-outline" label="Trang chủ" active={page === 'home'} press={destinations[0].open} />
       <Nav icon="people-outline" label="Cộng đồng" active={page === 'community'} press={() => secured('community')} />
       <Nav icon="add" label="Đăng tài liệu" create press={startPublish} />
       <Nav icon="sparkles-outline" label="Trợ lý AI" active={page === 'assistant'} press={openAssistant} />
-      <Nav icon="person-outline" label="Cá nhân" active={page === 'account' || page === 'saved'} press={() => secured('account')} />
+      <Nav icon="person-outline" label="Cá nhân" active={['account','saved','deals','inbox'].includes(page)} press={() => secured('account')} />
     </View>}
   </SafeAreaView>;
 

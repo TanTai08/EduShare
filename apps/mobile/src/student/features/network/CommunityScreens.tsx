@@ -104,8 +104,8 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
     <View style={feedStyle.header}>
       <View style={feedStyle.row}>
         <View style={styles.flex}>
-          <Text accessibilityRole="header" style={feedStyle.title}>Bảng tin Hỏi đáp Học tập</Text>
-          <Text style={feedStyle.subtitle}>Đăng bài hỏi bài tập, tìm giáo trình &amp; chia sẻ tài liệu</Text>
+          <Text accessibilityRole="header" style={feedStyle.title}>Cộng đồng</Text>
+          <Text style={feedStyle.subtitle}>Hỏi bài, tìm sách và chia sẻ tài liệu</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Hộp thư 1-1" onPress={inbox} style={feedStyle.inbox}>
           <Ionicons name="mail-outline" size={18} color="#0F3D2E" />
@@ -125,7 +125,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
     </View>
     <Pressable accessibilityRole="button" accessibilityLabel="Hỏi ngay" onPress={startPost} style={[feedStyle.card, feedStyle.row]}>
       <FeedAvatar user={viewer} mine />
-      <Text style={[feedStyle.subtitle, styles.flex]}>Bạn đang cần hỏi bài tập hay tìm giáo trình gì?...</Text>
+      <Text style={[feedStyle.subtitle, styles.flex]}>Bạn muốn hỏi gì hôm nay?</Text>
       <Text style={feedStyle.ask}>Hỏi ngay</Text>
     </Pressable>
     <TextInput style={feedStyle.card} accessibilityLabel="Tìm nội dung bài viết" placeholder="Tìm nội dung bài viết…" maxLength={100}
@@ -135,8 +135,19 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
     {published && <Text accessibilityLiveRegion="polite" role="status" style={feedStyle.posted}>
       Đã đăng bài viết trong {scope === 'local' ? 'khu vực ' + region : 'bảng tin Toàn quốc'}.
     </Text>}
+    {!!feed.error && <Button alt caption="Tải lại bảng tin" onPress={feed.refresh} />}
     {feed.loading && <Text style={styles.small}>Đang tải bảng tin…</Text>}
-    {feed.data?.length === 0 && <Text style={styles.small}>Chưa có bài viết trong mục này.</Text>}
+    {feed.data?.length === 0 && <View style={styles.emptyState}>
+      <Ionicons name="chatbubbles-outline" size={30} color="#157353" />
+      <Text style={styles.bold}>{query || filter ? 'Không tìm thấy bài viết' : view === 'saved' ? 'Bạn chưa lưu bài viết nào' :
+        view === 'mine' ? 'Bạn chưa đăng bài trong mục này' : 'Chưa có bài viết ở đây'}</Text>
+      {query || filter || view !== 'all' ?
+        <Button caption="Xem tất cả bài viết" alt onPress={() => {
+          setFilter(''); setPostSearch(''); setQuery(''); setView('all'); choose('');
+        }} /> : scope === 'local' ?
+        <Button caption="Xem bài viết toàn quốc" alt onPress={() => { setScope('national'); setPublished(false); choose(''); }} /> :
+        <Button caption="Viết bài đầu tiên" onPress={startPost} />}
+    </View>}
     {feed.data?.map(post => {
       const current = post.reactions.find(item => item.mine);
       const count = post.reactions.reduce((total, item) => total + item.count, 0);

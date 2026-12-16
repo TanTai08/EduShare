@@ -44,18 +44,20 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
 
     <ScrollView ref={transcript} style={s.transcript} contentContainerStyle={s.messages} keyboardShouldPersistTaps="handled"
       onContentSizeChange={() => { if (turns.length || pending) transcript.current?.scrollToEnd({ animated: true }); }}>
-      <View style={s.promptCard}>
+      {!turns.length && !pending && <View style={s.promptCard}>
         <View style={s.promptHeading}>
           <View style={s.avatar}><Ionicons name="sparkles" size={17} color="#12644D" /></View>
           <Text style={s.promptTitle}>Bạn cần hỗ trợ gì?</Text>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.prompts}>
-          {prompts.map(prompt => <Pressable key={prompt.label} accessibilityRole="button" disabled={busy}
+        <View style={s.prompts}>
+          {prompts.map(prompt => <Pressable key={prompt.label} accessibilityLabel={prompt.label} accessibilityRole="button" disabled={busy}
             onPress={() => submit(prompt.question)} style={s.prompt}>
-            <Text style={s.promptText}>{prompt.label}</Text>
+            <Ionicons name="chatbubble-outline" size={16} color="#176649" />
+            <Text style={s.promptText}>{prompt.question}</Text>
+            <Ionicons name="arrow-forward" size={16} color="#176649" />
           </Pressable>)}
-        </ScrollView>
-      </View>
+        </View>
+      </View>}
 
       {turns.map((turn, index) => <View key={index} style={s.turn}>
         <View style={s.userBubble}><Text selectable style={s.userText}>{turn.question}</Text></View>
@@ -125,11 +127,11 @@ const s = StyleSheet.create({
   messages: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: 14, padding: 14 },
   promptCard: { gap: 9, backgroundColor: '#fff', borderWidth: 1, borderColor: '#DEE9E4', padding: 11, borderRadius: 15 },
   promptHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  promptTitle: { flex: 1, color: '#17352B', fontSize: 14, fontWeight: '700' },
+  promptTitle: { flex: 1, color: '#17352B', fontSize: 18, fontWeight: '700' },
   avatar: { width: 30, height: 30, borderRadius: 10, backgroundColor: '#E0F4EA', alignItems: 'center', justifyContent: 'center' },
-  prompts: { flexDirection: 'row', gap: 7 },
-  prompt: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 15, backgroundColor: '#E3F5ED' },
-  promptText: { color: '#175842', fontSize: 12, fontWeight: '600' },
+  prompts: { gap: 8 },
+  prompt: { flexDirection:'row', alignItems:'center', gap:10, padding:12, minHeight:48, borderRadius:12, backgroundColor:'#EFF8F3' },
+  promptText: { flex:1, color: '#175842', fontSize: 14, fontWeight: '600' },
   turn: { gap: 12 },
   userBubble: { alignSelf: 'flex-end', maxWidth: '87%', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 15, backgroundColor: '#12664D' },
   userText: { color: '#fff', fontSize: 14, lineHeight: 21 },

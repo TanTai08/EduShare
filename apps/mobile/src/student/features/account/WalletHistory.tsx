@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 import type { Api } from '../../../services/api';
 import type { Point } from '../../models';
@@ -36,12 +37,24 @@ function Entries({ api, query, initial }: { api: Api; query: string; initial: Po
     return () => { active = false; };
   }, [api, before, query, retry]);
   return <>
-    {rows.map(p => <View key={p._id} style={styles.panel}>
-      <Text style={[styles.bold, {color:p.amount < 0 ? '#AB352D' : '#126846'}]}>{p.amount > 0 ? '+' : ''}{p.amount} điểm</Text>
-      <Text style={styles.body}>{p.reason}</Text>
-      {!!p.createdAt && <Text style={styles.small}>{new Date(p.createdAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</Text>}
-    </View>)}
-    {!rows.length && state === 'end' && <Text style={styles.small}>Chưa có giao dịch phù hợp.</Text>}
+    {rows.map(p => {
+      const debit = p.amount < 0;
+      const color = debit ? '#AB352D' : '#126846';
+      return <View key={p._id} style={[styles.panel, styles.row, {backgroundColor:'#fff'}]}>
+        <View style={{backgroundColor:debit ? '#FDEAE8' : '#DEF4E9', borderRadius:18, padding:8}}>
+          <Ionicons name={debit ? 'arrow-up-outline' : 'arrow-down-outline'} color={color} size={18}/>
+        </View>
+        <View style={[styles.flex, {gap:4}]}>
+          <Text style={styles.bold}>{p.reason}</Text>
+          {!!p.createdAt && <Text style={styles.small}>{new Date(p.createdAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</Text>}
+        </View>
+        <Text style={[styles.bold, {color}]}>{p.amount > 0 ? '+' : ''}{p.amount} điểm</Text>
+      </View>;
+    })}
+    {!rows.length && state === 'end' && <View style={styles.emptyState}>
+      <Ionicons name="wallet-outline" size={28} color="#157353"/>
+      <Text style={styles.bold}>Chưa có giao dịch phù hợp</Text>
+    </View>}
     {state !== 'end' && <Button alt disabled={state === 'loading'} caption={state === 'loading' ? 'Đang tải…' : state === 'error' ? 'Thử lại' : 'Xem thêm giao dịch'}
       onPress={() => state === 'error' ? setRetry(n => n+1) : setBefore(rows.at(-1)!._id)} />}
   </>;

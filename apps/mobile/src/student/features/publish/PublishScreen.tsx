@@ -16,8 +16,9 @@ const modeIcons: Record<PublishedListingType, Icon> = {
   digital: 'document-text-outline', points: 'swap-horizontal-outline', sale: 'pricetag-outline',
 };
 
-export function PublishScreen({ page, region, school, form, aiFields, errors, type, formField, chooseType, onCover, onCamera, onReadCover, onPickFile,
+export function PublishScreen({ wide, editing, busy, page, region, school, form, aiFields, errors, type, formField, chooseType, onCover, onCamera, onReadCover, onPickFile,
   scanBusy, scanning, scanError, scanFeedback, changingLegacyMode, onBack, onSubmit, onEdit, onMine }: {
+  wide: boolean; editing: boolean; busy: boolean;
   page: 'publish' | 'preview' | 'posted'; region: string; school?: string; form: typeof blank; aiFields: string[]; errors: PublishErrors; type: PublishedListingType;
   formField: (key: keyof typeof blank) => (value: string) => void; chooseType: (type: PublishedListingType) => void;
   onCover: () => void; onCamera?: () => void; onReadCover: () => void; onPickFile: () => void;
@@ -35,18 +36,20 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
         <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={publish.iconControl}>
           <Ionicons name="arrow-back" color="#124C3E" size={17} />
         </Pressable>
+        <Text accessibilityRole="header" aria-level={1} style={[publish.title, styles.flex, {fontSize:wide ? 26 : 21}]}>{editing ? 'Sửa tài liệu' : 'Đăng tài liệu mới'}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Hướng dẫn đăng tài liệu" accessibilityState={{ expanded: showHelp }}
           onPress={() => setShowHelp(value => !value)} style={publish.iconControl}>
           <Ionicons name="help-circle-outline" color="#124C3E" size={18} />
         </Pressable>
       </View>
-      <Text accessibilityRole="header" aria-level={1} style={publish.title}>Đăng tài liệu mới</Text>
-      <Text style={publish.subtitle}>Chia sẻ tài liệu học tập với cộng đồng.</Text>
+      <Text style={publish.subtitle}>{editing ? 'Kiểm tra nội dung trước khi gửi duyệt lại.' : 'Tự lưu bản nháp trên thiết bị, trừ tệp và ảnh.'}</Text>
     </View>
     {showHelp && <View style={publish.card}>
       <Text style={publish.hint}>{digital ? `Chọn tài liệu PDF, DOC hoặc DOCX có dung lượng tối đa ${pdfUploadMaxMb} MB. Chỉ chia sẻ tài liệu bạn có quyền đăng.` :
         'Dùng ảnh bìa rõ chữ để AI gợi ý thông tin. Kiểm tra lại các trường trước khi gửi duyệt.'}</Text>
     </View>}
+    <View style={wide ? styles.webSplit : styles.detailStack}>
+    <View style={[styles.detailStack, wide && styles.flex]}>
     <View style={publish.card}>
       <Text accessibilityRole="header" style={publish.cardTitle}>Hình thức chia sẻ</Text>
       <View style={publish.modes}>
@@ -122,6 +125,8 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
       {form.cover.startsWith('data:') && <CoverAction label="Quét lại" icon="scan-outline" disabled={scanBusy} onPress={onReadCover} />}
       {!!errors.cover && <Text accessibilityRole="alert" style={styles.notice}>{errors.cover}</Text>}
     </View>}
+    </View>
+    <View style={[styles.detailStack, wide && styles.flex]}>
     <View style={publish.card}>
       <Text accessibilityRole="header" style={publish.cardTitle}>Thông tin tài liệu</Text>
       {listingTextKeys.map(key => {
@@ -131,7 +136,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
         return <PublishField key={key} label={aiFields.includes(key) ? label + ' · AI' : label} value={form[key]} onChangeText={formField(key)}
           placeholder={placeholder} error={errors[key]} maxLength={max} multiline={key === 'description'} />;
       })}
-      {!digital && <PublishField label="Tình trạng độ mới sách vật lý" placeholder="Ví dụ: Mới 95%, không viết vẽ…"
+      {!digital && <PublishField label="Tình trạng tài liệu" placeholder="Ví dụ: Mới 95%, không viết vẽ…"
         value={form.condition} onChangeText={formField('condition')} error={errors.condition} maxLength={180} />}
       {!digital && <PublishField label={type === 'sale' ? 'Giá bán (VNĐ)' : 'Số điểm quy đổi'}
         placeholder={type === 'sale' ? 'Nhập giá bán' : pointsRange.min + '–' + pointsRange.max + ' điểm'}
@@ -140,10 +145,27 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
     </View>
     <View style={publish.range}>
       <Ionicons name={digital ? 'globe-outline' : 'location-outline'} color="#105E48" size={17} />
-      <Text style={publish.hint}>{digital ? 'File miễn phí toàn quốc' : 'Giao nhận nội vùng · ' + [region, school].filter(Boolean).join(' · ')}</Text>
+      <Text style={[publish.hint,styles.flex]}>{digital ? 'Tài liệu số miễn phí · Toàn quốc' : 'Giao nhận nội vùng · ' + [region, school].filter(Boolean).join(' · ')}</Text>
+    </View>
+    </View>
     </View>
   </>;
-  if (page === 'preview') return <>{!digital && !!form.cover && <Image source={{ uri: form.cover }} style={styles.picture} />}<Text style={styles.heading}>{form.title}</Text><Text>{form.subject} · {digital ? 'Tài liệu số' : category}</Text>{digital && !!form.fileName && <Text>{form.fileName}</Text>}<Text>{form.description}</Text><Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : listingLabels[type]}</Text><Button caption="Gửi bài để duyệt" onPress={onSubmit} /><Button caption="Chỉnh sửa" alt onPress={onEdit} /></>;
+  if (page === 'preview') return <>
+    <View style={publish.card}>
+      {!digital && !!form.cover && <Image source={{ uri: form.cover }} style={styles.picture} resizeMode="contain" />}
+      <Text style={publish.hint}>{form.subject} · {digital ? 'Tài liệu số' : category}</Text>
+      <Text style={styles.heading}>{form.title}</Text>
+      <Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : 'Miễn phí'}</Text>
+      <Text style={styles.body}>{form.description}</Text>
+      {!digital && <Text style={styles.body}>Tình trạng · {form.condition}</Text>}
+      <View style={publish.range}>
+        <Ionicons name={digital ? 'document-text-outline' : 'location-outline'} color="#105E48" size={18} />
+        <Text style={[publish.hint, styles.flex]}>{digital ? form.fileName || 'Tệp đã tải lên' : 'Giao nhận tại ' + region}</Text>
+      </View>
+    </View>
+    <Button caption="Gửi bài để duyệt" disabled={busy} onPress={onSubmit} />
+    <Button caption="Chỉnh sửa" alt disabled={busy} onPress={onEdit} />
+  </>;
   return <View style={styles.hero}><Ionicons name="checkmark-circle" size={50} color="#287248" /><Text style={styles.heading}>Tài liệu đang chờ duyệt</Text><Button caption="Bài đăng của tôi" onPress={onMine} /></View>;
 }
 
@@ -180,7 +202,7 @@ function PublishField({ label, error, unit, multiline, ...input }: Pick<TextInpu
 
 const publish = StyleSheet.create({
   heading: { gap: 4, paddingBottom: 2 },
-  navigation: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
+  navigation: { gap: 8, flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
   iconControl: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#fff', borderColor: '#DAE8E0', borderWidth: 1,
     alignItems: 'center', justifyContent: 'center' },
   title: { color: '#132B24', fontSize: 28, lineHeight: 34, fontWeight: '900' },

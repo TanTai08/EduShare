@@ -1,6 +1,6 @@
 import { palette } from '../components/workspacePalette';
 import type { ComponentProps, ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { PublicUser } from '../../../../packages/contracts';
 
@@ -28,7 +28,7 @@ export function Workspace({ children, title, active, destinations, user, region,
         <View style={ui.logo}><Ionicons name="book-outline" size={22} color={palette.navy} /></View>
         <Text style={ui.brandText}>EduShare</Text>
       </Pressable>
-      <View style={ui.navigation}>
+      <ScrollView style={ui.navScroll} contentContainerStyle={ui.navigation}>
         {destinations.map(item => {
           const isActive = item.key === active;
           return <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: isActive }}
@@ -37,8 +37,7 @@ export function Workspace({ children, title, active, destinations, user, region,
             <Text style={[ui.navText, isActive && ui.navTextActive]}>{item.label}</Text>
           </Pressable>;
         })}
-      </View>
-      <View style={ui.railSpacer} />
+      </ScrollView>
       <Pressable accessibilityRole="button" accessibilityLabel={'Đổi khu vực · ' + region} onPress={changeRegion} style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [ui.location, hovered && ui.navHover]}>
         <Ionicons name="location-outline" size={19} color={palette.yellow} /><View style={ui.flex}><Text style={ui.locationLabel}>Khu vực giao nhận</Text>
           <Text style={ui.locationText}>{region}</Text></View><Ionicons name="chevron-forward" size={15} color={palette.railIcon} />
@@ -49,7 +48,7 @@ export function Workspace({ children, title, active, destinations, user, region,
         <View style={ui.breadcrumb}><Text style={ui.breadcrumbLabel}>EduShare</Text><Ionicons name="chevron-forward" size={13} color={palette.muted} />
           <Text numberOfLines={1} style={ui.breadcrumbTitle}>{title}</Text></View>
         {search && <View style={ui.search}><Ionicons name="search-outline" size={19} color={palette.navy} />
-          <TextInput accessibilityLabel="Tìm tài liệu" placeholder="Tìm tài liệu, môn học hoặc trường…" returnKeyType="search"
+          <TextInput accessibilityLabel="Tìm tài liệu" placeholder="Tìm tài liệu, môn học hoặc trường…" maxLength={100} returnKeyType="search"
             placeholderTextColor={palette.muted} value={search.value} onChangeText={search.change} onSubmitEditing={search.submit} style={ui.searchInput} />
           {!!search.value && <Pressable accessibilityRole="button" accessibilityLabel="Xóa từ khóa" onPress={() => search.change('')} style={ui.clear}>
             <Ionicons name="close-circle-outline" size={18} color={palette.muted} /></Pressable>}
@@ -74,7 +73,7 @@ export function Workspace({ children, title, active, destinations, user, region,
 
 const ui = StyleSheet.create({
   workspace: { flex: 1, flexDirection: 'row', backgroundColor: palette.canvas },
-  rail: { flexBasis: 220, backgroundColor: palette.navy, padding: 15, paddingTop: 23, gap: 27 },
+  rail: { flexBasis: 220, backgroundColor: palette.navy, padding: 15, paddingTop: 20, gap: 20 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 7, paddingVertical: 4 },
   logo: { width: 38, height: 38, borderRadius: 11, backgroundColor: palette.yellow, alignItems: 'center', justifyContent: 'center' },
   brandText: { color: '#f5f8ff', fontSize: 23, fontWeight: '900', letterSpacing: -0.6 },
@@ -84,7 +83,7 @@ const ui = StyleSheet.create({
   navActive: { backgroundColor: palette.railActive },
   navText: { fontWeight: '700', color: palette.railText, fontSize: 14 },
   navTextActive: { color: '#fff' },
-  railSpacer: { flex: 1 },
+  navScroll: { flex: 1, minHeight: 0 },
   location: { minHeight: 64, backgroundColor: palette.railHover, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 11, padding: 10 },
   locationLabel: { color: palette.railIcon, fontSize: 11 },
   locationText: { color: '#fff', fontSize: 14, fontWeight: '800', marginTop: 2 },

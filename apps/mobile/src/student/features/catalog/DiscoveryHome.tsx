@@ -66,7 +66,9 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
   const filtered = !!(q.trim() || filter || category || count);
   const sortLabel = discoverySorts.find(([id]) => id === discovery.sort)?.[1];
   const openFilters = () => { Keyboard.dismiss(); setFiltersOpen(true); };
-  const basis = desktop && width >= 1280 ? '24%' : width >= 680 ? '32%' : '48.9%';
+  const basis = desktop && width >= 1280 && matches.length !== 3 ? '23.5%' : width >= 680 ? '32%' : '48.9%';
+  const showRecentShelf = newest.length > 0 && (matches.length > newest.length ||
+    newest.some(item => !matches.some(row => row.id === item.id)));
   const cardLocation = (item: Listing) => {
     const fullSchool = item.owner?.school;
     const schoolLabel = fullSchool?.includes('Việt – Hàn') ? 'ĐH VKU' : fullSchool?.includes('Đại học Bách khoa') ? 'ĐH Bách khoa' : fullSchool;
@@ -79,13 +81,13 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
       <View style={[s.scope, width < 420 && {alignSelf:'stretch'}]}>
         {(['national', 'local'] as const).map(item => <Pressable key={item} accessibilityRole="button"
           accessibilityLabel={item === 'national' ? 'Toàn quốc' : 'Nội vùng'} accessibilityState={{ selected: scope === item }}
-          aria-pressed={scope === item} onPress={() => onScope(item)} style={[s.scopeButton, width < 420 && { flex: 1 }, width < 390 && {paddingHorizontal:5}, scope === item && s.scopeActive]}>
+          aria-pressed={scope === item} onPress={() => { if (scope !== item) onScope(item); }} style={[s.scopeButton, width < 420 && { flex: 1 }, width < 390 && {paddingHorizontal:5}, scope === item && s.scopeActive]}>
           <Text style={[s.scopeText, scope === item && s.scopeTextActive]}>{item === 'national' ? 'Toàn quốc' : 'Nội vùng'}</Text>
         </Pressable>)}
       </View>
   );
   return <>
-    <View style={s.top}>
+    {!desktop && <View style={s.top}>
       <View style={s.identity}>
         <Text numberOfLines={1} style={[s.brand, width < 390 && { fontSize: width < 350 ? 17 : 20 }]}>EduShare</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={'Đổi khu vực · ' + region} style={s.location} onPress={onRegion}>
@@ -95,13 +97,13 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
         </Pressable>
       </View>
       {width >= 420 && scopePicker}
-      {!desktop && <Pressable accessibilityRole="button" accessibilityLabel="Tin nhắn" style={s.bell} onPress={onInbox}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Tin nhắn" style={s.bell} onPress={onInbox}>
         <Ionicons name="chatbubble-ellipses-outline" color="#123D31" size={21} />
-      </Pressable>}
+      </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" style={s.bell} onPress={onNotifications}>
         <Ionicons name="notifications-outline" color="#123D31" size={22} />
       </Pressable>
-    </View>
+    </View>}
 
     {width < 420 && scopePicker}
     <View style={desktop ? s.discoveryHero : undefined}>
@@ -150,6 +152,7 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
       })}
     </View>
 
+    <View style={desktop ? s.section : undefined}>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.horizontal} contentContainerStyle={s.quickFilters}>
       {quickFilters.map(item => {
         const selected = item.id === filter;
@@ -161,12 +164,14 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
         </Pressable>;
       })}
     </ScrollView>
+    {desktop && scopePicker}
+    </View>
 
     {viewerId && catalogState === 'ready' && !filtered && !latestOnly &&
       <ForYou key={[viewerId, scope, region].join(':')} api={api} region={scope === 'local' ? region : ''}
         width={width} onOpen={onOpen} cardLocation={cardLocation} />}
 
-    {catalogState === 'ready' && !!newest.length && !filtered && !latestOnly && <View style={s.group}>
+    {catalogState === 'ready' && showRecentShelf && !filtered && !latestOnly && <View style={s.group}>
       <View style={s.section}>
         <Text accessibilityRole="header" style={s.sectionTitle}>Tài liệu mới</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Xem tất cả tài liệu mới" onPress={onLatest} style={s.allRecent}>
@@ -200,8 +205,8 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
         <Text style={s.sortText}>{sortLabel}</Text><Ionicons name="chevron-down" size={12} color="#486459" />
       </Pressable>}
     </View>
-    {filtered && catalogState === 'ready' && matches.length > 0 && <View style={s.section}>
-      <Text style={s.sortText}>Đã tải {matches.length} tài liệu</Text>
+    {(filtered || scope === 'local') && catalogState === 'ready' && matches.length > 0 && <View style={s.section}>
+      <Text style={s.sortText}>{matches.length} tài liệu đã tải{discovery.schoolRegion || scope === 'local' ? ' · ' + (discovery.schoolRegion || region) : ''}</Text>
       <Pressable accessibilityRole="button" onPress={onClear} hitSlop={8}><Text style={s.cost}>Xóa bộ lọc</Text></Pressable>
     </View>}
     {catalogState === 'loading' ? <ActivityIndicator accessibilityLabel="Đang tải tài liệu" color="#14694E" /> :
@@ -212,9 +217,9 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
         return <View key={item.id} style={[s.card, { flexBasis: basis }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={item.title} onPress={() => { remember(); onOpen(item); }}
             style={({ pressed }) => pressed && s.pressed}>
-            <View style={s.art}><BookCover doc={item} /></View>
-            <View style={s.cardText}>
-              <Text numberOfLines={2} style={s.cardTitle}>{item.title}</Text>
+            <View style={[s.art, desktop && {minHeight:146}]}><BookCover doc={item} /></View>
+            <View style={[s.cardText, desktop && {padding:7, gap:5}]}>
+              <Text numberOfLines={2} style={[s.cardTitle, desktop && {fontSize:15, lineHeight:20}]}>{item.title}</Text>
               <Text numberOfLines={1} style={s.author}>{item.owner?.name || item.subject}</Text>
               <View style={s.cardMeta}>
                 <Ionicons name={outside ? 'lock-closed-outline' : 'location-outline'} size={12} color={outside ? '#95520E' : '#4D6B60'} />
@@ -231,7 +236,7 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
         </View>;
       })}</View> : <View style={s.empty}>
         <Text style={s.cardTitle}>{filtered ? 'Không tìm thấy tài liệu phù hợp' : 'Chưa có tài liệu trong mục này'}</Text>
-        {!!filtered && <Button caption="Xóa bộ lọc" alt onPress={onClear} />}
+        {(filtered || scope === 'local') && <Button caption={filtered ? 'Xóa bộ lọc' : 'Xem toàn quốc'} alt onPress={onClear} />}
       </View>}
     {filtersOpen && <DiscoveryFilters api={api} region={region} value={discovery}
       onClose={() => setFiltersOpen(false)} onApply={value => { setFiltersOpen(false); onDiscovery(value); }} />}
@@ -304,7 +309,7 @@ const s = StyleSheet.create({
   locationText: { flexShrink: 1, color: '#385C50', fontSize: 12 },
   bell: { width: 39, height: 39, alignItems: 'center', justifyContent: 'center' },
   scope: { backgroundColor: '#E2F0EA', padding: 3, flexDirection: 'row', gap: 1, borderRadius: 11 },
-  scopeButton: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8, minHeight: 33, borderRadius: 8 },
+  scopeButton: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8, minHeight: 38, borderRadius: 8 },
   scopeActive: { backgroundColor: '#fff' },
   scopeText: { color: '#315E51', fontSize: 12, fontWeight: '600' },
   scopeTextActive: { color: '#163F31', fontWeight: '800' },
@@ -316,15 +321,15 @@ const s = StyleSheet.create({
   filterSelected: { backgroundColor: '#E2F0EA' },
   counter: { color: '#175944', fontSize: 11, fontWeight: '800' },
   categoryRow: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
-  category: { flex: 1, minWidth: 0, minHeight: 108, paddingHorizontal: 4, paddingVertical: 7,
+  category: { flex: 1, minWidth: 0, minHeight: 94, paddingHorizontal: 4, paddingVertical: 7,
     alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 15 },
   categoryWide: { flexDirection: 'row', minHeight: 70, paddingHorizontal: 14, gap: 8 },
   discoveryHero: { backgroundColor: '#0F3D2E', padding: 24, borderRadius: 18, overflow: 'hidden', gap: 10 },
   heroArt: {position: 'absolute', right: 0, top: 0, width: '29%', height: '100%' },
   heroTitle: {color: '#fff', fontSize: 28, fontWeight: '800', width: '70%' },
   heroCaption: {color: '#D8F2E2', width: '70%', fontSize: 14, marginBottom: 5 },
-  categoryImage: { width: '94%', maxWidth: 75, height: 57 },
-  digitalArt: { height: 57, justifyContent: 'center', alignItems: 'center' },
+  categoryImage: { width: '94%', maxWidth: 62, height: 46 },
+  digitalArt: { height: 46, justifyContent: 'center', alignItems: 'center' },
   categoryLabel: { textAlign: 'center', color: '#182E27', fontSize: 12, lineHeight: 16, fontWeight: '800' },
   check: { position: 'absolute', top: 5, right: 5, borderRadius: 9, width: 16, height: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F2FFF8' },
   horizontal: { flexGrow: 0 },
@@ -352,10 +357,10 @@ const s = StyleSheet.create({
   card: { minWidth: 0, borderRadius: 14, padding: 7, borderColor: '#E1EBE5', borderWidth: 1, backgroundColor: '#fff' },
   pressed: { opacity: 0.76 },
   art: { borderRadius: 10, backgroundColor: '#EAF3EF', minHeight: 107, paddingVertical: 5, justifyContent: 'center', alignItems: 'center' },
-  bookmark: { position: 'absolute', right: 8, top: 8, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  bookmark: { position: 'absolute', right: 8, top: 8, width: 38, height: 38, backgroundColor:'#FFFFFFEC', borderRadius:19, alignItems: 'center', justifyContent: 'center' },
   cardText: { gap: 2, paddingHorizontal: 2, paddingTop: 6, paddingBottom: 2 },
   cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 },
-  meta: { flex: 1, color: '#4D6B60', fontSize: 10, lineHeight: 13 },
+  meta: { flex: 1, color: '#4D6B60', fontSize: 11, lineHeight: 15 },
   stars: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 3 },
   score: { color: '#89531B', fontSize: 11, fontWeight: '700' },
   author: { fontSize: 11, color: '#4D6B60' },

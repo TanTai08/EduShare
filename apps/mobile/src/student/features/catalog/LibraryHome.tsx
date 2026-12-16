@@ -89,7 +89,9 @@ export function StudentLibrary({ data, selected, choose, query, change, onOpen, 
       {!!recent.length && <Text accessibilityRole="header" style={s.sectionTitle}>Tất cả tài liệu</Text>}
       <View style={s.cards}>{rows.map(item => <ListingCard key={item.id} item={item} size={size} onOpen={() => onOpen(item)} />)}</View>
     </> : <View style={s.empty}><Ionicons name="bookmark-outline" size={26} color={palette.muted} />
-      <Text style={s.bold}>Chưa có tài liệu trong mục này.</Text><WebButton title="Khám phá tài liệu" onPress={onBrowse} /></View>}
+      <Text style={s.bold}>{query.trim() ? 'Không tìm thấy tài liệu phù hợp' : 'Chưa có tài liệu trong mục này'}</Text>
+      {query.trim() ? <WebButton title="Xóa từ khóa" onPress={() => change('')} /> :
+        <WebButton title="Khám phá tài liệu" onPress={onBrowse} />}</View>}
   </>;
 }
 
