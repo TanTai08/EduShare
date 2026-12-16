@@ -8,6 +8,7 @@ import { text } from '../../validation.js';
 import { educationFields, validateEducation } from '../academic/selection.js';
 import { credentials } from './validation.js';
 import { matchesPassword } from './password.js';
+import { mobileGoogleRoutes, mobileIdentity } from './google-mobile.js';
 import { createSession } from './session.js';
 
 export type GoogleVerifier = (token: string) => Promise<unknown>;
@@ -27,11 +28,16 @@ const profile = z.object({ name: text(90), ...educationFields });
 
 export function googleRoutes(verify?: GoogleVerifier) {
   const router = Router();
+  if (verify) router.use('/auth/google/mobile', mobileGoogleRoutes(verify));
   router.post(['/auth/google/prepare', '/auth/google'], async (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!verify) return fail(503, 'Máy chủ chưa cấu hình đăng nhập Google.');
     const { idToken } = proof.parse(req.body);
-    const result = claims.safeParse(await verify(idToken).catch(() => null));
+    const mobile = idToken.startsWith('mobile:');
+    const result = claims.safeParse(mobile ? await mobileIdentity(idToken) : await verify(idToken).catch(() => null));
+    async function consume() {
+      if (mobile && !await mobileIdentity(idToken, true)) fail(401, 'Phiên Google đã hết hạn. Hãy chọn lại tài khoản.');
+    }
     if (!result.success) return fail(401, 'Google chưa xác minh được tài khoản. Hãy chọn lại tài khoản Google.');
     const { sub, email, name, hd } = result.data;
     // A verified third-party email alone does not prove current control of that mailbox.
@@ -52,16 +58,19 @@ export function googleRoutes(verify?: GoogleVerifier) {
     let user = existing;
     if (!user) {
       const input = profile.parse(req.body);
-      user = await models.users.create({ email, googleId: sub, name: input.name, ...validateEducation(input) });
+      const education = validateEducation(input);
+      await consume();
+      user = await models.users.create({ email, googleId: sub, name: input.name, ...education });
     } else if (!user.googleId) {
       const password = credentials.shape.password.parse(req.body.password);
       if (!await matchesPassword(password, user.password)) return fail(403, 'Mật khẩu EduShare chưa đúng.');
+      await consume();
       user = await models.users.findOneAndUpdate({
         _id: user.id, email, role: 'student', status: { $ne: 'locked' }, password: user.password,
         googleId: { $exists: false },
       }, { $set: { googleId: sub } }, { new: true });
       if (!user) return fail(409, 'Không thể liên kết. Hãy thử lại.');
-    }
+    } else await consume();
     res.status(action === 'register' ? 201 : 200).json(await createSession(user));
   });
   return router;

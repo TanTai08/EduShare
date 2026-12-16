@@ -1,3 +1,4 @@
+import { hashToken } from '../src/modules/auth/session.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
@@ -74,5 +75,39 @@ test('Google sign-in for students', {skip: !port}, async t => {
     assert.equal((await post({...input,action:'login'})).status,403);
     await models.users.updateOne({_id:student.id},{$set:{status:'active',role:'admin'}});
     assert.equal((await prepare('school')).status,403);
+  });
+  await t.test('mobile Google requires the original device and consumes both the code and ticket once', async () => {
+    const page = await fetch(url + 'google/mobile');
+    assert.equal(page.headers.get('cache-control'),'no-store');
+    assert.match(await page.text(), /accounts.google.com\/gsi\/client/);
+    const verifier = hashToken(randomUUID());
+    const challenge = hashToken(verifier);
+    const iat = Math.floor(Date.now()/1000);
+    identities.set('browser',{...identity,nonce:challenge,iat,exp:iat+3600});
+    const confirm = (nonce:string) => post({challenge:nonce,idToken:'browser'},'google/mobile/confirm');
+    assert.equal((await confirm(verifier)).status,401);
+    const {code} = await (await confirm(challenge)).json();
+    assert.match(code,/^\d{6}$/);
+    const claim = (secret = verifier) => post({verifier:secret,code},'google/mobile/claim');
+    assert.equal((await claim(challenge)).status,401);
+    const {idToken} = await (await claim()).json();
+    assert.equal((await claim()).status,401);
+    assert.equal((await (await prepare(idToken)).json()).action,'login');
+    const results = await Promise.all([1,2].map(() => post({idToken,action:'login'})));
+    assert.deepEqual(results.map(r => r.status).sort(),[200,401]);
+    assert.equal((await confirm(challenge)).status,409);
+  });
+  await t.test('mobile blocks expired or repeatedly guessed codes', async () => {
+    for (const expired of [false,true]) {
+      const verifier = hashToken(randomUUID());
+      const challenge = hashToken(verifier);
+      const iat = Math.floor(Date.now()/1000);
+      identities.set('fresh',{...identity,nonce:challenge,iat,exp:iat+3600});
+      const {code} = await (await post({challenge,idToken:'fresh'},'google/mobile/confirm')).json();
+      const claim = (value:string) => post({verifier,code:value},'google/mobile/claim');
+      if (expired) await models.googleTransfers.updateOne({_id:challenge},{$set:{expires:new Date(0)}});
+      else for (let i=0;i<5;i++) assert.equal((await claim(code==='000000'?'000001':'000000')).status,401);
+      assert.equal((await claim(code)).status,401);
+    }
   });
 });
