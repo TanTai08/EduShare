@@ -12,10 +12,15 @@ export type Collection =
   | { title: 'Tài liệu mới' };
 
 export function PriceBadge({ item }: { item: Listing }) {
-  const unavailable = item.type !== 'digital' && (item.fulfilled || item.reservation);
-  const free = item.type === 'digital' || item.type === 'gift';
-  const style = unavailable ? s.inactive : free ? s.free : item.type === 'points' ? s.points : s.cash;
-  return <Text style={[s.badge, style]}>{price(item)}</Text>;
+  return <Text style={s.badge}>{price(item)}</Text>;
+}
+
+export function SeeAll({label, onPress}: {label: string; onPress: () => void}) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={'Xem tất cả ' + label}
+    hitSlop={8} onPress={onPress} style={{flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 32}}>
+    <Text style={{fontSize: 12, fontWeight: '500', color: palette.secondary}}>Xem tất cả</Text>
+    <Ionicons name="chevron-forward" size={13} color={palette.secondary} />
+  </Pressable>;
 }
 
 export function SellerRating({ rating }: {rating?: number}) {
@@ -64,11 +69,8 @@ const s = StyleSheet.create({
   meta: { flex: 1, fontSize: 12, lineHeight: 17, color: palette.muted },
   foot: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 9, marginTop: 4 },
   badge: { alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 12, overflow: 'hidden',
-    fontSize: 14, lineHeight: 20, fontWeight: '700', paddingHorizontal: 11, paddingVertical: 5 },
-  cash: { backgroundColor: '#1C1C1C', color: '#FFFFFF' },
-  points: { backgroundColor: '#FFCA28', color: '#1C1C1C' },
-  free: { backgroundColor: '#DDF6E9', color: '#106041' },
-  inactive: { backgroundColor: palette.tint, color: palette.muted },
+    fontSize: 13, lineHeight: 19, fontWeight: '600', paddingHorizontal: 11, paddingVertical: 5,
+    backgroundColor: palette.tint, color: palette.ink },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   score: { fontSize: 12, fontWeight: '600', color: palette.ink },
 });

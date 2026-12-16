@@ -2,7 +2,7 @@ import { palette } from '../../palette';
 import { useState } from 'react';
 import { type Appointment, appointmentTimestamp, formatAppointment, parseAppointment } from '../../../../../../packages/contracts/appointment';
 import { AppointmentPicker } from './AppointmentPicker';
-import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import type { PublicUser } from '../../../../../../packages/contracts';
@@ -15,7 +15,7 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
   dealFilter: string; setDealFilter: (value: string) => void; visibleDeals: Deal[]; onSelectDeal: (id: string) => void;
 }) {
   return <>
-    <View style={s.historyFilters}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.historyFilters}>
       {[
         { key: '', label: 'Tất cả' }, { key: 'requested', label: 'Chờ xác nhận' }, { key: 'scheduled', label: 'Đã hẹn' },
         { key: 'completed', label: 'Hoàn tất' }, { key: 'cancelled', label: 'Đã hủy' },
@@ -26,27 +26,37 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
           <Text style={[s.historyFilterLabel, selected && s.historyFilterLabelActive]}>{item.label}</Text>
         </Pressable>;
       })}
-    </View>
+    </ScrollView>
     <View style={s.historyList}>
       {visibleDeals.length ? visibleDeals.map(deal => {
-        const tone = deal.status === 'completed' ? { icon: 'checkmark' as const, color: palette.primaryHover, surface: palette.selected } :
-          deal.status === 'cancelled' ? { icon: 'close' as const, color: '#8D3E32', surface: '#F9EBE8' } :
-            { icon: 'time-outline' as const, color: '#75490E', surface: '#FBEDD4' };
-        const cost = deal.type === 'points' ? deal.price + ' EduPoints' : deal.type === 'sale' ? money(deal.price) : undefined;
-        return <Pressable accessibilityRole="button" accessibilityLabel={deal.document?.title || 'Tài liệu'}
-          key={deal._id} style={s.historyCard} onPress={() => onSelectDeal(deal._id)}>
-          <DealBook deal={deal} compact />
-          <View style={s.historyCopy}>
-            <Text documentTitle numberOfLines={2} style={styles.bold}>{deal.document?.title || 'Tài liệu'}</Text>
-            <View style={[s.historyBadge, { backgroundColor: tone.surface }]}>
-              <Ionicons name={tone.icon} color={tone.color} size={12} />
-              <Text style={[s.historyStatus, { color: tone.color }]}>{status[deal.status] || deal.status}</Text>
+        const cancelled = deal.status === 'cancelled';
+        const cost = deal.type === 'points' ? deal.price + ' EduPoints' : deal.type === 'sale' ? money(deal.price) :
+          deal.type === 'gift' ? 'Miễn phí' : 'Đổi sách';
+        const updated = deal.updatedAt && new Date(deal.updatedAt);
+        return <Pressable accessibilityRole="button" key={deal._id} style={s.historyCard} onPress={() => onSelectDeal(deal._id)}>
+          <View style={s.historyEnds}>
+            <View style={[s.historyBadge, { backgroundColor: cancelled ? '#FDEDE9' : palette.selected }]}>
+              <Text style={[s.historyStatus, { color: cancelled ? '#99372A' : palette.ink }]}>{status[deal.status] || deal.status}</Text>
             </View>
-            <Text numberOfLines={1} style={s.historyCounterparty}>{[deal.counterparty?.name, cost].filter(Boolean).join(' · ')}</Text>
-            {!!deal.time && <HistoryFact icon="time-outline" text={deal.time} />}
-            {!!deal.location && <HistoryFact icon="location-outline" text={deal.location} />}
+            {!!updated && <View style={s.historyFact}>
+              <Ionicons name="time-outline" size={13} color={palette.muted} />
+              <Text style={s.timestamp}>{updated.toLocaleTimeString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})} · {updated.toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</Text>
+            </View>}
           </View>
-          <Ionicons name="chevron-forward" size={16} color={palette.primaryHover} />
+          <View style={styles.row}>
+            <DealBook deal={deal} />
+            <View style={s.historyCopy}>
+              <Text documentTitle style={s.historyTitle}>{deal.document?.title || 'Tài liệu'}</Text>
+              {!!deal.counterparty && <Text style={s.historyCounterparty}>{deal.counterparty.name}</Text>}
+              {!!deal.time && <HistoryFact icon="time-outline" text={deal.time} />}
+              {!!deal.location && <HistoryFact icon="location-outline" text={deal.location} />}
+            </View>
+          </View>
+          <View style={s.historyEnds}>
+            <Text style={s.historyTitle}>{cost}</Text>
+            <View style={s.historyFact}><Text style={s.historyCounterparty}>Chi tiết</Text>
+              <Ionicons name="chevron-forward" size={14} color={palette.muted} /></View>
+          </View>
         </Pressable>;
       }) : <View style={styles.emptyState}>
         <Ionicons name="swap-horizontal-outline" size={26} color={palette.primary} />
@@ -60,7 +70,7 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
 function HistoryFact({ icon, text }: { icon: 'time-outline' | 'location-outline'; text: string }) {
   return <View style={s.historyFact}>
     <Ionicons name={icon} size={13} color={palette.muted} />
-    <Text numberOfLines={1} style={s.historyDetail}>{text}</Text>
+    <Text style={s.historyDetail}>{text}</Text>
   </View>;
 }
 
@@ -236,23 +246,26 @@ function Party({ deal }: { deal: Deal }) {
 
 const s = StyleSheet.create({
   card: { gap: 11, padding: 13, borderRadius: 16, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
-  historyCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 15, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  historyEnds: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
+  timestamp: { color: palette.muted, fontSize: 12 },
+  historyTitle: { color: palette.ink, fontSize: 14, fontWeight: '600' },
+  historyCard: { gap: 10, padding: 14, borderRadius: 15, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
   title: { fontSize: 18, lineHeight: 23, fontWeight: '700', color: palette.ink },
   badge: { alignSelf: 'flex-start', marginTop: 5, marginBottom: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10,
     color: '#7A480B', backgroundColor: '#FEF2D5', fontSize: 11, fontWeight: '800' },
   badgeDone: { color: palette.primaryHover, backgroundColor: palette.tint },
   badgeMuted: { color: palette.muted, backgroundColor: palette.tint },
-  historyFilters: { flexDirection: 'row', flexWrap:'wrap', gap: 6 },
+  historyFilters: { flexDirection: 'row', flexGrow: 1, gap: 6 },
   historyFilter: { minHeight: 42, flexGrow:1, alignItems:'center', paddingHorizontal: 8, paddingVertical: 5, justifyContent: 'center', borderRadius: 9,
     backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line },
   historyFilterActive: { backgroundColor: palette.primaryHover, borderColor: palette.primaryHover },
-  historyFilterLabel: { color: palette.muted, fontSize: 12, fontWeight: '800' },
+  historyFilterLabel: { color: palette.muted, fontSize: 12, fontWeight: '500' },
   historyFilterLabelActive: { color: '#fff' },
   historyList: { gap: 9 },
   historyCopy: { flex: 1, minWidth: 0, gap: 4 },
-  historyBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2 },
-  historyStatus: { flexShrink: 1, fontSize: 11, lineHeight: 15, fontWeight: '800' },
-  historyCounterparty: { color: palette.ink, fontSize: 12, fontWeight: '700' },
+  historyBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+  historyStatus: { flexShrink: 1, fontSize: 11, lineHeight: 15, fontWeight: '500' },
+  historyCounterparty: { color: palette.secondary, fontSize: 13, fontWeight: '400' },
   historyFact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   historyDetail: { flex: 1, color: palette.muted, fontSize: 11 },
   payment: { color: palette.muted, fontSize: 12, lineHeight: 17, fontWeight: '600' },

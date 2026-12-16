@@ -63,13 +63,13 @@ export function EducationFields({ value, change, onReadyChange, compact = false,
 
   const regionFields = <View style={s.group}>
     <View style={s.row}><Ionicons name="location-outline" size={17} color={palette.primary} />
-      <Text style={s.cardTitle}>Khu vực (Tỉnh/Thành)</Text></View>
+      <Text style={s.cardTitle}>{compact ? 'Tỉnh / Thành phố' : 'Khu vực (Tỉnh/Thành)'}</Text></View>
     <Choice label="Khu vực" placeholder="Chọn tỉnh hoặc thành phố" items={academicRegions} value={value.region} choose={chooseRegion} />
   </View>;
   const schoolFields = <View style={s.group}>
     <View style={s.row}>
       <Ionicons name="business-outline" size={17} color={palette.primary} />
-      <Text style={s.cardTitle}>Trường học{selectedRegion ? ' · ' + selectedRegion.name : ''}</Text>
+      <Text style={s.cardTitle}>Trường học{!compact && selectedRegion ? ' · ' + selectedRegion.name : ''}</Text>
     </View>
     {!customSchool && <Choice key={value.region} label="Trường / cơ sở" placeholder="Chọn trường hoặc cơ sở"
       items={schools.rows} value={value.schoolId} disabled={!schools.rows.length || schools.loading || !!schools.error}
@@ -102,8 +102,12 @@ export function EducationFields({ value, change, onReadyChange, compact = false,
       clearable choose={specializationId => change({ ...value, specializationId: specializationId || undefined })} />}
   </View>;
   return <View style={s.fields}>
-    <View style={s.card}>{identity}{regionFields}</View>
-    <View style={s.card}>{schoolFields}{compact && majorFields}</View>
+    <View style={compact ? s.personal : s.card}>
+      {compact && <Text style={s.section}>Thông tin cá nhân</Text>}
+      {identity}{regionFields}</View>
+    <View style={compact ? s.study : s.card}>
+      {compact && <Text style={s.section}>Thông tin học tập</Text>}
+      {schoolFields}{compact && majorFields}</View>
     {!compact && <View style={s.card}>{majorFields}</View>}
   </View>;
 }
@@ -159,6 +163,9 @@ function Choice({ label, placeholder, items, value, choose, disabled, clearable,
 }
 
 const s = StyleSheet.create({
+  section: { color: palette.ink, fontSize: 17, fontWeight: '600' },
+  personal: { gap: 11, paddingBottom: 16, borderBottomWidth: 1, borderColor: palette.line },
+  study: { gap: 11 },
   card: { padding: 12, gap: 8, borderRadius: 16, backgroundColor: '#fff', borderColor: palette.line, borderWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   cardTitle: { color: palette.ink, fontSize: 14, fontWeight: '700', flexShrink: 1 },

@@ -1,3 +1,4 @@
+import { MyPosts, NewPostButton } from './features/account/MyPosts';
 import { CollectionRows, type Collection } from './features/catalog/CollectionRows';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect,useRef,useState } from 'react';
@@ -681,10 +682,10 @@ export default function EduShare() {
   const active = ['preview', 'posted'].includes(page) ? 'publish' : ['edit', 'education', 'mine', 'wallet', 'profile'].includes(page) ? 'account' :
     page === 'detail' ? (history.current.at(-1)?.page === 'saved' ? 'saved' : 'home') : page === 'chat' ? 'inbox' : ['appointment', 'dealProgress', 'handoff', 'review'].includes(page) ? 'deals' : page;
   const isWidePage = ['home', 'saved'].includes(page);
-  const sitePage = ['deals', 'region', 'inbox', 'community', 'account', 'edit', 'education', 'publish', 'wallet', 'detail', 'appointment', 'dealProgress', 'handoff', 'review', 'profile'].includes(page);
+  const sitePage = ['mine', 'deals', 'region', 'inbox', 'community', 'account', 'edit', 'education', 'publish', 'wallet', 'detail', 'appointment', 'dealProgress', 'handoff', 'review', 'profile'].includes(page);
   const dealHeading = page === 'dealProgress' || page === 'handoff' || page === 'review';
   const compactHeading = dealHeading || page === 'profile';
-  const largeHeading = ['collection', 'deals', 'region', 'inbox', 'edit', 'education'].includes(page);
+  const largeHeading = ['collection', 'mine', 'wallet', 'deals', 'region', 'inbox', 'edit', 'education'].includes(page);
   const ownHeading = page === 'publish' || page === 'community' || page === 'account' || page === 'detail' || compactHeading || largeHeading;
   const goBack = () => { if (!back()) open('home'); };
   const saveProfile = () => {
@@ -765,7 +766,7 @@ export default function EduShare() {
       contentContainerStyle={[styles.content, desktop && (isWidePage ? styles.webWide : styles.webPage), !desktop && sitePage && styles.sitePage, desktop && sitePage && page !== 'account' && page !== 'publish' && styles.webForm, !desktop && width < 390 && {paddingHorizontal:14}]}>
       {largeHeading && <View style={styles.pageHeading}>
         <View style={styles.siteHeading}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.pageHeadingButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={[styles.pageHeadingButton, !desktop && {borderRadius: 20, borderWidth: 0, backgroundColor: palette.tint}]}>
             <Ionicons name="arrow-back" size={18} color={palette.ink} />
           </Pressable>
           <Text accessibilityRole="header" aria-level={1} style={[styles.pageHeadingTitle, styles.flex, {fontSize: desktop ? 26 : 22}]}>{heading[page]}</Text>
@@ -870,7 +871,8 @@ export default function EduShare() {
         onPickAvatar={() => void run(async () => { const value = await pick(); if (value) setAvatar(value); })} />}
       {page === 'saved' && <StudentLibrary data={library} selected={libraryFilter} choose={setLibraryFilter} query={libraryQuery}
         change={setLibraryQuery} onSave={saveListing} busy={busy} viewerRegion={viewerRegion} mobile={!desktop} onOpen={showListing} onBrowse={destinations[0].open} width={width} />}
-      {page === 'mine' && (list.length ? list.map(item => <View key={item.id} style={styles.panel}>
+      {page === 'mine' && !desktop && me && <MyPosts me={me} items={list.map(withAvailability)} onProfile={() => openProfileEditor('edit')} onOpen={showListing} onEdit={editListing} />}
+      {page === 'mine' && desktop && (list.length ? list.map(item => <View key={item.id} style={styles.panel}>
         {card(item)}{!withAvailability(item).fulfilled && <Text>{status[item.status]}</Text>}{!!item.feedback && <Text style={styles.small}>{item.feedback}</Text>}
         {!withAvailability(item).fulfilled && (item.status === 'revision' ||
           (!isPublishedListingType(item.type) && ['approved', 'pending'].includes(item.status))) &&
@@ -882,7 +884,7 @@ export default function EduShare() {
         <Button caption="Đăng tài liệu đầu tiên" onPress={startPublish} />
       </View>)}
       {page === 'wallet' && <><WalletCard balance={points.balance} onPublish={startPublish} />
-        <Text style={styles.bold}>Đang tạm giữ · {points.held ?? 0} EduPoints</Text>
+        <Text style={{fontSize:13, fontWeight:'500'}}>Đang tạm giữ · {points.held ?? 0} EduPoints</Text>
         <WalletHistory api={api} initial={points.entries} /></>}
       {page === 'community' && me && <CommunityScreen api={api} region={me.region} viewer={me} inbox={openInbox} openProfile={showPeer}
         scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })}
@@ -935,6 +937,7 @@ export default function EduShare() {
     {(page === 'edit' || page === 'education') && me && <View style={styles.siteFooter}>
       <View style={styles.siteFooterInner}><ProfileSaveButton busy={busy} onSave={saveProfile} /></View>
     </View>}
+    {page === 'mine' && !desktop && <View style={styles.siteFooter}><View style={styles.siteFooterInner}><NewPostButton onPress={startPublish} /></View></View>}
     {page === 'publish' && <View style={styles.siteFooter}>
       <View style={styles.siteFooterInner}><PublishPreviewButton onPress={previewDraft} disabled={busy || scanBusy} /></View>
     </View>}

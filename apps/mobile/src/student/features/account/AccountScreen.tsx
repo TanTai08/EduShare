@@ -88,12 +88,11 @@ export function EditProfileScreen({ me, avatar, name, setName, educationOnly, ed
   </View>;
   return <>
     {!educationOnly && <Pressable accessibilityRole="button" accessibilityLabel="Đổi ảnh đại diện" onPress={onPickAvatar} style={account.avatarEdit}>
-      <ProfileAvatar user={{ ...me, avatar }} />
-      <View style={styles.flex}>
-        <Text style={account.avatarEyebrow}>Hồ sơ của bạn</Text>
-        <Text style={account.avatarTitle}>Ảnh đại diện</Text>
+      <View>
+        <ProfileAvatar user={{ ...me, avatar }} large />
+        <View style={account.camera}><Ionicons name="camera-outline" size={19} color={palette.onAccent} /></View>
       </View>
-      <View style={account.camera}><Ionicons name="camera-outline" size={17} color={palette.selected} /></View>
+      <Text style={account.avatarTitle}>Đổi ảnh đại diện</Text>
     </Pressable>}
     <EducationFields value={education} change={setEducation} compact identity={educationOnly ? undefined : identity} />
   </>;
@@ -102,7 +101,7 @@ export function EditProfileScreen({ me, avatar, name, setName, educationOnly, ed
 export function ProfileSaveButton({ busy, onSave }: { busy: boolean; onSave: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel="Lưu thay đổi" disabled={busy} onPress={onSave}
     style={[account.save, busy && account.saveDisabled]}>
-    <Ionicons name="checkmark" color={palette.selected} size={19} /><Text style={account.saveLabel}>Lưu thay đổi</Text>
+    <Ionicons name="checkmark" color={palette.onAccent} size={19} /><Text style={account.saveLabel}>Lưu thay đổi</Text>
   </Pressable>;
 }
 
@@ -132,10 +131,10 @@ function AccountLink({ icon, label, onPress, badge, tint = palette.primary }: {
   </Pressable>;
 }
 
-function ProfileAvatar({ user }: { user: User }) {
+export function ProfileAvatar({ user, large }: { user: User; large?: boolean }) {
   const initials = user.name.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toLocaleUpperCase('vi');
-  return user.avatar ? <Image source={{ uri: user.avatar }} style={account.avatar} /> :
-    <View style={account.avatar}><Text style={account.initials}>{initials}</Text></View>;
+  return user.avatar ? <Image source={{ uri: user.avatar }} style={[account.avatar, large && account.largeAvatar]} /> :
+    <View style={[account.avatar, large && account.largeAvatar]}><Text style={account.initials}>{initials}</Text></View>;
 }
 
 function Stat({ value, label, color = palette.ink }: { value: string; label: string; color?: string }) {
@@ -158,18 +157,18 @@ const account = StyleSheet.create({
   meta: { color: palette.muted, fontSize: 12, lineHeight: 17 },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: palette.primary, alignItems: 'center', justifyContent: 'center' },
   initials: { fontSize: 17, fontWeight: '800', color: '#fff' },
-  avatarEdit: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 14, borderRadius: 18, backgroundColor: palette.navy },
-  avatarEyebrow: { color: '#D8EEAA', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
-  avatarTitle: { color: '#fff', fontSize: 17, fontWeight: '700', marginTop: 2 },
-  camera: { width: 38, height: 38, borderRadius: 11, justifyContent: 'center', alignItems: 'center', backgroundColor: palette.primary },
+  avatarEdit: { alignItems: 'center', gap: 8, alignSelf: 'center', paddingVertical: 4 },
+  largeAvatar: { width: 106, height: 106, borderRadius: 53, borderWidth: 3, borderColor: palette.accent },
+  avatarTitle: { color: palette.ink, fontSize: 14, fontWeight: '600' },
+  camera: { position: 'absolute', bottom: 0, right: 0, width: 36, height: 36, borderWidth: 2, borderColor: '#fff', borderRadius: 18, justifyContent: 'center', alignItems: 'center', backgroundColor: palette.accent },
   nameField: { gap: 6 },
   nameLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   nameBox: { minHeight: 43, paddingHorizontal: 11, alignItems: 'center', flexDirection: 'row', gap: 8,
-    borderWidth: 1, borderColor: palette.line, borderRadius: 12, backgroundColor: palette.tint },
+    borderRadius: 12, backgroundColor: palette.tint },
   nameInput: { flex: 1, minWidth: 0, paddingVertical: 8, color: palette.ink, fontSize: 14 },
-  save: { minHeight: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 12, backgroundColor: palette.primaryHover },
+  save: { minHeight: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 12, backgroundColor: palette.accent },
   saveDisabled: { opacity: 0.5 },
-  saveLabel: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  saveLabel: { color: palette.onAccent, fontSize: 15, fontWeight: '600' },
   stats: { flexDirection: 'row', gap: 7, borderTopWidth: 1, borderColor: palette.tint, paddingTop: 9 },
   stat: { flex: 1, minWidth: 0, alignItems: 'center', padding: 7, borderRadius: 13, backgroundColor: palette.search },
   statValue: { fontWeight: '800', fontSize: 14 },

@@ -1,4 +1,4 @@
-import { PriceBadge, SellerRating, type Collection } from './CollectionRows';
+import { SeeAll, PriceBadge, SellerRating, type Collection } from './CollectionRows';
 import { MobileListing, MobileShelf, MobileCategories, RecentViews } from './MobileShelf';
 import { palette } from '../../palette';
 import { useFeature } from '../network/useFeature';
@@ -193,9 +193,9 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, onLibrary, vie
     {catalogState === 'ready' && showRecentShelf && !filtered && !latestOnly && <View style={s.group}>
       <View style={s.section}>
         <Text accessibilityRole="header" style={s.sectionTitle}>Tài liệu mới</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Xem tất cả tài liệu mới" onPress={desktop ? onLatest : () => onCollection({title: 'Tài liệu mới'})} style={s.allRecent}>
-          <Text style={s.allText}>{desktop ? 'Tất cả' : 'Xem tất cả'}</Text><Ionicons name="chevron-forward" color="#fff" size={13} />
-        </Pressable>
+        {desktop ? <Pressable accessibilityRole="button" accessibilityLabel="Xem tất cả tài liệu mới" onPress={onLatest} style={s.allRecent}>
+          <Text style={s.allText}>Tất cả</Text><Ionicons name="chevron-forward" color="#fff" size={13} />
+        </Pressable> : <SeeAll label="tài liệu mới" onPress={() => onCollection({title: 'Tài liệu mới'})} />}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recentRow}>
         {newest.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Tài liệu mới: ' + item.title}
@@ -305,11 +305,11 @@ function ForYou({ api, region, width, onOpen, cardLocation, onCollection }: {
   return <View style={s.group}>
     <View style={s.section}>
       <Text accessibilityRole="header" style={s.sectionTitle}><Ionicons name="sparkles-outline" size={18} color={palette.primaryHover} /> Dành cho bạn</Text>
-      {(onCollection || rows.length > 1) && <Pressable accessibilityRole="button" accessibilityLabel={onCollection ? 'Xem tất cả dành cho bạn' : undefined}
-        accessibilityState={onCollection ? undefined : { expanded }} onPress={() => onCollection
-          ? onCollection({title: 'Dành cho bạn', items: rows, batch: data?.batch}) : setExpanded(!expanded)} hitSlop={8}>
-        <Text style={s.cost}>{expanded ? 'Thu gọn' : 'Xem tất cả ›'}</Text>
-      </Pressable>}
+      {onCollection ? <SeeAll label="dành cho bạn" onPress={() => onCollection({title: 'Dành cho bạn', items: rows, batch: data?.batch})} />
+        : rows.length > 1 && <Pressable accessibilityRole="button" accessibilityState={{ expanded }}
+          onPress={() => setExpanded(!expanded)} hitSlop={8}>
+          <Text style={s.cost}>{expanded ? 'Thu gọn' : 'Xem tất cả ›'}</Text>
+        </Pressable>}
     </View>
     {!!error && <Text accessibilityRole="alert">{error}</Text>}
     {expanded ? <View style={s.group}>{cards}</View> :

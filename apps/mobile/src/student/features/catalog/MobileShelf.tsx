@@ -6,7 +6,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { bookListingCategory, pdfListingCategory, photoListingCategory, type Listing } from '../../../../../../packages/contracts';
 import { Text } from '../../../components/Typography';
 import type { Api } from '../../../services/api';
-import { PriceBadge, type Collection } from './CollectionRows';
+import { SeeAll, PriceBadge, type Collection } from './CollectionRows';
 import { palette } from '../../palette';
 import { BookArt, BookCover, type BookmarkProps } from '../../ui';
 import { useFeature } from '../network/useFeature';
@@ -82,10 +82,7 @@ export function RecentViews({viewerId, api, onOpen, onCollection}: Actions & {
   return <View style={{gap: 12, marginVertical: 5}}>
     <View style={s.byline}>
       <Text accessibilityRole="header" style={[s.heading, {flex: 1}]}>Đã xem gần đây</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Xem tất cả đã xem gần đây" hitSlop={8}
-        style={s.byline} onPress={() => onCollection({title: 'Đã xem gần đây', items})}>
-        <Text style={s.meta}>Xem tất cả</Text><Feather name="chevron-right" color={palette.ink} size={14} />
-      </Pressable>
+      <SeeAll label="đã xem gần đây" onPress={() => onCollection({title: 'Đã xem gần đây', items})} />
     </View>
     {items.slice(0, 2).map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Xem lại ' + item.title}
       style={s.row} onPress={() => onOpen(item)}>
