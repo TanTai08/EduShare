@@ -58,7 +58,7 @@ async function audit(actor: string, target: string, kind: string, action: string
 export async function inspectPendingPdf(id: string, verifiedContentPages?: number) {
     const doc = await models.docs.findOne({ _id: id, status: 'pending' }).select('+pdf +storedPdfUrl')
       || fail(409, 'Bài đăng đã được xử lý.');
-    if (!isPublishedListingType(doc.type)) return fail(409, 'Bài dùng hình thức cũ. Hãy yêu cầu người đăng chọn Đổi điểm hoặc Bán giá rẻ.');
+    if (!isPublishedListingType(doc.type)) return fail(409, 'Bài dùng hình thức cũ. Hãy yêu cầu người đăng chọn Đổi điểm hoặc Bán VNĐ.');
     if (doc.type === 'digital' && isWordFormat(doc.fileFormat) && !doc.fileUrl) await readingPdfBytes(doc);
     const review = doc.type === 'digital' ? await reviewPdf(doc, verifiedContentPages) : undefined;
     if (review) await preparePdfReview();

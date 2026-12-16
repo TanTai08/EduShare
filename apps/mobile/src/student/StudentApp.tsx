@@ -488,7 +488,13 @@ export default function EduShare() {
     void run(async () => {
       const { saved } = await api<{ saved: boolean }>('/documents/' + listing.id + '/save', 'POST', { saved: !me.saved.includes(listing.id) });
       libraryDirty.current = true;
-      updateUser({ ...me, saved: saved ? [...me.saved, listing.id] : me.saved.filter(id => id !== listing.id) });
+      const ids = saved ? [...me.saved, listing.id] : me.saved.filter(id => id !== listing.id);
+      updateUser({ ...me, saved: ids });
+      if (page === 'saved') setLibrary(current => ({
+        ...current, saved: ids,
+        rows: saved || current.acquired.includes(listing.id) || current.recent.includes(listing.id)
+          ? current.rows : current.rows.filter(row => row.id !== listing.id),
+      }));
     });
   }
   function reportListing() { setReason(''); setEvidence(''); secured('report'); }
@@ -648,7 +654,7 @@ export default function EduShare() {
       majorId: me.majorId, specializationId: me.specializationId, customSchool: me.customSchool, customMajor: me.customMajor });
     open(destination);
   }
-  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: editing ? 'Sửa tài liệu' : 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: 'Thư viện của tôi', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý EduShare AI', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', reportSent: 'Đã gửi báo cáo', community: 'Cộng đồng' };
+  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: editing ? 'Sửa tài liệu' : 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: !desktop && libraryFilter === 'saved' ? 'Tài liệu đã lưu' : 'Thư viện của tôi', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý EduShare AI', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', reportSent: 'Đã gửi báo cáo', community: 'Cộng đồng' };
   const destinations: Destination[] = [
     { key: 'home', label: 'Trang chủ', icon: 'home-outline', open: () => { clearCatalog(); open('home'); scroll.current?.scrollTo({ y: 0 }); } },
     { key: 'saved', label: 'Thư viện', icon: 'bookmark-outline', open: () => { setLibraryFilter(''); setLibraryQuery(''); openWorkspacePage('saved'); } },
@@ -730,7 +736,7 @@ export default function EduShare() {
       </DocumentActions>
     </> :
     <>
-    {page === 'detail' && <DocumentHeader doc={doc} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={() => saveListing(doc)} busy={busy} />}
+    {page === 'detail' && <DocumentHeader doc={doc} onReport={doc.status === 'approved' ? reportListing : undefined} saved={!!me?.saved.includes(doc.id)} onBack={goBack} onSave={() => saveListing(doc)} busy={busy} />}
     {compactHeading && <View style={[styles.siteFooterInner, styles.siteHeading]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.siteBack}>
         <Ionicons name="arrow-back" size={18} color={palette.ink} />
@@ -792,7 +798,7 @@ export default function EduShare() {
           if (!target) throw new Error('Bài đăng không còn khả dụng.');
           setList([target, ...mine.filter(row => row.id !== id)]); open('mine');
         })} />}
-      {page === 'detail' && <DocumentScreen doc={detailDocument} api={api} viewerRegion={viewerRegion} onReport={reportListing} onProfile={showPeer} />}
+      {page === 'detail' && <DocumentScreen doc={detailDocument} api={api} viewerRegion={viewerRegion} saved={!!me?.saved.includes(doc.id)} busy={busy} onSave={() => saveListing(doc)} onProfile={showPeer} />}
       {page === 'appointment' && <AppointmentForm doc={doc} place={place} appointment={appointment}
         onPlace={value => { setPlace(value); setNotice(''); }}
         onTime={value => { setAppointment(value); setNotice(''); }} />}
@@ -843,7 +849,7 @@ export default function EduShare() {
         setName={setProfileName} educationOnly={page === 'education'} education={education} setEducation={setEducation}
         onPickAvatar={() => void run(async () => { const value = await pick(); if (value) setAvatar(value); })} />}
       {page === 'saved' && <StudentLibrary data={library} selected={libraryFilter} choose={setLibraryFilter} query={libraryQuery}
-        change={setLibraryQuery} onOpen={showListing} onBrowse={destinations[0].open} width={width} />}
+        change={setLibraryQuery} onSave={saveListing} busy={busy} viewerRegion={viewerRegion} mobile={!desktop} onOpen={showListing} onBrowse={destinations[0].open} width={width} />}
       {page === 'mine' && (list.length ? list.map(item => <View key={item.id} style={styles.panel}>
         {card(item)}{!withAvailability(item).fulfilled && <Text>{status[item.status]}</Text>}{!!item.feedback && <Text style={styles.small}>{item.feedback}</Text>}
         {!withAvailability(item).fulfilled && (item.status === 'revision' ||

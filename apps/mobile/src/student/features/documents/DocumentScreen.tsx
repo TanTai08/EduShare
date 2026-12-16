@@ -1,10 +1,10 @@
 import { palette } from '../../palette';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { type Listing, type PublicUser, isPublishedListingType, listingLabels } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
-import { Avatar, BookCover } from '../../ui';
+import { Avatar, BookArt, type BookmarkProps } from '../../ui';
 import { styles } from '../../styles';
 import { price } from '../../models';
 import { useFeature } from '../network/useFeature';
@@ -15,40 +15,31 @@ type Icon = React.ComponentProps<typeof Ionicons>['name'];
 export function DocumentHeader({ doc, saved, onBack, onSave, busy, onReport }: {
   onReport?: () => void; doc: Listing; saved: boolean; onBack: () => void; onSave: () => void; busy: boolean;
 }) {
-  const titles = { digital: 'Chi tiết tài liệu', sale: 'Chi tiết tài liệu bán', points: 'Chi tiết bản in đổi điểm',
-    barter: 'Chi tiết sách đổi 1-1', gift: 'Chi tiết tài liệu tặng' };
-  const title = titles[doc.type];
   return <View style={[styles.siteHeading, detail.navigation]}>
     <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={styles.siteBack}>
       <Ionicons name="arrow-back" size={18} color={palette.ink} />
     </Pressable>
-    <Text accessibilityRole="header" style={styles.siteTitle}>{title}</Text>
+    <Text accessibilityRole="header" style={styles.siteTitle}>Chi tiết tài liệu</Text>
     {onReport && <Pressable accessibilityRole="button" accessibilityLabel="Báo cáo tài liệu" disabled={busy}
       onPress={onReport} style={styles.siteBack}><Ionicons name="flag-outline" size={17} color={palette.ink} /></Pressable>}
-    <Pressable accessibilityRole="button" accessibilityLabel={saved ? 'Bỏ lưu tài liệu' : 'Lưu tài liệu'}
+    {doc.type !== 'digital' && !onReport && <View style={styles.siteBackSpacer} />}
+    {doc.type === 'digital' && <Pressable accessibilityRole="button" accessibilityLabel={saved ? 'Bỏ lưu tài liệu' : 'Lưu tài liệu'}
       accessibilityState={{ selected: saved }} disabled={busy} onPress={onSave} style={styles.siteBack}>
       <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={17} color={palette.ink} />
-    </Pressable>
+    </Pressable>}
   </View>;
 }
 
-export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: {
-  doc: Listing; api: Api; viewerRegion: string; onReport: () => void; onProfile: (owner: PublicUser) => void;
+export function DocumentScreen({ doc, api, viewerRegion, onProfile, ...bookmark }: BookmarkProps & {
+  doc: Listing; api: Api; viewerRegion: string; onProfile: (owner: PublicUser) => void;
 }) {
   const owner = doc.owner;
-  const coverSource = doc.coverSource;
-  const hasCover = !!doc.cover?.trim();
   const points = doc.type === 'points';
   const outside = !!owner?.region && owner.region !== viewerRegion;
   const reputation = useFeature<Reputation>(api, owner?.id && !owner.id.startsWith('sample') ? '/users/' + owner.id + '/reputation' : '').data;
   return <>
+    <BookArt key={doc.id} doc={doc} detail {...bookmark} />
     <View style={detail.card}>
-      <View style={detail.coverStage}>
-        <BookCover doc={doc} large />
-        {hasCover && coverSource ? <Text accessibilityRole="link" style={[detail.coverLabel, detail.coverLink]}
-          onPress={() => void Linking.openURL(coverSource).catch(() => {})}>Xem nguồn ảnh</Text> :
-          <Text style={detail.coverLabel}>{hasCover && !doc.coverIllustration ? 'Ảnh bìa do người đăng cung cấp' : 'Ảnh minh họa'}</Text>}
-      </View>
       <View style={styles.row}>
         <Text style={[detail.tag, points && detail.pointsTag]}>{listingLabels[doc.type]}</Text>
         <Text style={[detail.meta, styles.flex]}>{[doc.subject, owner?.region].filter(Boolean).join(' · ')}</Text>
@@ -92,7 +83,6 @@ export function DocumentScreen({ doc, api, viewerRegion, onReport, onProfile }: 
           'Thỏa thuận điểm và giờ nhận sách với người đăng.'}</Text>
       </View>
     </View>}
-    <Pressable accessibilityRole="button" onPress={onReport} style={detail.report}><Text style={detail.meta}>Báo cáo tài liệu</Text></Pressable>
   </>;
 }
 
@@ -116,10 +106,6 @@ const detail = StyleSheet.create({
   navigation: { width: '100%', maxWidth: 600, paddingHorizontal: 16, paddingVertical: 8, alignSelf: 'center' },
   card: { borderRadius: 17, gap: 9, padding: 13, borderColor: palette.line, borderWidth: 1, backgroundColor: '#fff',
     boxShadow: '0px 1px 2px #10241b0b' },
-  coverStage: { borderRadius: 12, backgroundColor: palette.tint, alignItems: 'center', justifyContent: 'center', paddingVertical: 15, gap: 8 },
-  coverLabel: { fontSize: 10, color: palette.muted, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, borderWidth: 1,
-    borderColor: palette.line, backgroundColor: '#fff' },
-  coverLink: { color: palette.primary, textDecorationLine: 'underline' },
   tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, fontWeight: '800', fontSize: 11, color: palette.primary, backgroundColor: palette.tint },
   pointsTag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, fontWeight: '700', fontSize: 11, color: '#92520C', backgroundColor: '#FEF2D5' },
   title: { fontSize: 18, lineHeight: 23, fontWeight: '600', color: palette.ink },
@@ -137,7 +123,6 @@ const detail = StyleSheet.create({
   sellerLink: { color: palette.primary, fontSize: 11, fontWeight: '700', marginTop: 2 },
   scope: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: palette.tint, borderColor: palette.railHover, borderWidth: 1, borderRadius: 13, padding: 11 },
   scopeLocked: { backgroundColor: '#FEF3C7', borderColor: '#F6DFAD' },
-  report: { paddingVertical: 7, alignSelf: 'flex-start' },
   actions: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, minWidth: 0, minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 7,
     paddingVertical: 6, borderWidth: 1, borderRadius: 12 },

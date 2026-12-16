@@ -1,3 +1,4 @@
+import { MobileListing } from './MobileShelf';
 import { PdfCover } from '../documents/PdfCover';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';
@@ -57,7 +58,8 @@ const libraryFilters = [
   { key: 'digital', label: 'Miễn phí' }, { key: 'points', label: 'Đổi điểm' },
 ];
 const normalize = (value: string) => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
-export function StudentLibrary({ data, selected, choose, query, change, onOpen, onBrowse, width }: {
+export function StudentLibrary({ data, selected, choose, query, change, onOpen, onBrowse, width, onSave, busy, mobile, viewerRegion }: {
+  onSave: (item: Listing) => void; busy: boolean; mobile: boolean; viewerRegion: string;
   data: LibraryData; selected: string; choose: (key: string) => void; query: string; change: (value: string) => void;
   onOpen: (row: Listing) => void; onBrowse: () => void; width: number;
 }) {
@@ -76,10 +78,10 @@ export function StudentLibrary({ data, selected, choose, query, change, onOpen, 
   const size = listingCardBasis(width);
   return <>
     <View style={s.catalogHeader}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={width < 760 ? {width:"100%"} : {flexGrow:0}} contentContainerStyle={{gap:8}}>
+      {!mobile && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}} contentContainerStyle={{gap:8}}>
       {libraryFilters.map(item => <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected: selected === item.key }}
         onPress={() => choose(item.key)} style={[s.categoryButton, selected === item.key && s.active]}><Text style={s.bold}>{item.label}</Text></Pressable>)}
-      </ScrollView>
+      </ScrollView>}
       <TextInput accessibilityLabel="Tìm trong thư viện" placeholder="Tìm trong thư viện…" placeholderTextColor={palette.muted}
         value={query} onChangeText={change} style={s.librarySearch} />
     </View>
@@ -89,7 +91,11 @@ export function StudentLibrary({ data, selected, choose, query, change, onOpen, 
     </>}
     {rows.length ? <>
       {!!recent.length && <Text accessibilityRole="header" style={s.sectionTitle}>Tất cả tài liệu</Text>}
-      <View style={s.cards}>{rows.map(item => <ListingCard mobile={width < 900} key={item.id} item={item} size={size} onOpen={() => onOpen(item)} />)}</View>
+      {mobile ? <View style={s.mobileGrid}>{rows.map(item =>
+        <MobileListing key={item.id} item={item} saved={data.saved.includes(item.id)} busy={busy}
+          outside={item.type !== 'digital' && !!item.owner?.region && item.owner.region !== viewerRegion}
+          onOpen={() => onOpen(item)} onSave={() => onSave(item)} />)}
+      </View> : <View style={s.cards}>{rows.map(item => <ListingCard mobile={false} key={item.id} item={item} size={size} onOpen={() => onOpen(item)} />)}</View>}
     </> : <View style={s.empty}><Ionicons name="bookmark-outline" size={26} color={palette.muted} />
       <Text style={s.bold}>{query.trim() ? 'Không tìm thấy tài liệu phù hợp' : 'Chưa có tài liệu trong mục này'}</Text>
       {query.trim() ? <WebButton title="Xóa từ khóa" onPress={() => change('')} /> :
@@ -98,6 +104,7 @@ export function StudentLibrary({ data, selected, choose, query, change, onOpen, 
 }
 
 const s = StyleSheet.create({
+  mobileGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 20 },
   librarySearch: { minHeight: 37, paddingHorizontal: 12, minWidth: 166, flexGrow: 1, borderRadius: 9, backgroundColor: 'white', borderColor: palette.line, borderWidth: 1, color: palette.ink },
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.84 },

@@ -169,7 +169,7 @@ router.patch('/documents/:id', async (req, res) => {
     || fail(404, 'Chỉ sửa được bài cần bổ sung hoặc bài đang dùng hình thức cũ.');
   const usesOldMode = previous.type === 'gift' || previous.type === 'barter';
   if (usesOldMode && req.body?.type === 'digital') {
-    return fail(400, 'Hãy chọn Đổi điểm hoặc Bán giá rẻ cho bài tài liệu giấy.');
+    return fail(400, 'Hãy chọn Đổi điểm hoặc Bán VNĐ cho bài tài liệu giấy.');
   }
   const body = { ...req.body };
   const keepFile = body.type === 'digital' && !body.pdf && !body.file && !body.fileUrl

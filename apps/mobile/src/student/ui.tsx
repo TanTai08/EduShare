@@ -1,6 +1,6 @@
 import { palette } from './palette';
-import { useId } from 'react';
-import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useId, useState } from 'react';
+import { Image, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../components/Typography';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -74,8 +74,8 @@ export function PanelGradient({ from, to }: { from: string; to: string }) {
 const bookColors = {
   sale: { back: palette.primary, spine: palette.navy, accent: '#E59A24' },
 };
-export function BookCover({ doc, large = false, compact = false, fill = false }: { doc: BookCoverData; fill?: boolean; large?: boolean; compact?: boolean }) {
-  const dimensions = fill ? book.fill : compact ? book.compact : large ? book.large : book.small;
+export function BookCover({ doc, compact = false, fill = false }: { doc: BookCoverData; fill?: boolean; compact?: boolean }) {
+  const dimensions = fill ? book.fill : compact ? book.compact : book.small;
   if (doc.type === 'digital' && (doc.hasPdfThumbnail || !doc.cover?.trim())) {
     return <PdfCover doc={doc} frame={[book.frame, dimensions]} compact={compact} />;
   }
@@ -91,6 +91,31 @@ export function BookCover({ doc, large = false, compact = false, fill = false }:
       <Text numberOfLines={compact ? 1 : 3} style={book.title}>{doc.title}</Text>
     </View>);
 }
+export type BookmarkProps = { saved: boolean; onSave: () => void; busy?: boolean };
+
+export function BookArt({ doc, detail, saved, onSave, busy, onOpen }: BookmarkProps & { doc: Listing; detail?: boolean; onOpen?: () => void }) {
+  const source = doc.type === 'digital' && doc.hasPdfThumbnail ? undefined : bookImageSource(doc);
+  const [ratio, setRatio] = useState(0.76);
+  const label = detail ? 'tài liệu' : doc.title;
+  return <View style={[book.art, detail && book.detailArt]}>
+    {Platform.OS === 'web' && source?.uri ?
+      <img src={source.uri} alt={doc.title} style={{height: '82%', width: 'auto', maxWidth: '69%', objectFit: 'contain',
+        borderRadius: 5, boxShadow: '0 6px 12px #0003'}} /> :
+      <View style={[book.jacket, { aspectRatio: ratio }]}>
+        {source ? <Image source={source} resizeMode="contain" style={[book.fill, {borderRadius: 5}]}
+          onLoad={({nativeEvent}) => {
+            const size = nativeEvent.source;
+            if (size?.width && size.height) setRatio(size.width / size.height);
+          }} /> : <BookCover doc={doc} fill />}
+      </View>}
+    {onOpen && <Pressable accessibilityRole="button" accessibilityLabel={doc.title} onPress={onOpen} style={StyleSheet.absoluteFill} />}
+    <Pressable accessibilityRole="button" accessibilityLabel={(saved ? 'Bỏ lưu ' : 'Lưu ') + label}
+      accessibilityState={{selected: saved}} disabled={busy} onPress={onSave} style={book.bookmark}>
+      <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={detail ? 22 : 18} color={palette.ink} />
+    </Pressable>
+  </View>;
+}
+
 const navIcons = { home: 'home', people: 'users', person: 'user', add: 'plus' } as const;
 export function Nav({ icon, label, press, active, create = false }: {
   icon: keyof typeof navIcons | 'sparkles'; label: string; press: () => void; active?: boolean; create?: boolean;
@@ -113,7 +138,10 @@ const book = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
   compact: { width: 42, height: 52, padding: 5, paddingLeft: 8 },
   small: { width: 73, height: 91 },
-  large: { width: 104, height: 131 },
+  art: { backgroundColor: palette.search, borderRadius: 18, alignItems: 'center', justifyContent: 'center', aspectRatio: 1.16, marginBottom: 4 },
+  detailArt: { aspectRatio: 1.55, maxHeight: 320, width: '100%' },
+  jacket: { height: '82%', maxWidth: '69%', borderRadius: 5, boxShadow: '0 6px 12px #0003' },
+  bookmark: { position: 'absolute', top: 0, right: 0, width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
   spine: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },
   circle: { position: 'absolute', width: 65, height: 65, borderRadius: 40, right: -24, bottom: -16, backgroundColor: '#ffffff24' },
   stripe: { width: 17, height: 3, borderRadius: 3 },

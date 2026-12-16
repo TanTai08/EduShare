@@ -8,7 +8,7 @@ import { Text } from '../../../components/Typography';
 import type { Api } from '../../../services/api';
 import { price } from '../../models';
 import { palette } from '../../palette';
-import { BookCover } from '../../ui';
+import { BookArt, BookCover, type BookmarkProps } from '../../ui';
 import { useFeature } from '../network/useFeature';
 
 type Actions = {
@@ -96,14 +96,14 @@ export function RecentViews({viewerId, api, onOpen}: Actions & {viewerId?: strin
   </View>;
 }
 
-export function MobileListing({ item, saved, outside, onOpen, onSave }: {
-  item: Listing; saved: boolean; outside: boolean; onOpen: () => void; onSave: () => void;
+export function MobileListing({ item, outside, onOpen, ...bookmark }: BookmarkProps & {
+  item: Listing; outside: boolean; onOpen: () => void;
 }) {
   const rated = typeof item.ownerRating === 'number' && Number.isFinite(item.ownerRating);
   return <View style={s.card}>
-    <Pressable accessibilityRole="button" accessibilityLabel={item.title} onPress={onOpen} style={s.cardBody}>
-      <View style={s.art}><View style={[s.shadow, s.cover]}><BookCover doc={item} fill /></View></View>
-      <Text documentTitle numberOfLines={2} style={s.name}>{item.title}</Text>
+    <BookArt doc={item} onOpen={onOpen} {...bookmark} />
+    <Pressable accessible={false} onPress={onOpen} style={s.cardBody}>
+      <Text documentTitle numberOfLines={2} style={[s.name, {minHeight: 40}]}>{item.title}</Text>
       <View style={s.byline}>
         <Text numberOfLines={1} style={[s.meta, {flex: 1}]}>{item.owner?.name || item.subject}</Text>
         <View style={s.rating} accessible accessibilityLabel={rated ? 'Uy tín người đăng ' + item.ownerRating + ' trên 5' : 'Chưa có đánh giá'}>
@@ -114,10 +114,6 @@ export function MobileListing({ item, saved, outside, onOpen, onSave }: {
       <Text numberOfLines={2} style={s.meta}>{item.owner?.school || 'Chưa cập nhật trường'}</Text>
       {outside && <Text numberOfLines={1} style={s.meta}>Ngoài vùng · {item.owner?.region}</Text>}
       <View style={{marginTop:'auto', paddingTop:3}}><Cost item={item} /></View>
-    </Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel={(saved ? 'Bỏ lưu ' : 'Lưu ') + item.title}
-      accessibilityState={{selected: saved}} onPress={onSave} style={s.save}>
-      <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={18} color={palette.ink} />
     </Pressable>
   </View>;
 }
@@ -138,8 +134,6 @@ const s = StyleSheet.create({
   info: { flex: 1, gap: 4 },
   card: { width: '48%', position: 'relative' },
   cardBody: { flexGrow: 1, gap: 5 },
-  art: { backgroundColor: palette.search, aspectRatio: 1.16, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  cover: { width: '53%', aspectRatio: 0.76 },
   shadow: { boxShadow: '0 5px 10px #0002', borderRadius: 8 },
   byline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 3 },
@@ -147,5 +141,4 @@ const s = StyleSheet.create({
   meta: { color: palette.muted, fontSize: 12, lineHeight: 17 },
   price: { alignSelf: 'flex-start', maxWidth: '100%', textAlign: 'center', paddingVertical: 6, paddingHorizontal: 9, backgroundColor: palette.tint,
     color: palette.ink, borderRadius: 15, overflow: 'hidden', fontSize: 12, fontWeight: '500' },
-  save: { position: 'absolute', top: 0, right: 0, width: 42, height: 42, justifyContent: 'center', alignItems: 'center' },
 });

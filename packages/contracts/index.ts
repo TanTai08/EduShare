@@ -86,7 +86,7 @@ export type DiscoveryFilters = {
 };
 
 export const listingLabels: Record<ListingType, string> = {
-  digital: 'File miễn phí', sale: 'Bán giá rẻ (VNĐ)', points: 'Đổi điểm (EduPoints)', gift: 'Tặng 0đ', barter: 'Đổi sách 1-1',
+  digital: 'File miễn phí', sale: 'Bán VNĐ', points: 'Đổi điểm (EduPoints)', gift: 'Tặng 0đ', barter: 'Đổi sách 1-1',
 };
 export type AssistantSource = Pick<Listing, 'id' | 'title'> & Partial<Pick<Listing,
   'type' | 'subject' | 'price' | 'pdfPageCount' | 'hasPdfThumbnail' | 'fileFormat' | 'cover'>> & {

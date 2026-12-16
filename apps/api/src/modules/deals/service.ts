@@ -48,7 +48,7 @@ export function createDeal(user: User, input: { doc: string; location: string; t
   return mongoose.connection.transaction(async session => {
     if (expired(input.time)) return fail(400, 'Hãy chọn giờ hẹn trong tương lai.');
     const doc = await models.docs.findOne({ _id: input.doc, status: 'approved' }).session(session) || fail(404, 'Không tìm thấy tài liệu.');
-    if ((doc.type !== 'points' && doc.type !== 'sale') || doc.owner === user.id) return fail(400, 'Chỉ đặt hẹn mới cho tài liệu Đổi điểm hoặc Bán giá rẻ.');
+    if ((doc.type !== 'points' && doc.type !== 'sale') || doc.owner === user.id) return fail(400, 'Chỉ đặt hẹn mới cho tài liệu Đổi điểm hoặc Bán VNĐ.');
     const seller = await models.users.findById(doc.owner).session(session) || fail(404, 'Không tìm thấy người đăng.');
     if (seller.status === 'locked' || seller.status === 'restricted') return fail(403, 'Người đăng hiện không nhận lịch hẹn mới.');
     if (seller.role === 'admin') return fail(403, 'Bài của tài khoản quản trị không nhận đặt hẹn.');

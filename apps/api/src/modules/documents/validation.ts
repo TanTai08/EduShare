@@ -35,7 +35,7 @@ function matchesFile(data: string, format: ReturnType<typeof documentFileFormat>
 export const listingInput = (retainingFile = false) => z.object({
   title: requiredText('title'), subject: requiredText('subject'),
   category: z.string().max(70).optional(), description: requiredText('description'),
-  type: z.enum(publishedListingTypes, { errorMap: () => ({ message: 'Chọn File miễn phí, Đổi điểm hoặc Bán giá rẻ.' }) }),
+  type: z.enum(publishedListingTypes, { errorMap: () => ({ message: 'Chọn File miễn phí, Đổi điểm hoặc Bán VNĐ.' }) }),
   price: z.number({ invalid_type_error: 'Giá bán hoặc số điểm phải là số.' }).default(0),
   cover: image.optional(), condition: text(180).optional(), fileUrl: url.optional(),
   fileName: text(160).optional(),
