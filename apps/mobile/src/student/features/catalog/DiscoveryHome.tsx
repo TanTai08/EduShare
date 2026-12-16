@@ -304,7 +304,7 @@ function ForYou({ api, region, width, onOpen, cardLocation, onCollection }: {
   </View>);
   return <View style={s.group}>
     <View style={s.section}>
-      <Text accessibilityRole="header" style={s.sectionTitle}><Ionicons name="sparkles-outline" size={18} color={palette.primaryHover} /> Dành cho bạn</Text>
+      <Text accessibilityRole="header" style={s.sectionTitle}>Dành cho bạn</Text>
       {onCollection ? <SeeAll label="dành cho bạn" onPress={() => onCollection({title: 'Dành cho bạn', items: rows, batch: data?.batch})} />
         : rows.length > 1 && <Pressable accessibilityRole="button" accessibilityState={{ expanded }}
           onPress={() => setExpanded(!expanded)} hitSlop={8}>

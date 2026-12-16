@@ -116,24 +116,42 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
           <Ionicons name="add" size={16} color={palette.onAccent} /><Text style={[feedStyle.createText, {color: palette.onAccent}]}>Đăng bài</Text>
         </Pressable>
       </View>
-      <Segments items={[{ id: 'local', label: 'Khu vực ' + region, icon: 'location-outline' },
-        { id: 'national', label: 'Toàn quốc', icon: 'globe-outline', iconColor: '#E59A24' }]}
-        value={scope} change={value => { setPublished(false); setScope(value); choose(''); }} />
+      <View style={feedStyle.row}>
+        {(['local','national'] as const).map(key => {
+          const selected = key === scope;
+          const label = key === 'local' ? region || 'Khu vực' : 'Toàn quốc';
+          return <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected}}
+            style={[feedStyle.scope, selected && feedStyle.scopeOn]} onPress={() => {setPublished(false); setScope(key); choose('');}}>
+            <Ionicons name={key === 'local' ? 'location-outline' : 'globe-outline'} size={19} color={selected ? palette.onAccent : palette.ink} />
+            <Text style={[feedStyle.scopeLabel, selected && {color: palette.onAccent}]}>{label}</Text>
+          </Pressable>;
+        })}
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={feedStyle.chips}>
-        <TopicChip label="Tất cả chủ đề" selected={!filter} select={() => { setFilter(''); choose(''); }} />
+        <TopicChip label="Tất cả" selected={!filter} select={() => { setFilter(''); choose(''); }} />
         {topicKeys.map(key => <TopicChip key={key} label={topics[key]} selected={filter === key}
           select={() => { setFilter(key); choose(''); }} />)}
       </ScrollView>
+    </View>
+    <View style={[feedStyle.row, feedStyle.search]}>
+      <Ionicons name="search-outline" color={palette.ink} size={18} />
+      <TextInput style={feedStyle.searchText} accessibilityLabel="Tìm nội dung bài viết" placeholder="Tìm nội dung bài viết" placeholderTextColor={palette.muted}
+        maxLength={100} value={postSearch} onChangeText={value => { setPostSearch(value); choose(''); }} />
     </View>
     <Pressable accessibilityRole="button" accessibilityLabel="Hỏi ngay" onPress={startPost} style={[feedStyle.card, feedStyle.row]}>
       <FeedAvatar user={viewer} mine />
       <Text style={[feedStyle.subtitle, styles.flex]}>Bạn muốn hỏi gì hôm nay?</Text>
       <Text style={feedStyle.ask}>Hỏi ngay</Text>
     </Pressable>
-    <TextInput style={feedStyle.card} accessibilityLabel="Tìm nội dung bài viết" placeholder="Tìm nội dung bài viết…" maxLength={100}
-      value={postSearch} onChangeText={value => { setPostSearch(value); choose(''); }} />
-    <Segments value={view} change={value => { setView(value); choose(''); }}
-      items={[{id:'all',label:'Tất cả'},{id:'mine',label:'Bài của tôi'},{id:'saved',label:'Đã lưu'}]} />
+    <View style={feedStyle.tabs}>
+      {[{id:'all',label:'Tất cả'}, {id:'mine',label:'Bài của tôi'}, {id:'saved',label:'Đã lưu'}].map(({id,label}) => {
+        return <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected: view === id}}
+          style={feedStyle.tab} onPress={() => {setView(id); choose('');}}>
+          <Text style={[feedStyle.tabLabel, view === id && {fontWeight:'600'}]}>{label}</Text>
+          {view === id && <View style={feedStyle.underline} />}
+        </Pressable>;
+      })}
+    </View>
     {published && <Text accessibilityLiveRegion="polite" role="status" style={feedStyle.posted}>
       Đã đăng bài viết trong {scope === 'local' ? 'khu vực ' + region : 'bảng tin Toàn quốc'}.
     </Text>}
@@ -155,14 +173,14 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
       const count = post.reactions.reduce((total, item) => total + item.count, 0);
       const expanded = selected === post.id;
       const toggle = () => choose(expanded ? '' : post.id);
-      const time = postTime(post.createdAt);
+      const time = post.createdAt && new Date(post.createdAt).toLocaleDateString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'});
       const author = post.author;
       const identity = <>
         <FeedAvatar user={author} />
         <View style={styles.flex}>
           <View style={feedStyle.authorLine}>
             <Text numberOfLines={1} style={feedStyle.author}>{author?.name || 'Sinh viên ẩn danh'}</Text>
-            {!!time && <Text style={feedStyle.time}>· {time}</Text>}
+            {!!time && <Text style={feedStyle.time}>{time}</Text>}
           </View>
           {!!author?.school && <Text numberOfLines={1} style={feedStyle.school}>{author.school}</Text>}
         </View>
@@ -184,8 +202,13 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
         </View>
         <Text style={feedStyle.body}>{post.body}</Text>
         <View style={feedStyle.summary}>
-          <Text style={feedStyle.meta}>{post.reactions.map(item => reactionEmoji[item.kind]).join('') || '👍💡❤️'} {count} lượt bày tỏ cảm xúc</Text>
-          <Pressable accessibilityRole="button" onPress={toggle}><Text style={feedStyle.meta}>{post.comments} bình luận</Text></Pressable>
+          <View style={feedStyle.fact}><Ionicons name="thumbs-up-outline" size={15} color={palette.muted} />
+            <Text style={feedStyle.meta}>{count} {post.reactions.some(item => item.kind !== 'like') ? 'cảm xúc' : 'lượt thích'}</Text>
+          </View>
+          <Pressable accessibilityRole="button" style={feedStyle.fact} onPress={toggle}>
+            <Ionicons name="chatbubble-outline" size={15} color={palette.muted} />
+            <Text style={feedStyle.meta}>{post.comments} bình luận</Text>
+          </Pressable>
         </View>
         {reactionPicker === post.id && <View style={feedStyle.reactions}>
           {reactionKeys.map(kind => <Pressable key={kind} accessibilityRole="button" accessibilityState={{ selected: current?.kind === kind }}
@@ -205,6 +228,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
             {current ? <Text>{reactionEmoji[current.kind]}</Text> : <Ionicons name="thumbs-up-outline" size={17} color={palette.muted} />}
             <Text style={feedStyle.actionText}>{current ? reactions[current.kind] : 'Thích'}</Text>
           </Pressable>
+          <View style={feedStyle.divider} />
           <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Đóng bình luận' : 'Bình luận'}
             accessibilityState={{ expanded }} aria-expanded={expanded} onPress={toggle}
             style={[feedStyle.action, expanded && feedStyle.actionActive]}>
@@ -325,7 +349,7 @@ function CommentThread({ rows, onProfile, onDoc, canPin, busy, onReply, onPin }:
         <FeedAvatar user={author} compact />
         <View style={feedStyle.authorLine}>
           <Text numberOfLines={1} style={feedStyle.commentAuthor}>{author?.name || 'Sinh viên ẩn danh'}</Text>
-          {!!time && <Text style={feedStyle.time}>· {time}</Text>}
+          {!!time && <Text style={feedStyle.time}>{time}</Text>}
         </View>
       </>;
       return <View key={item.id} style={feedStyle.commentBranch}>
@@ -382,7 +406,10 @@ function TopicChip({ label, selected, select }: { label: string; selected: boole
 }
 
 function FeedAvatar({ user, mine = false, compact = false }: { user?: PublicUser; mine?: boolean; compact?: boolean }) {
-  const initials = user?.name.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toLocaleUpperCase('vi');
+  if (!user) return <View style={[feedStyle.avatar, compact && feedStyle.commentAvatar]}>
+    <Ionicons name="person-outline" color={palette.ink} size={compact ? 15 : 19} />
+  </View>;
+  const initials = user.name.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toLocaleUpperCase('vi');
   return user?.avatar ? <Image accessibilityIgnoresInvertColors source={{ uri: user.avatar }} style={[feedStyle.avatar, compact && feedStyle.commentAvatar]} /> :
     <View style={[feedStyle.avatar, compact && feedStyle.commentAvatar, mine && feedStyle.avatarMine]}>
       <Text style={[feedStyle.author, compact && feedStyle.commentInitial, mine && feedStyle.createText]}>{initials || '?'}</Text>
@@ -439,24 +466,36 @@ export function PreviousSwapOffers({ api, userId, onCompleted }: { api: Api; use
 const feedStyle = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 6 },
   posted: { borderRadius: 12, padding: 11, backgroundColor: palette.tint, color: palette.ink, fontSize: 13, fontWeight: '700' },
-  header: { gap: 11, paddingBottom: 12, borderBottomWidth: 1, borderColor: palette.line, backgroundColor: '#fff', marginHorizontal: -16, marginTop: -12, paddingHorizontal: 16, paddingTop: 12 },
+  header: { gap: 11 },
+  scope: { flex:1, minHeight:40, flexDirection:'row', alignItems:'center', justifyContent:'center', gap:6, paddingHorizontal:6,
+    borderWidth:1, borderRadius:12, borderColor:palette.line },
+  scopeOn: { backgroundColor:palette.accent, borderColor:palette.accent },
+  scopeLabel: { flexShrink:1, fontSize:13, textAlign:'center', color:palette.ink, fontWeight:'600' },
+  search: { borderRadius:13, paddingHorizontal:12, backgroundColor:palette.search },
+  searchText: { flex:1, minHeight:43, fontSize:13, color:palette.ink },
+  tabs: { flexDirection:'row', borderBottomWidth:1, borderColor:palette.line },
+  tab: { flex:1, alignItems:'center', justifyContent:'center', minHeight:40 },
+  tabLabel: { fontSize:13, color:palette.ink },
+  underline: { position:'absolute', bottom:0, width:'65%', height:3, backgroundColor:palette.accent, borderRadius:2 },
+  fact: { flexDirection:'row', gap:5, alignItems:'center' },
+  divider: { width:1, height:18, alignSelf:'center', backgroundColor:palette.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  title: { fontSize: 17, fontWeight: '700', color: palette.ink },
-  subtitle: { fontSize: 13, lineHeight: 19, color: palette.muted, marginTop: 2 },
+  title: { fontSize: 20, fontWeight: '700', color: palette.ink },
+  subtitle: { fontSize: 12, lineHeight: 17, color: palette.muted, marginTop: 2 },
   inbox: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: palette.line, borderRadius: 20, backgroundColor: palette.canvas },
   create: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 42, paddingHorizontal: 8, borderRadius: 24, backgroundColor: palette.accent },
   createText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   chip: { minHeight: 30, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 16, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.canvas },
   chipOn: { backgroundColor: palette.navy, borderColor: palette.ink },
-  chipText: { color: palette.muted, fontSize: 12, fontWeight: '600' },
+  chipText: { color: palette.ink, fontSize: 11, fontWeight: '500' },
   chipTextOn: { color: '#fff' },
-  card: { padding: 14, gap: 11, backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line, borderRadius: 18, boxShadow: '0px 1px 2px #10241b0d' },
-  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.tint },
+  card: { padding: 12, gap: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line, borderRadius: 18, boxShadow: '0px 1px 2px #10241b0d' },
+  avatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.tint },
   avatarMine: { backgroundColor: palette.primary },
   ask: { color: palette.primary, backgroundColor: palette.tint, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 9, fontSize: 12, fontWeight: '700' },
   postTop: { alignItems: 'flex-start' },
-  authorLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 6 },
-  author: { fontSize: 14, color: palette.ink, fontWeight: '700', flexShrink: 1 },
+  authorLine: { gap: 2 },
+  author: { fontSize: 13, color: palette.ink, fontWeight: '600', flexShrink: 1 },
   time: { color: palette.muted, fontSize: 11 },
   school: { color: palette.primary, fontWeight: '600', fontSize: 11, marginTop: 2 },
   tag: { color: palette.ink, backgroundColor: palette.tint, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, fontSize: 11, fontWeight: '700' },
@@ -466,7 +505,7 @@ const feedStyle = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 5, borderTopWidth: 1, borderColor: palette.tint, paddingTop: 5 },
   action: { flex: 1, minHeight: 36, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
   actionActive: { backgroundColor: palette.tint },
-  actionText: { color: palette.muted, fontSize: 12, fontWeight: '700' },
+  actionText: { color: palette.ink, fontSize: 13, fontWeight: '500' },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   reaction: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 14, borderWidth: 1, borderColor: palette.line },
   thread: { gap: 8 },

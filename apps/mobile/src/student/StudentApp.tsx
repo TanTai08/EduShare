@@ -373,7 +373,7 @@ export default function EduShare() {
   async function pick(camera = false): Promise<string | undefined> {
     if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) throw new Error('Hãy cấp quyền camera để chụp bìa sách.');
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], base64: true, quality: 0.45 };
-    const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+    const result = camera ? await ImagePicker.launchCameraAsync({...options, cameraType: ImagePicker.CameraType.back}) : await ImagePicker.launchImageLibraryAsync(options);
     const value = result.assets?.[0];
     if (result.canceled || !value?.base64) return;
     const mime = value.base64.startsWith('/9j/') ? 'jpeg' : value.base64.startsWith('iVBORw0KGgo') ? 'png'
@@ -858,7 +858,7 @@ export default function EduShare() {
       </View>}
       {(page === 'publish' || page === 'preview' || page === 'posted') && <PublishScreen wide={desktop && width >= 1080} editing={!!editing} busy={busy} page={page} region={me?.region || region} school={me?.school} form={form} aiFields={aiFields} errors={publishChecked ? validateDraft() : {}}
         type={type} changingLegacyMode={changingLegacyMode} chooseType={chooseType} formField={formField} onCover={() => publishDraft.chooseCover(type)}
-        onCamera={Platform.OS !== 'web' ? () => publishDraft.chooseCover(type, true) : undefined}
+        onCamera={!desktop ? () => publishDraft.chooseCover(type, true) : undefined}
         onReadCover={() => publishDraft.rescan(type)} onPickFile={pickDocument}
         scanBusy={scanBusy} scanning={publishDraft.phase === 'scanning'} scanError={publishDraft.phase === 'error'} scanFeedback={publishDraft.feedback}
         onBack={goBack} onSubmit={() => void submit()} onEdit={goBack} onMine={() => loadList('/documents/mine', 'mine')} />}

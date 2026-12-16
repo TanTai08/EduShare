@@ -8,7 +8,6 @@ import { Text } from '../../../components/Typography';
 import type { Api } from '../../../services/api';
 import { SeeAll, PriceBadge, type Collection } from './CollectionRows';
 import { palette } from '../../palette';
-import { price } from '../../models';
 import { BookCover, type BookmarkProps } from '../../ui';
 import { useFeature } from '../network/useFeature';
 
@@ -120,7 +119,7 @@ export function MobileListing({ item, outside, onOpen, ...bookmark }: BookmarkPr
       {outside && <Text numberOfLines={1} style={s.meta}>Ngoài vùng · {item.owner?.region}</Text>}
     </Pressable>
     <View style={s.footer}>
-      <Text style={s.price}>{price(item)}</Text>
+      <View style={{flex: 1}}><PriceBadge item={item} /></View>
       <Pressable accessibilityRole="button" accessibilityLabel={(bookmark.saved ? 'Bỏ lưu ' : 'Lưu ') + item.title}
         accessibilityState={{selected: bookmark.saved}} disabled={bookmark.busy} onPress={bookmark.onSave} style={s.save}>
         <Ionicons name={bookmark.saved ? 'bookmark' : 'bookmark-outline'} size={18} color={palette.ink} />
@@ -146,8 +145,7 @@ const s = StyleSheet.create({
   card: { width: '48.4%', borderRadius: 16, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff', overflow: 'hidden' },
   cover: { width: '100%', aspectRatio: 1.09, backgroundColor: palette.search, overflow: 'hidden' },
   cardBody: { flexGrow: 1, paddingTop: 8, paddingHorizontal: 9, gap: 3 },
-  footer: { flexDirection: 'row', alignItems: 'center', paddingLeft: 9 },
-  price: { flex: 1, color: palette.ink, fontSize: 14, fontWeight: '500' },
+  footer: { flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingVertical: 3 },
   save: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   shadow: { boxShadow: '0 5px 10px #0002', borderRadius: 8 },
   byline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
