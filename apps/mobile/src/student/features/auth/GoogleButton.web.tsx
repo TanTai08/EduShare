@@ -7,6 +7,9 @@ type Identity = {
 };
 const identity = () => (window as Window & {google?: {accounts?: {id?: Identity}}}).google?.accounts?.id;
 let loading: Promise<void> | undefined;
+// Google Identity Services shares one callback across screens in a browser tab.
+let initialized = false;
+let receive: ((token: string) => void) | undefined;
 function load() {
   if (identity()) return Promise.resolve();
   return loading ??= new Promise<void>((resolve, reject) => {
@@ -28,17 +31,26 @@ export function GoogleButton(props: GoogleProps) {
     const element = ref.current;
     if (!element || !clientId || failed) return;
     let active = true;
+    const accept = (token: string) => {
+      if (active && !current.current.disabled && token) current.current.accept(token);
+    };
     void load().then(() => {
       if (!active) return;
       const google = identity();
       if (!google) throw new Error();
-      google.initialize({client_id: clientId, callback: ({credential}) => {
-        if (active && !current.current.disabled && credential) current.current.accept(credential);
-      }});
+      receive = accept;
+      if (!initialized) {
+        google.initialize({client_id: clientId, callback: ({credential}) => receive?.(credential)});
+        initialized = true;
+      }
       google.renderButton(element, {type:'standard', text:'continue_with', shape:'rectangular', theme:'outline',
         size:'large', locale:'vi', width: Math.min(400,element.clientWidth)});
     }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; element.replaceChildren(); };
+    return () => {
+      active = false;
+      if (receive === accept) receive = undefined;
+      element.replaceChildren();
+    };
   }, [failed]);
   if (!clientId || failed) return <GoogleMark disabled={props.disabled} press={() => {
     props.report(clientId ? 'Đang thử tải lại Google. Kiểm tra kết nối nếu nút không xuất hiện.' : notConfigured);
