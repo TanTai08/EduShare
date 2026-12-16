@@ -233,7 +233,7 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, onLibrary, vie
       matches.length ? <View style={desktop ? s.grid : s.mobileGrid}>{matches.map(item => {
         const isSaved = saved.includes(item.id);
         const outside = item.type !== 'digital' && !!item.owner?.region && item.owner.region !== viewerRegion;
-        if (!desktop) return <MobileListing key={item.id} item={item} saved={isSaved}
+        if (!desktop) return <MobileListing featured={!filtered && !latestOnly} key={item.id} item={item} saved={isSaved}
           outside={outside} onOpen={() => { remember(); onOpen(item); }} onSave={() => onSave(item)} />;
         return <View key={item.id} style={[s.card, { flexBasis: basis }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={item.title} onPress={() => { remember(); onOpen(item); }}
@@ -378,7 +378,7 @@ const s = StyleSheet.create({
   recentCover: { backgroundColor: palette.tint, borderRadius: 8, overflow: 'hidden' },
   recentBody: { flex: 1, minWidth: 0, gap: 4 },
   recentMeta: { fontSize: 11, color: palette.muted, flexShrink: 1 },
-  mobileGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 20 },
+  mobileGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '2%', rowGap: 9 },
   card: { minWidth: 0, borderRadius: 14, padding: 7, borderColor: palette.line, borderWidth: 1, backgroundColor: '#fff' },
   pressed: { opacity: 0.76 },

@@ -4,7 +4,7 @@ import { Image, Platform, Pressable, StyleSheet, useWindowDimensions, View } fro
 import { Text } from '../components/Typography';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Feather, Ionicons } from '@expo/vector-icons';
-import type { Listing, PublicUser } from '../../../../packages/contracts';
+import { photoListingCategory, type Listing, type PublicUser } from '../../../../packages/contracts';
 import { pointsCoverKind } from '../../../../packages/contracts/points-cover';
 import { LabeledField, TextButton } from '../components/FormControls';
 import { styles } from './styles';
@@ -74,13 +74,13 @@ export function PanelGradient({ from, to }: { from: string; to: string }) {
 const bookColors = {
   sale: { back: palette.primary, spine: palette.navy, accent: '#E59A24' },
 };
-export function BookCover({ doc, compact = false, fill = false }: { doc: BookCoverData; fill?: boolean; compact?: boolean }) {
-  const dimensions = fill ? book.fill : compact ? book.compact : book.small;
+export function BookCover({ doc, compact = false, fill = false, grid = false }: { doc: BookCoverData; grid?: boolean; fill?: boolean; compact?: boolean }) {
+  const dimensions = grid ? book.gridImage : fill ? book.fill : compact ? book.compact : book.small;
   if (doc.type === 'digital' && (doc.hasPdfThumbnail || !doc.cover?.trim())) {
     return <PdfCover doc={doc} frame={[book.frame, dimensions]} compact={compact} />;
   }
   const source = bookImageSource(doc);
-  if (source) return <Image source={source} resizeMode="cover" style={[book.frame, dimensions]} />;
+  if (source) return <Image source={source} resizeMode={grid && doc.category !== photoListingCategory ? "contain" : "cover"} style={[book.frame, dimensions]} />;
   const color = bookColors.sale;
   return (
     <View style={[book.frame, dimensions, { backgroundColor: color.back }]}>
@@ -135,6 +135,7 @@ export function Nav({ icon, label, press, active, create = false }: {
 
 const book = StyleSheet.create({
   frame: { overflow: 'hidden', borderRadius: 9, justifyContent: 'space-between', padding: 8, paddingLeft: 11 },
+  gridImage: { width: '100%', height: '100%', borderRadius: 0, padding: 0, paddingLeft: 0 },
   fill: { width: '100%', height: '100%' },
   compact: { width: 42, height: 52, padding: 5, paddingLeft: 8 },
   small: { width: 73, height: 91 },

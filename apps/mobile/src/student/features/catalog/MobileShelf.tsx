@@ -8,6 +8,7 @@ import { Text } from '../../../components/Typography';
 import type { Api } from '../../../services/api';
 import { SeeAll, PriceBadge, type Collection } from './CollectionRows';
 import { palette } from '../../palette';
+import { price } from '../../models';
 import { BookArt, BookCover, type BookmarkProps } from '../../ui';
 import { useFeature } from '../network/useFeature';
 
@@ -97,25 +98,35 @@ export function RecentViews({viewerId, api, onOpen, onCollection}: Actions & {
   </View>;
 }
 
-export function MobileListing({ item, outside, onOpen, ...bookmark }: BookmarkProps & {
-  item: Listing; outside: boolean; onOpen: () => void;
+export function MobileListing({ item, outside, onOpen, featured = false, ...bookmark }: BookmarkProps & {
+  item: Listing; outside: boolean; onOpen: () => void; featured?: boolean;
 }) {
-  const rated = typeof item.ownerRating === 'number' && Number.isFinite(item.ownerRating);
-  return <View style={s.card}>
-    <BookArt doc={item} onOpen={onOpen} {...bookmark} />
-    <Pressable accessible={false} onPress={onOpen} style={s.cardBody}>
+  const rating = item.ownerRating;
+  const rated = typeof rating === 'number' && Number.isFinite(rating) && rating > 0;
+  return <View style={[s.card, featured && s.featured]}>
+    {featured ? <Pressable accessibilityRole="button" accessibilityLabel={item.title} onPress={onOpen} style={s.cover}>
+      <BookCover doc={item} grid />
+    </Pressable> : <BookArt doc={item} onOpen={onOpen} {...bookmark} />}
+    <Pressable accessible={false} onPress={onOpen} style={[s.cardBody, featured && s.copy]}>
       <Text documentTitle numberOfLines={2} style={[s.name, {minHeight: 40}]}>{item.title}</Text>
       <View style={s.byline}>
         <Text numberOfLines={1} style={[s.meta, {flex: 1}]}>{item.owner?.name || item.subject}</Text>
-        <View style={s.rating} accessible accessibilityLabel={rated ? 'Uy tín người đăng ' + item.ownerRating + ' trên 5' : 'Chưa có đánh giá'}>
-          <Ionicons name={rated ? 'star' : 'star-outline'} color="#B87500" size={14} />
-          <Text style={s.meta}>{rated ? item.ownerRating?.toFixed(1).replace('.', ',') : '—'}</Text>
+        <View style={s.rating} accessible accessibilityLabel={rated ? 'Uy tín người đăng ' + rating + ' trên 5' : 'Chưa có đánh giá'}>
+          <Ionicons name={rated ? 'star' : 'star-outline'} color="#D68A00" size={14} />
+          <Text style={s.meta}>{rated ? rating.toFixed(1).replace('.', ',') : '—'}</Text>
         </View>
       </View>
-      <Text numberOfLines={2} style={s.meta}>{item.owner?.school || 'Chưa cập nhật trường'}</Text>
+      <Text numberOfLines={2} style={s.meta}>{item.owner?.school?.trim() || 'Chưa cập nhật trường'}</Text>
       {outside && <Text numberOfLines={1} style={s.meta}>Ngoài vùng · {item.owner?.region}</Text>}
-      <View style={{marginTop:'auto', paddingTop:3}}><PriceBadge item={item} /></View>
+      {!featured && <View style={{marginTop:'auto', paddingTop:3}}><PriceBadge item={item} /></View>}
     </Pressable>
+    {featured && <View style={s.footer}>
+      <Text style={s.price}>{price(item)}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={(bookmark.saved ? 'Bỏ lưu ' : 'Lưu ') + item.title}
+        accessibilityState={{selected: bookmark.saved}} disabled={bookmark.busy} onPress={bookmark.onSave} style={s.save}>
+        <Ionicons name={bookmark.saved ? 'bookmark' : 'bookmark-outline'} size={18} color={palette.ink} />
+      </Pressable>
+    </View>}
   </View>;
 }
 
@@ -134,6 +145,12 @@ const s = StyleSheet.create({
   heading: { color: palette.ink, fontSize: 18, fontWeight: '700' },
   info: { flex: 1, gap: 4 },
   card: { width: '48%', position: 'relative' },
+  featured: { width: '48.4%', borderRadius: 16, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff', overflow: 'hidden' },
+  cover: { width: '100%', aspectRatio: 1.09, backgroundColor: palette.search, overflow: 'hidden' },
+  copy: { paddingTop: 8, paddingHorizontal: 9, gap: 3 },
+  footer: { flexDirection: 'row', alignItems: 'center', paddingLeft: 9 },
+  price: { flex: 1, color: palette.ink, fontSize: 14, fontWeight: '500' },
+  save: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   cardBody: { flexGrow: 1, gap: 5 },
   shadow: { boxShadow: '0 5px 10px #0002', borderRadius: 8 },
   byline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
