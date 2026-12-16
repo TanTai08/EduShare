@@ -54,6 +54,19 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
   });
   const book = (owner = seller.id, status = 'approved') =>
     models.docs.create({ owner, type: 'points', title: 'Lập trình', price: 15, status });
+  await t.test('recent listings keep order, expose public seller ratings and omit unpublished documents', async () => {
+    const owner = await member('recent-owner');
+    await models.users.updateOne({ _id: owner.id }, { customSchool: 'Trường mẫu' });
+    const first = await book(owner.id), second = await book(owner.id), pending = await book(owner.id, 'pending');
+    await models.reviews.create({ deal: randomUUID(), from: buyer.id, to: owner.id, rating: 5 });
+    const rows = await buyer.call('/documents/viewed?ids=' + [second.id, pending.id, first.id, second.id].join(','));
+    assert.deepEqual(rows.map((row: { id: string }) => row.id), [second.id, first.id]);
+    assert.equal(rows[0].ownerRating, 5);
+    assert.equal(rows[0].owner.school, 'Trường mẫu');
+    assert.equal(rows[0].owner.region, 'Đà Nẵng');
+    assert.ok(!('email' in rows[0].owner));
+    await buyer.call('/documents/viewed?ids=' + Array(13).fill(first.id).join(','), undefined, 400);
+  });
   const request = (doc: string, status = 201) => buyer.call('/deals', { doc, location: 'Thư viện', time: '14:00 · 15/12/2099' }, status);
   const accept = (id: string, status = 200) => seller.call('/deals/' + id + '/action', { action: 'accept' }, status);
   const qr = (id: string, status = 200) => seller.call('/deals/' + id + '/qr', {}, status);

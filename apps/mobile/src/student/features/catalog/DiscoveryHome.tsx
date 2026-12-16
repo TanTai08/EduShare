@@ -1,3 +1,4 @@
+import { PriceBadge, SellerRating, type Collection } from './CollectionRows';
 import { MobileListing, MobileShelf, MobileCategories, RecentViews } from './MobileShelf';
 import { palette } from '../../palette';
 import { useFeature } from '../network/useFeature';
@@ -29,7 +30,7 @@ const categories = [
 ] as const;
 
 type Props = {
-  viewerName?: string; avatar?: string; onLibrary: () => void;
+  onCollection: (list: Collection) => void; viewerName?: string; avatar?: string; onLibrary: () => void;
   viewerId?: string; api: Api; width: number; desktop: boolean; q: string; setQ: (query: string) => void;
   filter: CatalogFilter; category: CategoryFilter; scope: Scope; onScope: (scope: Scope) => void;
   onFilter: (filter: CatalogFilter) => void; onCategory: (category: CategoryFilter) => void; onClear: () => void;
@@ -39,7 +40,7 @@ type Props = {
   onInbox: () => void; onNotifications: () => void; onRetry: () => void; onOpen: (item: Listing, batch?: string) => void; onRegion: () => void;
 };
 
-export function DiscoveryHome({ viewerName, avatar, onLibrary, viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
+export function DiscoveryHome({ onCollection, viewerName, avatar, onLibrary, viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
   discovery, onDiscovery, onSort, latestOnly, onLatest, catalogState, matches, newest, region, school, viewerRegion,
   saved, onSave, onInbox, onNotifications, onRetry, onOpen, onRegion }: Props) {
   const [recent, setRecent] = useState<string[]>([]);
@@ -71,10 +72,11 @@ export function DiscoveryHome({ viewerName, avatar, onLibrary, viewerId, api, wi
   const sortLabel = discoverySorts.find(([id]) => id === discovery.sort)?.[1];
   const openFilters = () => { Keyboard.dismiss(); setFiltersOpen(true); };
   const basis = desktop && width >= 1280 && matches.length !== 3 ? '23.5%' : width >= 680 ? '32%' : '48.9%';
-  const showRecentShelf = newest.length > 0 && (matches.length > newest.length ||
+  const showRecentShelf = newest.length > 0 && (!desktop || matches.length > newest.length ||
     newest.some(item => !matches.some(row => row.id === item.id)));
   const cardLocation = (item: Listing) => {
     const fullSchool = item.owner?.school;
+    if (!desktop) return [item.owner?.region || 'Chưa cập nhật khu vực', fullSchool || 'Chưa cập nhật trường'].join(' · ');
     const schoolLabel = fullSchool?.includes('Việt – Hàn') ? 'ĐH VKU' : fullSchool?.includes('Đại học Bách khoa') ? 'ĐH Bách khoa' : fullSchool;
     if (item.type !== 'digital' && item.owner?.region) return [item.owner.region, schoolLabel].filter(Boolean).join(' · ');
     const location = schoolLabel || item.owner?.region || (item.type === 'digital' ? 'Toàn quốc' : region);
@@ -183,29 +185,29 @@ export function DiscoveryHome({ viewerName, avatar, onLibrary, viewerId, api, wi
     </View></>}
 
     {!desktop && !filtered && !latestOnly && scope === 'national' && <RecentViews
-      key={viewerId} viewerId={viewerId} api={api} onOpen={onOpen} />}
+      key={viewerId} viewerId={viewerId} api={api} onOpen={onOpen} onCollection={onCollection} />}
     {viewerId && catalogState === 'ready' && !filtered && !latestOnly &&
-      <ForYou key={[viewerId, scope, region].join(':')} api={api} region={scope === 'local' ? region : ''}
+      <ForYou onCollection={desktop ? undefined : onCollection} key={[viewerId, scope, region].join(':')} api={api} region={scope === 'local' ? region : ''}
         width={width} onOpen={onOpen} cardLocation={cardLocation} />}
 
     {catalogState === 'ready' && showRecentShelf && !filtered && !latestOnly && <View style={s.group}>
       <View style={s.section}>
         <Text accessibilityRole="header" style={s.sectionTitle}>Tài liệu mới</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Xem tất cả tài liệu mới" onPress={onLatest} style={s.allRecent}>
-          <Text style={s.allText}>Tất cả</Text><Ionicons name="chevron-forward" color="#fff" size={13} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Xem tất cả tài liệu mới" onPress={desktop ? onLatest : () => onCollection({title: 'Tài liệu mới'})} style={s.allRecent}>
+          <Text style={s.allText}>{desktop ? 'Tất cả' : 'Xem tất cả'}</Text><Ionicons name="chevron-forward" color="#fff" size={13} />
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recentRow}>
         {newest.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Tài liệu mới: ' + item.title}
-          onPress={() => onOpen(item)} style={({ pressed }) => [s.recentCard, desktop && {width: 292, minHeight: 144}, pressed && s.pressed]}>
+          onPress={() => onOpen(item)} style={({ pressed }) => [s.recentCard, desktop ? {width: 292, minHeight: 144} : {width: Math.min(300, width - 56)}, pressed && s.pressed]}>
           <View style={s.recentCover}><BookCover doc={item} /></View>
           <View style={s.recentBody}>
             <Text numberOfLines={2} style={s.cardTitle}>{item.title}</Text>
             {!!item.owner?.name && <Text numberOfLines={1} style={s.author}>{item.owner.name}</Text>}
             <Text numberOfLines={2} style={s.recentMeta}>{cardLocation(item)}</Text>
             <View style={s.cardMeta}>
-              <Text numberOfLines={1} style={s.cost}>{price(item)}</Text>
-              <OwnerStars rating={item.ownerRating} />
+              {desktop ? <><Text numberOfLines={1} style={s.cost}>{price(item)}</Text><OwnerStars rating={item.ownerRating} /></> :
+                <><PriceBadge item={item} /><SellerRating rating={item.ownerRating} /></>}
             </View>
           </View>
         </Pressable>)}
@@ -265,7 +267,8 @@ export function DiscoveryHome({ viewerName, avatar, onLibrary, viewerId, api, wi
 }
 
 type Suggested = Listing & { reason: string };
-function ForYou({ api, region, width, onOpen, cardLocation }: {
+function ForYou({ api, region, width, onOpen, cardLocation, onCollection }: {
+  onCollection?: (list: Collection) => void;
   api: Api; region: string; width: number; onOpen: (item: Listing, batch?: string) => void; cardLocation: (item: Listing) => string;
 }) {
   const { data } = useFeature<{ batch: string; items: Suggested[] }>(api,
@@ -290,8 +293,9 @@ function ForYou({ api, region, width, onOpen, cardLocation }: {
       <View style={s.recentBody}>
         <Text numberOfLines={2} style={[s.cardTitle, { paddingRight: 24 }]}>{item.title}</Text>
         <Text numberOfLines={1} style={s.author}>{item.owner?.name}</Text>
-        <Text numberOfLines={1} style={s.recentMeta}>{cardLocation(item)}</Text>
-        <View style={s.cardMeta}><Text style={s.cost}>{price(item)}</Text><OwnerStars rating={item.ownerRating} /></View>
+        <Text numberOfLines={onCollection ? 2 : 1} style={s.recentMeta}>{cardLocation(item)}</Text>
+        <View style={s.cardMeta}>{onCollection ? <><PriceBadge item={item} /><SellerRating rating={item.ownerRating} /></> :
+          <><Text style={s.cost}>{price(item)}</Text><OwnerStars rating={item.ownerRating} /></>}</View>
       </View>
     </Pressable>
     <Text numberOfLines={2} style={s.reason}><Ionicons name="book-outline" size={13} />  {item.reason}</Text>
@@ -301,7 +305,9 @@ function ForYou({ api, region, width, onOpen, cardLocation }: {
   return <View style={s.group}>
     <View style={s.section}>
       <Text accessibilityRole="header" style={s.sectionTitle}><Ionicons name="sparkles-outline" size={18} color={palette.primaryHover} /> Dành cho bạn</Text>
-      {rows.length > 1 && <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)} hitSlop={8}>
+      {(onCollection || rows.length > 1) && <Pressable accessibilityRole="button" accessibilityLabel={onCollection ? 'Xem tất cả dành cho bạn' : undefined}
+        accessibilityState={onCollection ? undefined : { expanded }} onPress={() => onCollection
+          ? onCollection({title: 'Dành cho bạn', items: rows, batch: data?.batch}) : setExpanded(!expanded)} hitSlop={8}>
         <Text style={s.cost}>{expanded ? 'Thu gọn' : 'Xem tất cả ›'}</Text>
       </Pressable>}
     </View>
@@ -380,7 +386,7 @@ const s = StyleSheet.create({
   bookmark: { position: 'absolute', right: 8, top: 8, width: 38, height: 38, backgroundColor:'#FFFFFFEC', borderRadius:19, alignItems: 'center', justifyContent: 'center' },
   fillCard: { flexGrow: 1 },
   cardText: { flexGrow: 1, gap: 2, paddingHorizontal: 2, paddingTop: 6, paddingBottom: 2 },
-  cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 },
+  cardMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 3, marginTop: 1 },
   meta: { flex: 1, color: palette.muted, fontSize: 11, lineHeight: 15 },
   stars: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 3 },
   score: { color: '#89531B', fontSize: 11, fontWeight: '700' },

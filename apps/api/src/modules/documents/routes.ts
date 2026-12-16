@@ -69,6 +69,20 @@ router.get('/documents', async (req, res) => {
     return typeof rating === 'number' ? { ...listing, ownerRating: rating } : listing;
   })));
 });
+// Resolve the device's recent IDs in one request, keeping the most recently viewed first.
+router.get('/documents/viewed', async (req, res) => {
+  const ids = [...new Set(z.string().transform(value => value.split(','))
+    .pipe(z.array(objectId).min(1).max(12)).parse(req.query.ids))];
+  const docs = await models.docs.find({ _id: { $in: ids }, status: 'approved' });
+  const [rows, ratings] = await Promise.all([
+    serializeDocuments(docs), discoveryOwnerRatings(docs.flatMap(doc => doc.owner ? [doc.owner] : [])),
+  ]);
+  const byId = new Map(rows.map(row => [row.id, row]));
+  res.set('Cache-Control', 'private, no-store').json(ids.flatMap(id => {
+    const row = byId.get(id);
+    return row ? [{ ...row, ownerRating: row.owner ? ratings.get(row.owner.id) : undefined }] : [];
+  }));
+});
 router.get('/documents/mine', async (req, res) => {
   const user = await auth(req);
   res.json(await serializeDocuments(await models.docs.find({ owner: user.id }).sort({ createdAt: -1 })));

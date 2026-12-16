@@ -6,7 +6,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { bookListingCategory, pdfListingCategory, photoListingCategory, type Listing } from '../../../../../../packages/contracts';
 import { Text } from '../../../components/Typography';
 import type { Api } from '../../../services/api';
-import { price } from '../../models';
+import { PriceBadge, type Collection } from './CollectionRows';
 import { palette } from '../../palette';
 import { BookArt, BookCover, type BookmarkProps } from '../../ui';
 import { useFeature } from '../network/useFeature';
@@ -65,25 +65,29 @@ export function MobileCategories({category, onCategory}: {
       </Pressable>)}</View>;
 }
 
-function Cost({item}: {item: Listing}) {
-  return <Text style={[s.price, item.type === 'points' && {backgroundColor: palette.accent}]}>{price(item)}</Text>;
-}
-
-export function RecentViews({viewerId, api, onOpen}: Actions & {viewerId?: string; api: Api}) {
+export function RecentViews({viewerId, api, onOpen, onCollection}: Actions & {
+  viewerId?: string; api: Api; onCollection: (list: Collection) => void;
+}) {
   const [items, setItems] = useState<Listing[]>([]);
   useEffect(() => {
     let active = true;
-    void viewedIds(viewerId).then(ids => Promise.all(ids.map(id =>
-      api<Listing>('/documents/' + encodeURIComponent(id)).catch(() => undefined)
-    ))).then(rows => {
-      if (active) setItems(rows.filter((row): row is Listing => row?.status === 'approved'));
+    void viewedIds(viewerId).then(async ids => {
+      if (!ids.length) return;
+      const rows = await api<Listing[]>('/documents/viewed?ids=' + ids.map(encodeURIComponent).join(','));
+      if (active) setItems(rows);
     }).catch(() => {});
     return () => { active = false; };
   }, [api, viewerId]);
   if (!items.length) return null;
   return <View style={{gap: 12, marginVertical: 5}}>
-    <Text accessibilityRole="header" style={s.heading}>Đã xem gần đây</Text>
-    {items.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Xem lại ' + item.title}
+    <View style={s.byline}>
+      <Text accessibilityRole="header" style={[s.heading, {flex: 1}]}>Đã xem gần đây</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Xem tất cả đã xem gần đây" hitSlop={8}
+        style={s.byline} onPress={() => onCollection({title: 'Đã xem gần đây', items})}>
+        <Text style={s.meta}>Xem tất cả</Text><Feather name="chevron-right" color={palette.ink} size={14} />
+      </Pressable>
+    </View>
+    {items.slice(0, 2).map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Xem lại ' + item.title}
       style={s.row} onPress={() => onOpen(item)}>
       <View style={s.shadow}><BookCover doc={item} compact /></View>
       <View style={s.info}>
@@ -91,7 +95,7 @@ export function RecentViews({viewerId, api, onOpen}: Actions & {viewerId?: strin
         <Text numberOfLines={1} style={s.meta}>{item.owner?.name || item.subject} · {item.type === 'digital' ?
           item.fileFormat?.toUpperCase() || 'PDF' : item.category === bookListingCategory ? 'Giáo trình' : item.category || 'Sách'}</Text>
       </View>
-      <View style={{maxWidth: '31%'}}><Cost item={item} /></View>
+      <View style={{maxWidth: '37%'}}><PriceBadge item={item} /></View>
     </Pressable>)}
   </View>;
 }
@@ -113,7 +117,7 @@ export function MobileListing({ item, outside, onOpen, ...bookmark }: BookmarkPr
       </View>
       <Text numberOfLines={2} style={s.meta}>{item.owner?.school || 'Chưa cập nhật trường'}</Text>
       {outside && <Text numberOfLines={1} style={s.meta}>Ngoài vùng · {item.owner?.region}</Text>}
-      <View style={{marginTop:'auto', paddingTop:3}}><Cost item={item} /></View>
+      <View style={{marginTop:'auto', paddingTop:3}}><PriceBadge item={item} /></View>
     </Pressable>
   </View>;
 }
@@ -139,6 +143,4 @@ const s = StyleSheet.create({
   rating: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   name: { color: palette.ink, fontSize: 15, lineHeight: 20 },
   meta: { color: palette.muted, fontSize: 12, lineHeight: 17 },
-  price: { alignSelf: 'flex-start', maxWidth: '100%', textAlign: 'center', paddingVertical: 6, paddingHorizontal: 9, backgroundColor: palette.tint,
-    color: palette.ink, borderRadius: 15, overflow: 'hidden', fontSize: 12, fontWeight: '500' },
 });

@@ -1,3 +1,4 @@
+import { CollectionRows, type Collection } from './features/catalog/CollectionRows';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect,useRef,useState } from 'react';
 import { BackHandler,Image,Linking,Platform,Pressable,ScrollView,useWindowDimensions,View, type ScrollViewInstance, } from 'react-native';
@@ -82,6 +83,17 @@ export default function EduShare() {
   const [newest, setNewest] = useState<Listing[]>([]);
   const [discovery, setDiscovery] = useState<DiscoveryOptions>(initialDiscoveryFilters);
   const [latestOnly, setLatestOnly] = useState(false);
+  const [collection, setCollection] = useState<Collection>();
+  const latestPage = page === 'collection' && collection?.title === 'Tài liệu mới';
+  const catalogPage = page === 'home' || latestPage;
+  function openCollection(list: Collection) {
+    setCollection(list);
+    if (list.title === 'Tài liệu mới') {
+      catalog.current.y = 0;
+      setCatalogState('loading');
+    }
+    open('collection');
+  }
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [catalogRefresh, setCatalogRefresh] = useState(0);
   const [moderationNotices, setModerationNotices] = useState<ModerationNotice[]>([]);
@@ -192,13 +204,14 @@ export default function EduShare() {
     if (page === 'chat') activeChat.current = '';
     const previous = history.current.pop();
     if (!previous) return false;
+    if (latestPage && previous.page === 'home') catalog.current.y = 0;
     if (previous.listing) setDoc(previous.listing);
     if (previous.person) setProfilePerson(previous.person);
     setNotice(''); setMessage(''); go(previous.page);
     return true;
   }
   useEffect(() => {
-    scroll.current?.scrollTo({ y: page === 'home' ? catalog.current.y : 0, animated: false });
+    scroll.current?.scrollTo({ y: catalogPage ? catalog.current.y : 0, animated: false });
   }, [page]);
 
   function secured(next: Page) {
@@ -256,13 +269,13 @@ export default function EduShare() {
     setTurns([]); setAssistantPending(''); setAssistantBalance(undefined); setQuestion(''); setDeals([]); setOlderDeals([]); setEndHistory(false); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
     setMessage(''); setChatAttachment(undefined); setChatDocument(null); setProfilePerson(undefined); setPoints({ balance: 0, entries: [] }); publishDraft.reset(); setPublishChecked(false); setEditing('');
     setProfileName(''); setAvatar(''); setEducation(emptyEducation); setEvidence(''); setReason(''); setRating(0); setPlace(''); setAppointment(null);
-    drafts.current.clear(); clearCatalog(); catalog.current.path = ''; activeChat.current = ''; libraryDirty.current = false; setLibrary(emptyLibrary); setLibraryFilter(''); setLibraryQuery(''); setModerationNotices([]);
+    drafts.current.clear(); setCollection(undefined); clearCatalog(); catalog.current.path = ''; activeChat.current = ''; libraryDirty.current = false; setLibrary(emptyLibrary); setLibraryFilter(''); setLibraryQuery(''); setModerationNotices([]);
     afterLogin.current = 'home'; history.current = []; go(desktop ? 'home' : 'welcome');
   }, [token, desktop]);
   useEffect(() => {
-    if (page !== 'home' || me?.role === 'admin') return;
+    if (!catalogPage || me?.role === 'admin') return;
     let alive = true;
-    const requestedSort = latestOnly ? 'recent' : discovery.sort;
+    const requestedSort = latestOnly || latestPage ? 'recent' : discovery.sort;
     const params = new URLSearchParams({
       region, scope: scope === 'national' ? 'network' : 'local', sort: requestedSort,
     });
@@ -278,7 +291,7 @@ export default function EduShare() {
     const cursor = catalog.current = { path, offset: 0, loading: false, y: 0 };
     setCatalogState('loading');
     setMore('end');
-    const showNewest = !keyword && !filter && !category && !discovery.schoolRegion && !latestOnly;
+    const showNewest = !keyword && !filter && !category && !discovery.schoolRegion && !latestOnly && !latestPage;
     const timeout = setTimeout(() => {
       const results = api<Listing[]>(path + '&limit=24');
       const mostRecent = new URLSearchParams(params);
@@ -290,7 +303,7 @@ export default function EduShare() {
       }).catch(() => { if (alive) { setItems([]); setNewest([]); setCatalogState('error'); } });
     }, keyword ? 230 : 0);
     return () => { alive = false; clearTimeout(timeout); };
-  }, [page, region, scope, filter, category, catalogRefresh, me?.role, me?.schoolId, api, q, discovery, latestOnly]);
+  }, [page, region, scope, filter, category, catalogRefresh, me?.role, me?.schoolId, api, q, discovery, latestOnly, latestPage, catalogPage]);
   useEffect(() => {
     if (page !== 'detail' || doc.status !== 'approved' || doc.type === 'digital' || doc.fulfilled || doc.id.startsWith('sample')) return;
     let active = true;
@@ -654,7 +667,7 @@ export default function EduShare() {
       majorId: me.majorId, specializationId: me.specializationId, customSchool: me.customSchool, customMajor: me.customMajor });
     open(destination);
   }
-  const heading: Partial<Record<Page, string>> = { login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: editing ? 'Sửa tài liệu' : 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: !desktop && libraryFilter === 'saved' ? 'Tài liệu đã lưu' : 'Thư viện của tôi', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý EduShare AI', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', reportSent: 'Đã gửi báo cáo', community: 'Cộng đồng' };
+  const heading: Partial<Record<Page, string>> = { collection: collection?.title, login: 'Đăng nhập', register: 'Đăng ký', detail: 'Chi tiết tài liệu', publish: editing ? 'Sửa tài liệu' : 'Đăng tài liệu mới', preview: 'Xem trước bài đăng', posted: 'Đã gửi duyệt', account: 'Cá nhân & Ví điểm', saved: !desktop && libraryFilter === 'saved' ? 'Tài liệu đã lưu' : 'Thư viện của tôi', mine: 'Bài đăng của tôi', deals: 'Lịch sử giao dịch', appointment: 'Đặt lịch nhận', wallet: 'Ví điểm', inbox: 'Tin nhắn', chat: peer.name, profile: 'Hồ sơ Uy tín & Đánh giá', assistant: 'Trợ lý EduShare AI', report: 'Báo cáo tài liệu', edit: 'Chỉnh sửa hồ sơ', education: 'Khu vực, Trường & Ngành', review: 'Đánh giá giao dịch', region: 'Khu vực giao dịch', notifications: 'Thông báo', dealProgress: 'Tiến trình giao dịch', handoff: 'Mã QR giao nhận', reportSent: 'Đã gửi báo cáo', community: 'Cộng đồng' };
   const destinations: Destination[] = [
     { key: 'home', label: 'Trang chủ', icon: 'home-outline', open: () => { clearCatalog(); open('home'); scroll.current?.scrollTo({ y: 0 }); } },
     { key: 'saved', label: 'Thư viện', icon: 'bookmark-outline', open: () => { setLibraryFilter(''); setLibraryQuery(''); openWorkspacePage('saved'); } },
@@ -671,7 +684,7 @@ export default function EduShare() {
   const sitePage = ['deals', 'region', 'inbox', 'community', 'account', 'edit', 'education', 'publish', 'wallet', 'detail', 'appointment', 'dealProgress', 'handoff', 'review', 'profile'].includes(page);
   const dealHeading = page === 'dealProgress' || page === 'handoff' || page === 'review';
   const compactHeading = dealHeading || page === 'profile';
-  const largeHeading = ['deals', 'region', 'inbox', 'edit', 'education'].includes(page);
+  const largeHeading = ['collection', 'deals', 'region', 'inbox', 'edit', 'education'].includes(page);
   const ownHeading = page === 'publish' || page === 'community' || page === 'account' || page === 'detail' || compactHeading || largeHeading;
   const goBack = () => { if (!back()) open('home'); };
   const saveProfile = () => {
@@ -745,7 +758,7 @@ export default function EduShare() {
       <View style={styles.siteBackSpacer} />
     </View>}
     <ScrollView ref={scroll} scrollEventThrottle={80} onScroll={({ nativeEvent: e }) => {
-        if (page !== 'home' || catalogState !== 'ready') return;
+        if (!catalogPage || catalogState !== 'ready') return;
         catalog.current.y = Math.max(0, e.contentOffset.y);
         if (more === 'ready' && e.contentOffset.y + e.layoutMeasurement.height >= e.contentSize.height - 300) void loadMore();
       }} keyboardShouldPersistTaps="handled" style={styles.webScroll}
@@ -764,7 +777,7 @@ export default function EduShare() {
       </View> : <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.row}><Ionicons name="arrow-back" size={22} /><Text style={styles.heading}>{heading[page]}</Text></Pressable>)}
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
-      {page === 'home' && <DiscoveryHome viewerName={me?.name} avatar={me?.avatar} onLibrary={destinations[1].open}
+      {page === 'home' && <DiscoveryHome onCollection={openCollection} viewerName={me?.name} avatar={me?.avatar} onLibrary={destinations[1].open}
         viewerId={me?.id} api={api} width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
         discovery={discovery} onDiscovery={value => {
           setDiscovery(value);
@@ -787,7 +800,14 @@ export default function EduShare() {
         saved={me?.saved ?? []} onSave={saveListing}
         onInbox={openInbox} onNotifications={() => showDeals('notifications')} onRegion={() => open('region')}
         onRetry={() => setCatalogRefresh(n => n + 1)} onOpen={showListing} />}
-      {page === 'home' && catalogState === 'ready' && more !== 'end' &&
+      {page === 'collection' && collection && (
+        latestPage && catalogState === 'loading' ? <Text style={styles.small}>Đang tải tài liệu…</Text> :
+        latestPage && catalogState === 'error' ? <Button caption="Thử lại" onPress={() => setCatalogRefresh(n => n + 1)} /> :
+        latestPage && !matches.length ? <Text style={styles.small}>Chưa có tài liệu mới.</Text> :
+        <CollectionRows items={collection.title === 'Tài liệu mới' ? matches : collection.items}
+          onOpen={item => showListing(item, collection.title === 'Dành cho bạn' ? collection.batch : undefined)} />
+      )}
+      {catalogPage && catalogState === 'ready' && more !== 'end' &&
         <Button alt caption={more === 'loading' ? 'Đang tải…' : more === 'error' ? 'Thử tải lại' : 'Xem thêm tài liệu'} disabled={more === 'loading'} onPress={() => void loadMore()} />}
       {page === 'region' && <RegionScreen profileRegion={me?.region} selected={region} query={regionQuery}
         setQuery={setRegionQuery} choose={value => { chooseCatalogRegion(value); setRegionQuery(''); open('home'); }} />}
