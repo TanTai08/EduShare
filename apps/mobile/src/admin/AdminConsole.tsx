@@ -16,7 +16,7 @@ import { MobileAdminNav } from './MobileAdminNav';
 import { desktopNav,headings,type ViewName,type Confirm } from './navigation';
 import { useData,useDebounced } from './data';
 import { exportCsv,exportList } from './exportCsv';
-import { heading,renderResult,reportLabel } from './screenParts';
+import { renderResult,reportLabel } from './screenParts';
 import { OverviewScreen } from './OverviewScreen';
 import { ModerationScreen,PostDetail } from './ModerationScreen';
 import { UsersScreen,UserDetail,PublicProfile,type PublicMember } from './UsersScreen';
@@ -328,12 +328,12 @@ export default function AdminConsole({ api, endpoint, me, logout, logoutBusy, lo
           {(notice || logoutError) !== '' && <View style={layout.notice}><Icon name="information-circle-outline" /><Text accessibilityLiveRegion="polite" style={[s.body, s.flex]}>{notice || logoutError}</Text></View>}
           {busy && <ActivityIndicator accessibilityLabel="Đang xử lý" color={colors.navy} />}
           {!!(summary.error || scoped.error) && tab !== 'settings' && <Panel><Text style={s.body}>{scoped.error || summary.error}</Text><Action label="Tải lại tổng quan" onPress={update} /></Panel>}
-          {tab === 'overview' && <OverviewScreen controls={controls} activePeriod={activePeriod} desktop={desktop} columns={columns} name={me.name} overview={overview} scopeLabel={scopeLabel} recent={recent} go={go}
+          {tab === 'overview' && <OverviewScreen controls={controls} activePeriod={activePeriod} desktop={desktop} columns={columns} overview={overview} scopeLabel={scopeLabel} recent={recent} go={go}
             highPriority={() => { go('reports'); setPriority('high'); }} openPost={id => { go('posts'); openPost(id); }} update={update} />}
           {(tab==='ledger'||tab==='transactions') && <Operations key={tab} api={api} version={version} update={update} desktop={desktop} ledger={tab==='ledger'} top={()=>scroll.current?.scrollTo({y:0,animated:false})}/>}
           {tab === 'policy' && <PolicyScreen confirm={setConfirmation} api={api} version={version} update={update} desktop={desktop}/>}
           {tab === 'screen' && <View style={postId ? {display:'none'} : s.stack}><Screening confirm={setConfirmation} key={scope} controls={controls} scope={scope} hidden={!!postId} api={api} version={version} update={update} desktop={desktop} open={openPost}/></View>}
-          {(tab === 'posts'||((tab==='screen'||tab==='stats')&&!!postId)) && (postId ? renderResult(post, item => <PostDetail key={item.id} item={item} retry={()=>void perform(async()=>{await api('/admin/screening/'+item.id+'/retry','POST');update()},'Đã đưa vào hàng đợi.')} compare={previewPdf} columns={columns} desktop={desktop} fromSchool={!!schoolId} fromReport={!!returnReportId}
+          {(tab === 'posts'||((tab==='screen'||tab==='stats')&&!!postId)) && (postId ? renderResult(post, item => <PostDetail key={item.id} item={item} retry={()=>void perform(async()=>{await api('/admin/screening/'+item.id+'/retry','POST');update()},'Đã đưa vào hàng đợi.')} compare={previewPdf} columns={columns} fromSchool={!!schoolId} fromReport={!!returnReportId}
             backPost={backPost} pdfPreview={pdfPreview} busy={busy} previewPdf={inline => previewPdf(item, inline)}
             checked={checked} toggleCheck={label => toggle(checked, label, setChecked)} note={note} setNote={setNote} decidePost={(decision, pages) => decidePost(item, decision, pages)} />, update) :
             <ModerationScreen controls={controls} scoped={!!scope} desktop={desktop} overview={overview} stats={stats} busy={busy} postStatus={postStatus} query={query} showFilters={showFilters}

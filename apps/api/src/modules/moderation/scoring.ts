@@ -51,7 +51,7 @@ export function analyzePages(pages: string[]) {
   return { valid:seen.size, repeated, sparse, terms:frequencies(pages.join(' ').slice(0,500000)) };
 }
 export const defaults = { content:30, duplicate:25, fraud:20, quality:10, history:5, mismatch:10 };
-export type Scores = typeof defaults;
+type Scores = typeof defaults;
 export function evaluate(scores:Scores,digital:boolean,weights:Scores=defaults) {
   const keys=(Object.keys(weights) as (keyof Scores)[]).filter(k=>digital || k!=='fraud');
   const total=keys.reduce((sum,k)=>sum+weights[k],0);

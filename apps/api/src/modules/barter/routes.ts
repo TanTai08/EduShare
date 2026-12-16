@@ -18,7 +18,7 @@ router.get('/barter/offers', async (req, res) => {
   const names = new Map(people.map(member => [member.id, publicUser(member)]));
   res.json(offers.map(item => ({ ...item.toObject(), people: item.members.map(id => names.get(id)).filter(Boolean) })));
 });
-router.post('/barter/offers', async (req, res) => {
+router.post('/barter/offers', async (req) => {
   await requireStudent(req);
   return fail(409, 'Hãy dùng mục Đổi điểm để nhận tài liệu giấy.');
 });

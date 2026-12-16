@@ -55,8 +55,8 @@ export function ModerationScreen({ controls, scoped, desktop, overview, stats, b
   </>;
 }
 
-export function PostDetail({ item, retry,compare, columns, desktop, fromSchool, fromReport, backPost, pdfPreview, busy, previewPdf, checked, toggleCheck, note, setNote, decidePost }: {
-  item: Post; retry:()=>void; compare:(item:Post)=>void; columns: boolean; desktop: boolean; fromSchool?: boolean; fromReport: boolean; backPost: () => void; pdfPreview?: { id: string; url: string };
+export function PostDetail({ item, retry,compare, columns, fromSchool, fromReport, backPost, pdfPreview, busy, previewPdf, checked, toggleCheck, note, setNote, decidePost }: {
+  item: Post; retry:()=>void; compare:(item:Post)=>void; columns: boolean; fromSchool?: boolean; fromReport: boolean; backPost: () => void; pdfPreview?: { id: string; url: string };
   busy: boolean; previewPdf: (inline?: boolean) => void; checked: string[]; toggleCheck: (label: string) => void;
   note: string; setNote: (note: string) => void; decidePost: (decision: string, verifiedContentPages?: number) => void;
 }) {

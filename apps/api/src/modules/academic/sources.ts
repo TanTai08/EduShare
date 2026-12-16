@@ -30,7 +30,7 @@ export const sourceSchools: (AcademicSchool & { region: AcademicRegion['name'] }
 
 const year = 2026;
 const clean = (value: string) => value.normalize('NFC').replace(/\s+/g, ' ').trim();
-export const key = (value: string) => value.normalize('NFD').toLowerCase().replace(/\p{M}/gu, '')
+const key = (value: string) => value.normalize('NFD').toLowerCase().replace(/\p{M}/gu, '')
   .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const numericCode = /^\d{7}[A-Z0-9]*$/i;
 const qualification = /\s*(?:\((?:kỹ sư|cử nhân)\)|[-–]\s*(?:kỹ sư|cử nhân))$/i;

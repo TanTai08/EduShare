@@ -6,7 +6,7 @@ export const weights = { search: 1, view: 2, read: 3, save: 4, download: 5, deal
 export type Signal = { id: string; kind: keyof typeof weights; at: number };
 type Vector = Map<string, number>;
 export const baseline = [.4, .25, .15, .1, .1];
-export type Model = { coefficients: number[]; intercept: number };
+type Model = { coefficients: number[]; intercept: number };
 
 function normalize(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')

@@ -7,7 +7,7 @@ import type { PublicUser } from '../../../../packages/contracts';
 export type Glyph = ComponentProps<typeof Ionicons>['name'];
 export { palette };
 export type Destination = { key: string; label: string; icon: Glyph; open: () => void };
-export type Search = { value: string; change: (value: string) => void; submit: () => void };
+type Search = { value: string; change: (value: string) => void; submit: () => void };
 
 export function WebButton({ title, onPress, icon, primary = false }: { title: string; onPress: () => void; icon?: Glyph; primary?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [

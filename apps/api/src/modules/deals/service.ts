@@ -8,7 +8,7 @@ import { fail } from '../../middlewares/errors.js';
 import { delta, vietnamDayStart } from '../points/service.js';
 import { userRegion, type User } from '../users/profile.js';
 
-export type DealAction = 'accept' | 'cancel' | 'confirm';
+type DealAction = 'accept' | 'cancel' | 'confirm';
 
 const handoffStates = ['scheduled', 'waiting'];
 const exchangeBonus = 'exchange-handoff';

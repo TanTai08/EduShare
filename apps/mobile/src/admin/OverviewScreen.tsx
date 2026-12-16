@@ -2,13 +2,13 @@ import type { ReactNode } from 'react';
 import { PostRow } from './PostRow';
 import { Pressable,Text,View } from 'react-native';
 import { type Overview,type Page,type Post,date,number } from './models';
-import { Action,Chart,Empty,Icon,MetricGrid,Panel,colors,s } from './ui';
+import { Action,Chart,Empty,Icon,MetricGrid,Panel,s } from './ui';
 import { layout } from './layout';
 import { headings } from './navigation';
 import { heading,renderResult,tableHead,type Resource } from './screenParts';
 
-export function OverviewScreen({ desktop, columns, name, overview, controls, scopeLabel, activePeriod, recent, go, highPriority, openPost, update }: {
-  desktop: boolean; columns: boolean; name: string; overview?: Overview; controls: ReactNode; scopeLabel:string; activePeriod: boolean; recent: Resource<Page<Post>>;
+export function OverviewScreen({ desktop, columns, overview, controls, scopeLabel, activePeriod, recent, go, highPriority, openPost, update }: {
+  desktop: boolean; columns: boolean; overview?: Overview; controls: ReactNode; scopeLabel:string; activePeriod: boolean; recent: Resource<Page<Post>>;
   go: (view: 'posts' | 'users') => void; highPriority: () => void; openPost: (id: string) => void; update: () => void;
 }) {
   const result = <T,>(resource: Resource<T>, render: (value: T) => ReactNode) => renderResult(resource, render, update);

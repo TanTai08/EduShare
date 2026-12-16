@@ -18,10 +18,10 @@ const covers: Record<ListingType, { background: string; light: string }> = {
   gift: { background: '#E5F4E9', light: '#1B7F5A' },
   barter: { background: '#F1E9FC', light: '#5C437E' },
 };
-export function listingCardBasis(width: number) {
+function listingCardBasis(width: number) {
   return width >= 1360 ? '23.8%' : width >= 1170 ? '32%' : '48.5%';
 }
-export function ListingCard({ item, onOpen, size, label }: { item: Listing; onOpen: () => void; size: ReturnType<typeof listingCardBasis>; label?: string }) {
+function ListingCard({ item, onOpen, size, label }: { item: Listing; onOpen: () => void; size: ReturnType<typeof listingCardBasis>; label?: string }) {
   const color = covers[item.type];
   const cost = price(item);
   return <Pressable accessibilityRole="button" accessibilityLabel={label || item.title} onPress={onOpen}

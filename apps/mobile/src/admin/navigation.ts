@@ -3,7 +3,7 @@ import type { IconName } from './ui';
 type Tab = 'overview' | 'posts' | 'users' | 'reports' | 'stats' | 'screen' | 'policy' | 'ledger' | 'transactions';
 export type ViewName = Tab | 'settings';
 export type Confirm = { title: string; description: string; label: string; danger?: boolean; action: () => Promise<void> };
-export const nav: { key: Tab; title: string; icon: IconName }[] = [
+const nav: { key: Tab; title: string; icon: IconName }[] = [
   { key: 'overview', title: 'Tổng quan', icon: 'grid-outline' },
   { key: 'posts', title: 'Duyệt bài', icon: 'document-text-outline' },
   { key: 'users', title: 'Người dùng', icon: 'people-outline' },

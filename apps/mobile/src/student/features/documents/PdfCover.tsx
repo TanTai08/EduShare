@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View,
+import { Image, StyleSheet, Text, View,
   type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Listing } from '../../../../../../packages/contracts';
@@ -35,28 +35,6 @@ export function PdfCover({ doc, frame, compact }: { doc: PdfCoverData; frame: St
   </View>;
 }
 
-export function PdfPageCoverPreview({ id, onClose }: { id: string; onClose: () => void }) {
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  return <Modal transparent animationType="fade" onRequestClose={onClose}>
-    <View style={s.overlay}>
-      <View accessibilityViewIsModal style={s.sheet}>
-        <View style={s.heading}>
-          <Text accessibilityRole="header" style={s.headingText}>Trang đầu PDF</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Đóng xem trước" onPress={onClose} style={s.close}>
-            <Ionicons name="close" size={21} color="#0F3D2E" />
-          </Pressable>
-        </View>
-        <View style={s.stage}>
-          {state !== 'error' && <Image accessibilityLabel="Xem trang PDF 1" resizeMode="contain"
-            source={{ uri: endpoint + '/study/' + id + '/pages/1' }}
-            onLoad={() => setState('ready')} onError={() => setState('error')} style={s.preview} />}
-          {state === 'loading' && <ActivityIndicator color="#0D7490" />}
-          {state === 'error' && <Text style={s.error}>Chưa tải được ảnh trang đầu. Bạn có thể mở PDF gốc từ chi tiết tài liệu.</Text>}
-        </View>
-      </View>
-    </View>
-  </Modal>;
-}
 
 const s = StyleSheet.create({
   paper: { padding: 6, paddingLeft: 6, alignItems: 'center', justifyContent: 'center', gap: 4,
@@ -66,12 +44,4 @@ const s = StyleSheet.create({
   thumbnail: { width: '100%', height: '100%' },
   badge: { fontSize: 9, fontWeight: '800' },
   subject: { fontWeight: '700', textAlign: 'center', fontSize: 9, lineHeight: 11 },
-  overlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#10241B99' },
-  sheet: { width: '100%', maxWidth: 560, height: '90%', maxHeight: 820, borderRadius: 18, backgroundColor: '#fff', padding: 12, gap: 8 },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  headingText: { fontSize: 17, fontWeight: '800', color: '#0F3D2E' },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFF6F1', borderRadius: 22 },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 10, overflow: 'hidden', backgroundColor: '#F4F8F5' },
-  preview: { width: '100%', height: '100%', position: 'absolute' },
-  error: { color: '#526B5F', padding: 14, textAlign: 'center' },
 });

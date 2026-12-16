@@ -67,5 +67,4 @@ export function assistantTermPattern(term: string) {
   return new RegExp(pattern, 'iu');
 }
 
-export type AssistantTurn = { question: string; answer: string };
 export type AssistantResult = { mode: 'ai' | 'catalog' | 'guide'; answer: string; sources: AssistantSource[] };

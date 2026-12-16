@@ -20,7 +20,7 @@ async function extract(data: Buffer) {
   }
 }
 
-export async function approvedStudyDocument(id: string) {
+async function approvedStudyDocument(id: string) {
   return await models.docs.findOne({ _id: id, type: 'digital', status: 'approved' }).select('+pdf +storedPdfUrl')
     || fail(404, 'Không tìm thấy tài liệu đã duyệt.');
 }
