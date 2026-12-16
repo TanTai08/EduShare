@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,8 +12,8 @@ import { DocumentViewer } from './DocumentViewer';
 
 type StudySummary = { summary: string[]; mode: string; pageCount: number };
 
-export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, fullReader, onFullReader }: {
-  api: Api; doc: Listing; signedIn: boolean; onSignIn: () => void; onProfile: (owner: PublicUser) => void;
+export function StudyScreen({ readerId, api, doc, signedIn, onSignIn, onProfile, fullReader, onFullReader }: {
+  readerId?: string; api: Api; doc: Listing; signedIn: boolean; onSignIn: () => void; onProfile: (owner: PublicUser) => void;
   fullReader: boolean; onFullReader: (open: boolean) => void;
 }) {
   const [tab, setTab] = useState<'reader' | 'summary'>('reader');
@@ -33,7 +34,26 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, fullReade
   const studyPath = '/study/' + doc.id;
   const study = useFeature<StudySummary>(api, supported && signedIn && tab === 'summary' ? studyPath : '');
   const pageCount = doc.pdfPageCount || study.data?.pageCount;
-  const viewerUrl = endpoint + studyPath + '/view';
+  const bookmark = 'edushare:reader:' + readerId + ':' + doc.id;
+  const currentPage = useRef(1);
+  const [ready, setReady] = useState(!readerId);
+  useEffect(() => {
+    if (!readerId || !supported) return;
+    let active = true;
+    void AsyncStorage.getItem(bookmark).then(value => {
+      const n = Number(value);
+      if (active && Number.isInteger(n) && n > 0 && n <= 150) currentPage.current = n;
+    }).catch(() => {}).finally(() => { if (active) setReady(true); });
+    return () => { active = false; };
+  }, [bookmark, readerId, supported]);
+  function remember(value: unknown) {
+    if (typeof value !== 'string' || !/^edushare:page:[1-9][0-9]{0,2}$/.test(value)) return;
+    const n = Number(value.split(':')[2]);
+    if (n > 150) return;
+    currentPage.current = n;
+    if (readerId) void AsyncStorage.setItem(bookmark, String(n)).catch(() => {});
+  }
+  const viewer = ready ? <Reader path={studyPath} start={currentPage.current} onPage={remember} /> : <ActivityIndicator />;
   const closeReader = () => onFullReader(false);
   const owner = doc.owner;
 
@@ -72,7 +92,7 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, fullReade
       </View>
 
       {tab === 'reader' ? <View style={studyStyles.reader}>
-        <DocumentViewer url={viewerUrl} />
+        {!fullReader && viewer}
       </View> : <ScrollView style={studyStyles.summaryScroll} contentContainerStyle={studyStyles.summary}>
         {!signedIn && <View style={studyStyles.summaryCard}>
           <Text style={styles.body}>Đăng nhập để xem tóm tắt.</Text>
@@ -104,7 +124,7 @@ export function StudyScreen({ api, doc, signedIn, onSignIn, onProfile, fullReade
               <Ionicons name="close-outline" size={24} color="#135B48" />
             </Pressable>
           </View>
-          <DocumentViewer url={viewerUrl} />
+          {viewer}
         </SafeAreaView>
       </Modal>}
     </>}
@@ -141,3 +161,9 @@ const studyStyles = StyleSheet.create({
   fullReader: { flex: 1, backgroundColor: '#F2F7F5' },
   fullHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: '#fff' },
 });
+
+// Freeze the initial page until this viewer unmounts (full screen or tab switch).
+function Reader({ path, start, onPage }: { path: string; start: number; onPage: (value: unknown) => void }) {
+  const [url] = useState(() => endpoint + path + '/view?page=' + start);
+  return <DocumentViewer url={url} onPage={onPage} />;
+}

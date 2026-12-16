@@ -43,6 +43,11 @@ export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, o
         <Stat value={points + ' pts'} label="EduPoints" color="#1B7F5A" />
       </View>
     </View>
+    {!!(balance.error || contacts.error || reputation.error) && <Pressable accessibilityRole="button" style={styles.panel}
+      onPress={() => { balance.refresh(); contacts.refresh(); reputation.refresh(); }}>
+      <Text style={styles.notice}>Chưa cập nhật đủ dữ liệu tài khoản. Nhấn để thử lại.</Text>
+    </Pressable>}
+    {!me.major && <AccountLink icon="school-outline" label="Bổ sung ngành học để cải thiện gợi ý" onPress={onEducation} />}
     <WalletCard balance={points} onPublish={onPublish} />
     <View style={account.links}>
       <AccountLink icon="mail-outline" label="Hộp thư giao dịch riêng 1-1" onPress={onInbox}
@@ -51,7 +56,7 @@ export function AccountScreen({ api, me, onEdit, onEducation, onSaved, onMine, o
     </View>
     <View style={account.links}>
       <AccountLink icon="person-outline" label="Chỉnh sửa hồ sơ" onPress={onEdit} />
-      <AccountLink icon="bookmark-outline" label="Tài liệu đã lưu" onPress={onSaved} />
+      <AccountLink icon="bookmark-outline" label="Tài liệu đã lưu" badge={me.saved.length + ' tài liệu'} onPress={onSaved} />
       <AccountLink icon="book-outline" label="Bài đăng của tôi" onPress={onMine} />
       <AccountLink icon="swap-horizontal-outline" label="Lịch sử giao dịch" onPress={onDeals} />
       <AccountLink icon="star-outline" label="Lịch sử EduPoints" onPress={onWallet} />

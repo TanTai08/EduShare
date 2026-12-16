@@ -107,6 +107,19 @@ async function renderDocument(bytes) {
   sections.forEach(section => nearby.observe(section));
   const start = Math.min(pdf.numPages, startPage);
   if (start > 1) requestAnimationFrame(() => sections[start - 1].scrollIntoView());
+  let last = start;
+  let timer;
+  window.addEventListener('scroll', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const index = sections.findIndex(section => section.getBoundingClientRect().bottom > innerHeight * 0.35);
+      if (index < 0 || index + 1 === last) return;
+      last = index + 1;
+      const event = 'edushare:page:' + last;
+      if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(event);
+      else if (parent !== window) parent.postMessage(event, '*');
+    }, 120);
+  }, { passive: true });
 }
 `;
 

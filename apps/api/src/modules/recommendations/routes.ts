@@ -43,13 +43,19 @@ async function signals(user: User) {
 router.get('/recommendations', async (req, res) => {
   const user = await requireStudent(req);
   const { region } = z.object({ region: z.string().refine(r => academicRegions.some(a => a.name === r)).optional() }).parse(req.query);
-  const local = region && await models.users.distinct('_id', { $or: [{ region },
-    { region: { $exists: false }, schoolId: { $in: schoolIdsInRegion(region) } }] });
+  const home = privateUser(user).region;
+  const area = region || home;
+  const local = area ? await models.users.distinct('_id', { $or: [{ region: area },
+    { region: { $exists: false }, schoolId: { $in: schoolIdsInRegion(area) } }] }) : [];
+  const nearby = { owner: { $in: local.map(String) } };
+  const eligible = region
+    ? [{ ...nearby, ...(region !== home && { type: 'digital' }) }]
+    : [nearby, { type: 'digital' }];
   const fields = 'title subject description owner type downloadCount';
   const [history, pool] = await Promise.all([
     signals(user),
     models.docs.find({ status: 'approved', type: { $in: publishedListingTypes },
-      owner: { $ne: user.id, ...(local && { $in: local.map(String) }) } })
+      owner: { $ne: user.id }, $or: eligible })
       .select(fields).sort({ createdAt: -1, _id: -1 }).limit(500).lean(),
   ]);
   const ids = new Set(pool.map(d => String(d._id)));

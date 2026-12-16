@@ -89,7 +89,7 @@ export function PublishScreen({ page, region, school, form, aiFields, errors, ty
           <Ionicons name="document-text-outline" color="#BAE6FD" size={16} />
           <Text numberOfLines={1} style={publish.fileText}>{form.fileName || `PDF, DOC, DOCX · Tối đa ${pdfUploadMaxMb} MB`}</Text>
         </View>
-        <Text style={publish.pdfText}>Sau khi duyệt, bạn có thể đọc theo trang, dùng công cụ học tập và tải tệp gốc.</Text>
+        <Text style={publish.pdfText}>Sau khi duyệt, bạn có thể đọc theo trang, xem tóm tắt và tải bản PDF.</Text>
       </Pressable>
       {!!errors.fileUrl && <Text accessibilityRole="alert" style={styles.notice}>{errors.fileUrl}</Text>}
       <Text style={publish.hint}>Tệp Word được chuyển sang PDF để đọc và tải xuống.</Text>

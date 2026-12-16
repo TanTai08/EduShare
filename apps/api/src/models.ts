@@ -19,7 +19,7 @@ export const models = {
   users: mongoose.model('User', new Schema({
     name: String, email: { type: String, unique: true }, password: String, schoolId: String, majorId: String, specializationId: String, customSchool: String, customMajor: String, region: String,
     avatar: String, points: { type: Number, default: 0 }, role: { type: String, default: 'student' },
-    saved: [String], status: { type: String, default: 'active' }, dealVersion: Number,
+    saved: [String], savedPosts: [String], status: { type: String, default: 'active' }, dealVersion: Number,
   }, { timestamps: true })),
   tokens: mongoose.model('Session', new Schema({
     hash: { type: String, unique: true }, user: String, expires: { type: Date, expires: 0 },

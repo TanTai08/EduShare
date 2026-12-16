@@ -9,6 +9,8 @@ import { publicUser } from '../users/profile.js';
 import { notify } from '../realtime/socket.js';
 import { chatUpload, prepareChatAttachment } from './attachment.js';
 
+import { olderThan } from '../history.js';
+
 const router = Router();
 
 router.get('/chat', async (req, res) => {
@@ -52,7 +54,9 @@ router.get('/chat/attachments/:id', async (req, res) => {
 router.get('/chat/:id', async (req, res) => {
   const user = await auth(req);
   const id = objectId.parse(req.params.id);
-  res.json((await models.messages.find({ $or: [{ from: user.id, to: id }, { from: id, to: user.id }] }).sort({ createdAt: -1 }).limit(100)).reverse());
+  const scope = { $or: [{ from: user.id, to: id }, { from: id, to: user.id }] };
+  const prior = await olderThan(req.query.before, _id => models.messages.findOne({ ...scope, _id }).select('createdAt'));
+  res.json((await models.messages.find({ $and: [scope, prior] }).sort({ createdAt: -1, _id: -1 }).limit(100)).reverse());
 });
 router.post('/chat/:id', async (req, res) => {
   const user = await requireStudent(req);

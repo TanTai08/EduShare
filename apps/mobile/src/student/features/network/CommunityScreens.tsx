@@ -1,5 +1,5 @@
 import { HandoffQr } from './DealQr';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { listingLabels, type Listing, type PublicUser } from '../../../../../../packages/contracts';
@@ -16,7 +16,7 @@ const reactionKeys = Object.keys(reactionEmoji) as Reaction[];
 const reactions = { like: 'Thích', helpful: 'Hữu ích', thanks: 'Cảm ơn', insightful: 'Tâm đắc' };
 type Topic = keyof typeof topics;
 type Reaction = keyof typeof reactions;
-type Post = { id: string; body: string; topic: Topic; author?: PublicUser; mine: boolean; best?: string; createdAt?: string; comments: number;
+type Post = { saved: boolean; id: string; body: string; topic: Topic; author?: PublicUser; mine: boolean; best?: string; createdAt?: string; comments: number;
   reactions: { kind: Reaction; count: number; mine: boolean }[] };
 type Attachment = Pick<Listing, 'id' | 'title' | 'type' | 'subject' | 'category' | 'price' | 'hasPdfThumbnail' | 'pdfPageCount' | 'cover'>;
 type Comment = { id: string; author?: PublicUser; parent?: string; body: string; createdAt?: string; mine?: boolean; best?: boolean; doc?: Attachment };
@@ -35,7 +35,14 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
   const [composing, setComposing] = useState(false);
   const [published, setPublished] = useState(false);
   const [selected, select] = useState('');
-  const feed = useFeature<Post[]>(api, '/community?scope=' + scope + (filter ? '&topic=' + filter : ''));
+  const [view, setView] = useState('all');
+  const [postSearch, setPostSearch] = useState('');
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(postSearch.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [postSearch]);
+  const feed = useFeature<Post[]>(api, '/community?scope=' + scope + '&view=' + view + '&q=' + encodeURIComponent(query) + (filter ? '&topic=' + filter : ''));
   const commentPath = selected ? '/community/' + selected + '/comments?limit=50' : '';
   const comments = useFeature<Comment[]>(api, commentPath);
   const [older, setOlder] = useState<Comment[]>([]);
@@ -89,7 +96,7 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
       setFilter('');
       choose('');
       feed.refresh();
-      setPublished(true);
+      setView('all'); setPostSearch(''); setQuery(''); setPublished(true);
       scrollToTop();
     });
   }
@@ -121,6 +128,10 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
       <Text style={[feedStyle.subtitle, styles.flex]}>Bạn đang cần hỏi bài tập hay tìm giáo trình gì?...</Text>
       <Text style={feedStyle.ask}>Hỏi ngay</Text>
     </Pressable>
+    <TextInput style={feedStyle.card} accessibilityLabel="Tìm nội dung bài viết" placeholder="Tìm nội dung bài viết…" maxLength={100}
+      value={postSearch} onChangeText={value => { setPostSearch(value); choose(''); }} />
+    <Segments value={view} change={value => { setView(value); choose(''); }}
+      items={[{id:'all',label:'Tất cả'},{id:'mine',label:'Bài của tôi'},{id:'saved',label:'Đã lưu'}]} />
     {published && <Text accessibilityLiveRegion="polite" role="status" style={feedStyle.posted}>
       Đã đăng bài viết trong {scope === 'local' ? 'khu vực ' + region : 'bảng tin Toàn quốc'}.
     </Text>}
@@ -149,6 +160,14 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
             onPress={() => openProfile(author)} style={[feedStyle.row, styles.flex]}>{identity}</Pressable> :
             <View style={[feedStyle.row, styles.flex]}>{identity}</View>}
           <Text style={feedStyle.tag}>{topics[post.topic]}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={post.saved ? 'Bỏ lưu bài viết' : 'Lưu bài viết'}
+            hitSlop={8} disabled={action.busy} onPress={() => void action.run(async () => {
+              await api('/community/' + post.id + '/save','POST',{ saved: !post.saved });
+              if (view === 'saved' && expanded) choose('');
+              feed.refresh();
+            })}>
+            <Ionicons name={post.saved ? 'bookmark' : 'bookmark-outline'} size={20} color="#14694E" />
+          </Pressable>
         </View>
         <Text style={feedStyle.body}>{post.body}</Text>
         <View style={feedStyle.summary}>

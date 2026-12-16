@@ -1,4 +1,4 @@
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { listingLabels, type Listing, type ListingType } from '../../../../../../packages/contracts';
 import { WebButton, palette, type Glyph } from '../../Workspace';
@@ -51,7 +51,7 @@ export function ListingCard({ item, onOpen, size, label }: { item: Listing; onOp
 }
 
 const libraryFilters = [
-  { key: '', label: 'Tất cả' }, { key: 'saved', label: 'Đã lưu' }, { key: 'sale', label: 'Đã mua' },
+  { key: '', label: 'Tất cả' }, { key: 'saved', label: 'Đã lưu' }, { key: 'recent', label: 'Gần đây' }, { key: 'sale', label: 'Đã mua' },
   { key: 'digital', label: 'Miễn phí' }, { key: 'points', label: 'Đổi điểm' },
 ];
 const normalize = (value: string) => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
@@ -60,8 +60,9 @@ export function StudentLibrary({ data, selected, choose, query, change, onOpen, 
   onOpen: (row: Listing) => void; onBrowse: () => void; width: number;
 }) {
   const term = normalize(query.trim());
-  const rows = data.rows.filter(item => {
-    const match = !selected || (selected === 'saved' ? data.saved.includes(item.id) :
+  const source = selected === 'recent' ? data.recent.flatMap(id => data.rows.filter(row => row.id === id)) : data.rows;
+  const rows = source.filter(item => {
+    const match = !selected || selected === 'recent' || (selected === 'saved' ? data.saved.includes(item.id) :
       item.type === selected && (item.type === 'digital' || data.acquired.includes(item.id)));
     return match && [item.title, item.subject, item.owner?.name].some(value => normalize(value || '').includes(term));
   });
@@ -73,8 +74,10 @@ export function StudentLibrary({ data, selected, choose, query, change, onOpen, 
   const size = listingCardBasis(width);
   return <>
     <View style={s.catalogHeader}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={width < 760 ? {width:"100%"} : {flexGrow:0}} contentContainerStyle={{gap:8}}>
       {libraryFilters.map(item => <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected: selected === item.key }}
         onPress={() => choose(item.key)} style={[s.categoryButton, selected === item.key && s.active]}><Text style={s.bold}>{item.label}</Text></Pressable>)}
+      </ScrollView>
       <TextInput accessibilityLabel="Tìm trong thư viện" placeholder="Tìm trong thư viện…" placeholderTextColor={palette.muted}
         value={query} onChangeText={change} style={s.librarySearch} />
     </View>

@@ -9,7 +9,7 @@ import { styles } from '../../styles';
 type Glyph = ComponentProps<typeof Ionicons>['name'];
 const features: { icon: Glyph; title: string }[] = [
   { icon: 'document-text-outline', title: 'Tài liệu miễn phí & AI ôn thi' },
-  { icon: 'repeat-outline', title: 'Ghép đổi sách 1-1 nội vùng' },
+  { icon: 'repeat-outline', title: 'Mua sách hoặc đổi bằng EduPoints' },
   { icon: 'chatbubbles-outline', title: 'Cộng đồng hỏi đáp & chat giao dịch' },
 ];
 
@@ -95,6 +95,7 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
             <View style={auth.intro}>
               {desktop && !register && <Text style={{color: '#226448', fontSize: 11, fontWeight: '800', letterSpacing: 1.2}}>TÀI KHOẢN EDUSHARE</Text>}
               <Text accessibilityRole="header" style={auth.heading}>{academic ? 'Khu vực & Trường học' : register ? 'Tạo tài khoản mới' : 'Chào mừng trở lại'}</Text>
+               {register && <Text style={auth.hint}>Bước {step}/2 · {academic ? 'Thông tin học tập' : 'Tài khoản'}</Text>}
               <Text style={auth.description}>{academic ? 'Chọn trường và ngành để tìm học liệu phù hợp tại khu vực của bạn.' :
                 register ? 'Điền thông tin cá nhân để bắt đầu chia sẻ và trao đổi học liệu.' :
                   'Đăng nhập để truy cập kho học liệu toàn quốc và chợ sách nội vùng.'}</Text>

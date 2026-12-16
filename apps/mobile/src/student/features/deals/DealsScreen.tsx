@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { type Appointment, appointmentTimestamp, formatAppointment, parseAppointment } from '../../../../../../packages/contracts/appointment';
 import { AppointmentPicker } from './AppointmentPicker';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { PublicUser } from '../../../../../../packages/contracts';
 import { BookCover, Button, Field } from '../../ui';
@@ -13,7 +13,7 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
   dealFilter: string; setDealFilter: (value: string) => void; visibleDeals: Deal[]; onSelectDeal: (id: string) => void;
 }) {
   return <>
-    <View style={s.historyFilters}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.historyFilters}>
       {[
         { key: '', label: 'Tất cả' }, { key: 'requested', label: 'Chờ xác nhận' }, { key: 'scheduled', label: 'Đã hẹn' },
         { key: 'completed', label: 'Hoàn tất' }, { key: 'cancelled', label: 'Đã hủy' },
@@ -24,7 +24,7 @@ export function DealsScreen({ dealFilter, setDealFilter, visibleDeals, onSelectD
           <Text style={[s.historyFilterLabel, selected && s.historyFilterLabelActive]}>{item.label}</Text>
         </Pressable>;
       })}
-    </View>
+    </ScrollView>
     <View style={s.historyList}>
       {visibleDeals.length ? visibleDeals.map(deal => {
         const tone = deal.status === 'completed' ? { icon: 'checkmark' as const, color: '#14664F', surface: '#E1F2E9' } :
@@ -77,7 +77,11 @@ export function DealSummary({ deal, review = false, onProfile }: {
       </View>
     </View>
     <View style={s.facts}>
-      {!review && !!deal.location && <Fact icon="location-outline" value={deal.location} />}
+      {!review && !!deal.location && <Pressable accessibilityRole="link" onPress={() =>
+        void Linking.openURL('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(deal.location!)).catch(() => Alert.alert('Không mở được bản đồ', deal.location))}>
+        <Fact icon="location-outline" value={deal.location} />
+        <Text style={styles.price}>Mở bản đồ ↗</Text>
+      </Pressable>}
       {!review && !!deal.time && <Fact icon="calendar-outline" value={deal.time} />}
       {deal.counterparty && (onProfile ? <Pressable accessibilityRole="button" accessibilityLabel={'Xem hồ sơ ' + deal.counterparty.name}
         style={s.fact} onPress={() => onProfile(deal.counterparty!)}><Party deal={deal} />
@@ -232,7 +236,7 @@ const s = StyleSheet.create({
     color: '#7A480B', backgroundColor: '#FEF2D5', fontSize: 11, fontWeight: '800' },
   badgeDone: { color: '#146B4B', backgroundColor: '#E4F4EB' },
   badgeMuted: { color: '#526B5F', backgroundColor: '#EDF3EF' },
-  historyFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  historyFilters: { flexDirection: 'row', gap: 6 },
   historyFilter: { minHeight: 33, paddingHorizontal: 8, paddingVertical: 5, justifyContent: 'center', borderRadius: 9,
     backgroundColor: '#fff', borderWidth: 1, borderColor: '#D9E7DF' },
   historyFilterActive: { backgroundColor: '#105E48', borderColor: '#105E48' },

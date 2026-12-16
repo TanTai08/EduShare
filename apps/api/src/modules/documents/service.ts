@@ -21,11 +21,11 @@ export const listingCategoryExpression = {
   },
 };
 
-export async function findAvailableDocuments(match: Record<string, unknown>, limit: number, fields?: Record<string, 1>, ranking: PipelineStage[] = []) {
+export async function findAvailableDocuments(match: Record<string, unknown>, limit: number, fields?: Record<string, 1>, ranking: PipelineStage[] = [], offset = 0) {
   const unavailable = await models.users.distinct('_id', { status: { $in: ['locked', 'restricted'] } });
   return models.docs.aggregate<StoredDocument>([
     { $match: { $and: [match, { owner: { $nin: unavailable.map(String) }, type: { $in: publishedListingTypes } }] } },
-    { $sort: { createdAt: -1 } },
+    { $sort: { createdAt: -1, _id: -1 } },
     { $project: { pdf: 0, storedPdfUrl: 0, pdfThumbnail: 0, obsoleteWordUrl: 0 } },
     { $set: { listingId: { $toString: '$_id' } } },
     { $lookup: {
@@ -37,6 +37,7 @@ export async function findAvailableDocuments(match: Record<string, unknown>, lim
     } },
     { $match: { $or: [{ type: 'digital' }, { 'claims.0': { $exists: false } }] } },
     ...ranking,
+    { $skip: offset },
     { $limit: limit },
     { $project: fields ?? { listingId: 0, claims: 0 } },
   ]);

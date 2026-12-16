@@ -53,7 +53,8 @@ test('recommendations API isolates students, filters availability and records sc
   const book = (owner: string, title: string, status = 'approved') =>
     models.docs.create({ owner, title, subject: title, status, type: 'sale', price: 10 });
   const python = await book(local.id, 'Python');
-  const math = await book(other.id, 'Toán');
+  await book(other.id, 'Python ở xa');
+  const math = await models.docs.create({ owner: other.id, title: 'Toán', subject: 'Toán', status: 'approved', type: 'digital' });
   const savedBook = await book(local.id, 'Python');
   await models.users.updateOne({ _id: me.id }, { saved: [savedBook.id] });
   await book(me.id, 'own');

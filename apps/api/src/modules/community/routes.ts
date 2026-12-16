@@ -26,8 +26,11 @@ async function visiblePost(user: Viewer, id: string) {
 }
 router.get('/community', async (req, res) => {
   const user = await requireStudent(req);
-  const { scope, topic } = z.object({ scope: scopes.default('local'), topic: topics.optional() }).parse(req.query);
-  const posts = await models.communityPosts.find({ ...area(user, scope), ...(topic && { topic }) })
+  const { scope, topic, q, view } = z.object({ view: z.enum(['all','mine','saved']).default('all'), q: z.string().trim().max(100).optional(), scope: scopes.default('local'), topic: topics.optional() }).parse(req.query);
+  const search = q && new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu');
+  const saved = new Set(user.savedPosts);
+  const selected = view === 'mine' ? { author: user.id } : view === 'saved' ? { _id: { $in: [...saved] } } : {};
+  const posts = await models.communityPosts.find({ ...area(user, scope), ...selected, ...(search && { body: search }), ...(topic && { topic }) })
     .sort({ createdAt: -1, _id: -1 }).limit(30);
   const ids = posts.map(item => item.id);
   const [people, votes, comments] = await Promise.all([
@@ -44,11 +47,19 @@ router.get('/community', async (req, res) => {
   const users = new Map(people.map(person => [person.id, publicUser(person)]));
   const counts = new Map(comments.map(item => [item._id, item.count]));
   res.json(posts.map(post => ({
-    id: post.id, body: withoutSampleLabel(post.body), topic: post.topic, scope: post.scope, region: post.region, best: post.best,
+    id: post.id, saved: saved.has(post.id), body: withoutSampleLabel(post.body), topic: post.topic, scope: post.scope, region: post.region, best: post.best,
     author: post.anonymous ? null : users.get(post.author ?? ''), mine: post.author === user.id, createdAt: post.createdAt,
     comments: counts.get(post.id) || 0,
     reactions: votes.filter(vote => vote._id.post === post.id).map(vote => ({ kind: vote._id.kind, count: vote.count, mine: !!vote.mine })),
   })));
+});
+router.post('/community/:id/save', async (req, res) => {
+  const user = await requireStudent(req);
+  const id = objectId.parse(req.params.id);
+  const { saved } = z.object({ saved: z.boolean() }).parse(req.body);
+  await visiblePost(user, id);
+  await models.users.updateOne({ _id: user.id }, saved ? { $addToSet: { savedPosts: id } } : { $pull: { savedPosts: id } });
+  res.json({ saved });
 });
 router.post('/community', async (req, res) => {
   const user = await requireStudent(req);

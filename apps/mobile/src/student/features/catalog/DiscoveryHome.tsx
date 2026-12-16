@@ -1,5 +1,6 @@
 import { useFeature } from '../network/useFeature';
-import { useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { bookListingCategory, discoverySorts, listingCategories, pdfListingCategory, photoListingCategory,
@@ -31,12 +32,34 @@ type Props = {
   discovery: Filters; onDiscovery: (value: Filters) => void; onSort: (sort: Filters['sort']) => void; latestOnly: boolean; onLatest: () => void;
   catalogState: 'loading' | 'ready' | 'error'; matches: Listing[]; newest: Listing[];
   region: string; viewerRegion: string; school?: string; saved: string[]; onSave: (item: Listing) => void;
-  onNotifications: () => void; onRetry: () => void; onOpen: (item: Listing, batch?: string) => void; onRegion: () => void;
+  onInbox: () => void; onNotifications: () => void; onRetry: () => void; onOpen: (item: Listing, batch?: string) => void; onRegion: () => void;
 };
 
 export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
   discovery, onDiscovery, onSort, latestOnly, onLatest, catalogState, matches, newest, region, school, viewerRegion,
-  saved, onSave, onNotifications, onRetry, onOpen, onRegion }: Props) {
+  saved, onSave, onInbox, onNotifications, onRetry, onOpen, onRegion }: Props) {
+  const [recent, setRecent] = useState<string[]>([]);
+  const [showRecent, setShowRecent] = useState(false);
+  const key = 'edushare:search:' + viewerId;
+  useEffect(() => {
+    setRecent([]);
+    if (!viewerId) return;
+    let active = true;
+    void AsyncStorage.getItem(key).then(raw => {
+      const values = JSON.parse(raw || '[]');
+      if (active && Array.isArray(values)) setRecent(values.filter(v => typeof v === 'string').slice(0,5));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [key, viewerId]);
+  function saveRecent(values: string[]) {
+    setRecent(values);
+    if (viewerId) void AsyncStorage.setItem(key, JSON.stringify(values)).catch(() => {});
+  }
+  function remember() {
+    const term = q.trim();
+    if (viewerId && term) saveRecent([term, ...recent.filter(value => value !== term)].slice(0,5));
+    setShowRecent(false);
+  }
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
   const count = Number(!!discovery.schoolRegion);
@@ -47,10 +70,20 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
   const cardLocation = (item: Listing) => {
     const fullSchool = item.owner?.school;
     const schoolLabel = fullSchool?.includes('Việt – Hàn') ? 'ĐH VKU' : fullSchool?.includes('Đại học Bách khoa') ? 'ĐH Bách khoa' : fullSchool;
+    if (item.type !== 'digital' && item.owner?.region) return [item.owner.region, schoolLabel].filter(Boolean).join(' · ');
     const location = schoolLabel || item.owner?.region || (item.type === 'digital' ? 'Toàn quốc' : region);
     return [location, item.pdfPageCount ? item.pdfPageCount + ' trang' : ''].filter(Boolean).join(' · ');
   };
 
+  const scopePicker = (
+      <View style={[s.scope, width < 420 && {alignSelf:'stretch'}]}>
+        {(['national', 'local'] as const).map(item => <Pressable key={item} accessibilityRole="button"
+          accessibilityLabel={item === 'national' ? 'Toàn quốc' : 'Nội vùng'} accessibilityState={{ selected: scope === item }}
+          aria-pressed={scope === item} onPress={() => onScope(item)} style={[s.scopeButton, width < 420 && { flex: 1 }, width < 390 && {paddingHorizontal:5}, scope === item && s.scopeActive]}>
+          <Text style={[s.scopeText, scope === item && s.scopeTextActive]}>{item === 'national' ? 'Toàn quốc' : 'Nội vùng'}</Text>
+        </Pressable>)}
+      </View>
+  );
   return <>
     <View style={s.top}>
       <View style={s.identity}>
@@ -61,18 +94,16 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
           <Ionicons name="chevron-down" size={11} color="#597469" />
         </Pressable>
       </View>
-      <View style={s.scope}>
-        {(['national', 'local'] as const).map(item => <Pressable key={item} accessibilityRole="button"
-          accessibilityLabel={item === 'national' ? 'Toàn quốc' : 'Nội vùng'} accessibilityState={{ selected: scope === item }}
-          aria-pressed={scope === item} onPress={() => onScope(item)} style={[s.scopeButton, width < 390 && {paddingHorizontal:5}, scope === item && s.scopeActive]}>
-          <Text style={[s.scopeText, scope === item && s.scopeTextActive]}>{item === 'national' ? 'Toàn quốc' : 'Nội vùng'}</Text>
-        </Pressable>)}
-      </View>
+      {width >= 420 && scopePicker}
+      {!desktop && <Pressable accessibilityRole="button" accessibilityLabel="Tin nhắn" style={s.bell} onPress={onInbox}>
+        <Ionicons name="chatbubble-ellipses-outline" color="#123D31" size={21} />
+      </Pressable>}
       <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" style={s.bell} onPress={onNotifications}>
         <Ionicons name="notifications-outline" color="#123D31" size={22} />
       </Pressable>
     </View>
 
+    {width < 420 && scopePicker}
     <View style={desktop ? s.discoveryHero : undefined}>
       {desktop && <>
         <Image accessible={false} source={require('../../../../assets/library-hero.webp')} resizeMode="cover" style={s.heroArt} />
@@ -82,7 +113,7 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
     <View style={[s.search, desktop && {width: '70%'}]}>
       <Ionicons name="search-outline" color="#46645A" size={19} />
       <TextInput accessibilityLabel="Tìm tài liệu" placeholder="Tìm tài liệu, giáo trình..." placeholderTextColor="#5C756C"
-        value={q} onChangeText={setQ} returnKeyType="search" maxLength={100} style={s.input} />
+        value={q} onFocus={() => setShowRecent(true)} onSubmitEditing={remember} onChangeText={setQ} returnKeyType="search" maxLength={100} style={s.input} />
       {!!q && <Pressable accessibilityRole="button" accessibilityLabel="Xóa từ khóa" onPress={() => setQ('')} style={s.clearSearch}>
         <Ionicons name="close-circle-outline" color="#5C7267" size={17} />
       </Pressable>}
@@ -94,6 +125,15 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
 
     </View>
 
+    {viewerId && showRecent && !q && recent.length > 0 && <ScrollView horizontal keyboardShouldPersistTaps="handled"
+      showsHorizontalScrollIndicator={false} contentContainerStyle={s.quickFilters}>
+      {recent.map(term => <Pressable key={term} accessibilityRole="button" style={[s.chip,{backgroundColor:'#E2F0EA'}]}
+        onPress={() => { setQ(term); setShowRecent(false); }}>
+        <Ionicons name="time-outline" size={14} color="#14694E" />
+        <Text numberOfLines={1} style={[s.chipText,{maxWidth:165}]}>{term}</Text>
+      </Pressable>)}
+      <Pressable accessibilityRole="button" style={s.chip} onPress={() => saveRecent([])}><Text style={s.cost}>Xóa lịch sử</Text></Pressable>
+    </ScrollView>}
     <View style={s.categoryRow}>
       {categories.map(item => {
         const selected = item.id === category;
@@ -160,13 +200,17 @@ export function DiscoveryHome({ viewerId, api, width, desktop, q, setQ, filter, 
         <Text style={s.sortText}>{sortLabel}</Text><Ionicons name="chevron-down" size={12} color="#486459" />
       </Pressable>}
     </View>
+    {filtered && catalogState === 'ready' && matches.length > 0 && <View style={s.section}>
+      <Text style={s.sortText}>Đã tải {matches.length} tài liệu</Text>
+      <Pressable accessibilityRole="button" onPress={onClear} hitSlop={8}><Text style={s.cost}>Xóa bộ lọc</Text></Pressable>
+    </View>}
     {catalogState === 'loading' ? <ActivityIndicator accessibilityLabel="Đang tải tài liệu" color="#14694E" /> :
       catalogState === 'error' ? <View style={s.empty}><Text style={s.cardTitle}>Chưa tải được danh mục</Text><Button caption="Thử lại" alt onPress={onRetry} /></View> :
       matches.length ? <View style={s.grid}>{matches.map(item => {
         const isSaved = saved.includes(item.id);
         const outside = item.type !== 'digital' && !!item.owner?.region && item.owner.region !== viewerRegion;
         return <View key={item.id} style={[s.card, { flexBasis: basis }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={item.title} onPress={() => onOpen(item)}
+          <Pressable accessibilityRole="button" accessibilityLabel={item.title} onPress={() => { remember(); onOpen(item); }}
             style={({ pressed }) => pressed && s.pressed}>
             <View style={s.art}><BookCover doc={item} /></View>
             <View style={s.cardText}>

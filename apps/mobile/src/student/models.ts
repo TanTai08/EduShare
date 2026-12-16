@@ -3,12 +3,12 @@ import type { AssistantSource, ChatAttachment, Listing, PublicUser, SessionUser 
 export type LibraryData = { rows: Listing[]; saved: string[]; recent: string[]; acquired: string[] };
 
 export type User = SessionUser;
-export type ModerationNotice = { id: string; title: string; action: string; note?: string; createdAt: string };
+export type ModerationNotice = { documentId?: string; id: string; title: string; action: string; note?: string; createdAt: string };
 export type AiTurn = { question: string; answer: string; mode?: 'ai' | 'catalog' | 'guide'; sources: AssistantSource[] };
-export type Deal = { proposedTime?: string; proposedBy?: string; cancellationReason?: string; _id: string; doc: string; buyer: string; seller: string; type: string; price: number; time: string; location: string; status: string; confirmations: string[]; qrRequired?: boolean; qrVerifiedAt?: string; reviewed?: boolean; counterparty?: PublicUser; document?: { title: string; cover?: string } };
+export type Deal = { updatedAt?: string; proposedTime?: string; proposedBy?: string; cancellationReason?: string; _id: string; doc: string; buyer: string; seller: string; type: string; price: number; time: string; location: string; status: string; confirmations: string[]; qrRequired?: boolean; qrVerifiedAt?: string; reviewed?: boolean; counterparty?: PublicUser; document?: { title: string; cover?: string } };
 export type Conversation = PublicUser & { lastMessage?: Pick<Message, 'text' | 'from' | 'createdAt'> };
 export type Message = { _id: string; from: string; text: string; doc?: string; attachment?: ChatAttachment; createdAt?: string };
-export type Point = { _id: string; amount: number; reason: string };
+export type Point = { createdAt?: string; _id: string; amount: number; reason: string };
 export type Page = 'welcome' | 'login' | 'register' | 'home' | 'detail' | 'publish' | 'preview' | 'posted' | 'account' | 'saved' | 'mine' | 'wallet' | 'deals' | 'appointment' | 'inbox' | 'chat' | 'profile' | 'assistant' | 'report' | 'edit' | 'education' | 'review' | 'region' | 'notifications' | 'dealProgress' | 'handoff' | 'reportSent' | 'community';
 export const status: Record<string, string> = { requested: 'Chờ người đăng xác nhận', scheduled: 'Đã hẹn', waiting: 'Chờ bên còn lại xác nhận', completed: 'Hoàn tất', cancelled: 'Đã hủy', pending: 'Chờ duyệt', approved: 'Đã duyệt', revision: 'Cần sửa', rejected: 'Đã từ chối', removed: 'Đã gỡ', remove: 'Đã gỡ' };
 export const money = (n: number) => n.toLocaleString('vi-VN') + ' ₫';

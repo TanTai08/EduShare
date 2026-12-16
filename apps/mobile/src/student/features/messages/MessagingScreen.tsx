@@ -72,12 +72,12 @@ export function InboxScreen({ desktop, contactQuery, setContactQuery, contacts, 
 }
 
 export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBook, onBack, onProfile, messages, viewerId,
-  message, setMessage, attachment, setAttachment, token, busy, notice, onSend }: {
+  message, setMessage, attachment, setAttachment, token, busy, notice, onSend, state, retry, older }: {
   peer: PublicUser; listing: Listing | null; onOpen: (doc: Listing) => void; deal?: Deal; onDeal: (id: string) => void;
   canBook: boolean; onBook: () => void; onBack: () => void; onProfile: () => void;
   messages: Message[]; viewerId?: string; message: string; setMessage: (value: string) => void;
   attachment?: ChatDraftAttachment; setAttachment: (value: ChatDraftAttachment | undefined) => void; token: string;
-  busy: boolean; notice: string; onSend: () => void;
+  older?: () => void; state: 'loading'|'ready'|'error'; retry:()=>void; busy: boolean; notice: string; onSend: () => void;
 }) {
   const scroll = useRef<ScrollViewInstance>(null);
   const nearBottom = useRef(true);
@@ -113,7 +113,7 @@ export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBoo
     }
   }
 
-  const lastMessage = messages.at(-1);
+  const day = (item?: Message) => item?.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '';
   const quick = listing?.type === 'digital' ? ['Bạn có thể chia sẻ thêm về tài liệu này không?'] :
     ['Sách còn không bạn?', 'Tình trạng sách thế nào?', 'Có thể hẹn ở thư viện không?'];
 
@@ -146,25 +146,33 @@ export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBoo
       {(deal || listing?.type !== 'digital') && <HandoffProgress deal={deal} />}
       {!!deal?.time && <Text style={styles.small}>{deal.time}{deal.location ? ' · ' + deal.location : ''}</Text>}
     </View>}
-    <ScrollView ref={scroll} style={chat.thread} contentContainerStyle={chat.messages} keyboardShouldPersistTaps="handled"
+    <ScrollView maintainVisibleContentPosition={{ minIndexForVisible: 1 }} ref={scroll} style={chat.thread} contentContainerStyle={chat.messages} keyboardShouldPersistTaps="handled"
       scrollEventThrottle={40} onScroll={({ nativeEvent }) => {
         nearBottom.current = nativeEvent.contentSize.height - nativeEvent.layoutMeasurement.height - nativeEvent.contentOffset.y < 80;
       }}
       onContentSizeChange={() => {
-        if (nearBottom.current || lastMessage?.from === viewerId) scroll.current?.scrollToEnd({ animated: false });
+        if (nearBottom.current) scroll.current?.scrollToEnd({ animated: false });
       }}>
-      {messages.map(item => {
+      {older && <Pressable accessibilityRole="button" disabled={busy} onPress={older}><Text style={chat.empty}>{busy ? 'Đang tải…' : 'Xem tin nhắn cũ hơn'}</Text></Pressable>}
+      {messages.map((item,index) => {
         const mine = item.from === viewerId;
-        return <View key={item._id} style={[chat.message, mine && chat.myMessage]}>
+        return <View key={item._id}>
+          {day(item) !== day(messages[index-1]) && <Text style={[styles.small,{textAlign:'center', marginVertical:8}]}>{day(item)}</Text>}
+          <View style={[chat.message, mine && chat.myMessage]}>
           {!!item.attachment && <ChatMessageAttachment item={item} token={token}
             onError={error => { if (mounted.current) setAttachmentError(error); }} />}
           {!!item.text && <Text style={[chat.bubble, mine && chat.myBubble]}>{item.text}</Text>}
           {!!item.createdAt && <Text style={chat.time}>{new Date(item.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</Text>}
+          </View>
         </View>;
       })}
-      {!messages.length && <Text style={chat.empty}>Bắt đầu cuộc trò chuyện với {peer.name}.</Text>}
+      {state === 'loading' && <Text style={chat.empty}>Đang tải tin nhắn…</Text>}
+      {state === 'ready' && !messages.length && <Text style={chat.empty}>Bắt đầu cuộc trò chuyện với {peer.name}.</Text>}
     </ScrollView>
     <View style={chat.composer}>
+      {state === 'error' && <Pressable accessibilityRole="button" onPress={retry} style={{paddingVertical:10}}>
+        <Text accessibilityRole="alert" style={styles.notice}>Chưa đồng bộ được tin nhắn. Nhấn để thử lại.</Text>
+      </Pressable>}
       {!!(notice || attachmentError) && <Text accessibilityRole="alert" style={styles.notice}>{notice || attachmentError}</Text>}
       {!!attachment && <View style={chat.draft}>
         {attachment.previewUri ? <Image source={{ uri: attachment.previewUri }} style={chat.draftImage} /> :

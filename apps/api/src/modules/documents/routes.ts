@@ -34,7 +34,7 @@ async function digitalUpload(pdf?: string, file?: string, fileName?: string) {
 }
 
 router.get('/documents', async (req, res) => {
-  const query = z.object({ q: z.string().max(100).optional(), region: z.string().refine(region => academicRegions.some(item => item.name === region)).optional(), scope: z.enum(['national', 'local', 'network']).optional(), category: z.enum(listingCategories).optional(), type: z.enum([...listingTypes, 'photo-corner']).optional(), ...discoveryQuery }).parse(req.query);
+  const query = z.object({ q: z.string().max(100).optional(), region: z.string().refine(region => academicRegions.some(item => item.name === region)).optional(), scope: z.enum(['national', 'local', 'network']).optional(), category: z.enum(listingCategories).optional(), type: z.enum([...listingTypes, 'photo-corner']).optional(), ...discoveryQuery, offset: z.coerce.number().int().min(0).max(1000000).default(0), limit: z.coerce.number().int().min(1).max(60).default(60) }).parse(req.query);
   if (query.scope === 'local' && !query.region) return fail(400, 'Hãy chọn khu vực để xem tài liệu nội vùng.');
   const match: Record<string, unknown> = { status: 'approved' };
   if (query.q && !query.sort) {
@@ -59,7 +59,7 @@ router.get('/documents', async (req, res) => {
     const scopeFilters = Array.isArray(match.$and) ? match.$and : [];
     match.$and = [...scopeFilters, ...filters];
   }
-  const documents = await findAvailableDocuments(match, 60, undefined, await discoveryRanking(query));
+  const documents = await findAvailableDocuments(match, query.limit, undefined, await discoveryRanking(query), query.offset);
   const ratings = query.sort && query.sort !== 'reputation'
     ? await discoveryOwnerRatings(documents.flatMap(doc => doc.owner ? [doc.owner] : []))
     : undefined;
