@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { scryptSync, timingSafeEqual } from 'node:crypto';
 import { models } from '../../models.js';
 import { auth } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
@@ -9,7 +8,7 @@ import { disconnectRealtime } from '../realtime/socket.js';
 import { credentials } from './validation.js';
 import { createSession, hashToken } from './session.js';
 import { checkMailboxDomain } from './email.js';
-import { hashPassword } from './password.js';
+import { hashPassword, matchesPassword } from './password.js';
 
 const router = Router();
 
@@ -24,8 +23,7 @@ router.post('/auth/register', async (req, res) => {
 router.post('/auth/login', async (req, res) => {
   const input = credentials.parse(req.body);
   const user = await models.users.findOne({ email: input.email });
-  const [salt, expected] = (user?.password ?? ':').split(':');
-  if (!user || !expected || !timingSafeEqual(Buffer.from(expected, 'hex'), scryptSync(input.password, salt, 64))) {
+  if (!user || !await matchesPassword(input.password, user.password)) {
     return fail(401, 'Email hoặc mật khẩu chưa đúng.');
   }
   if (user.status === 'locked') return fail(403, 'Tài khoản đã bị khóa.');

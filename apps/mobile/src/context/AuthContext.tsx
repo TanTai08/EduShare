@@ -7,12 +7,15 @@ const storageKey = 'edushare-session';
 type Session = { token: string; user: SessionUser };
 type Credentials = { email: string; password: string };
 type Registration = Credentials & EducationSelection & { name: string };
+export type GoogleInput = { idToken: string } & (
+  { action: 'login' } | { action: 'link'; password: string } | ({ action: 'register'; name: string } & EducationSelection)
+);
 type AuthState = {
   token: string;
   user: SessionUser | null;
   restoredUser: SessionUser | null;
   api: Api;
-  signIn: (mode: 'login' | 'register', data: Credentials | Registration) => Promise<Session>;
+  signIn: (mode: 'login' | 'register' | 'google', data: Credentials | Registration | GoogleInput) => Promise<Session>;
   signOut: () => Promise<void>;
   updateUser: (user: SessionUser) => void;
 };
@@ -85,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [clear, token]);
 
-  const signIn = useCallback(async (mode: 'login' | 'register', data: Credentials | Registration) => {
+  const signIn = useCallback(async (mode: 'login' | 'register' | 'google', data: Credentials | Registration | GoogleInput) => {
     const attempt = ++revision.current;
     const next = await requestApi<Session>('/auth/' + mode, 'POST', data);
     validateUser(next.user);

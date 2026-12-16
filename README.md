@@ -287,3 +287,17 @@ Chạy API bằng `npm run api` và mở web bằng `npm run web` ở terminal t
 4. Dùng tài khoản sinh viên có hộp thư bạn kiểm soát, chọn **Đăng nhập → Quên mật khẩu? → Gửi mã OTP**. Nhập mã và mật khẩu mới, sau đó đăng nhập lại. Khi thiếu cấu hình Gmail, chỉ tính năng khôi phục bị tắt.
 
 Mã có hiệu lực 5 phút, tối đa 5 lần thử. Gửi lại sau 60 giây, tối đa 5 yêu cầu mỗi địa chỉ và 30 mỗi IP trong một giờ theo đồng hồ máy chủ. Mã mới thay thế mã trước. API không tiết lộ tài khoản có tồn tại hay không. Nếu không nhận được thư, kiểm tra thư rác, nhật ký SMTP trên máy chủ và quyền sử dụng mật khẩu ứng dụng. Đổi mật khẩu sẽ kết thúc các phiên đăng nhập cũ.
+
+### Đăng nhập và đăng ký sinh viên bằng Google
+
+**Tiếp tục với Google** xuất hiện trên trang đăng nhập và bước đầu đăng ký. Tài khoản mới bổ sung tên, trường và ngành. Tài khoản đã đăng ký bằng email cần xác nhận mật khẩu EduShare lần đầu để liên kết. Những lần sau Google mở đúng hồ sơ và ví điểm cũ. Quản trị viên tiếp tục dùng mật khẩu. Khi chưa có cấu hình OAuth, đăng nhập bằng email và quên mật khẩu vẫn hoạt động theo cấu hình riêng.
+
+1. Mở [Google Auth Platform](https://console.cloud.google.com/auth/clients), chọn dự án, cấu hình Branding và Audience. Chọn External nếu phục vụ cả tài khoản ngoài trường. Trong giai đoạn Testing, thêm các email cần thử trong Test users.
+2. Tạo OAuth client loại **Web application**. Thêm **Authorized JavaScript origins** đúng địa chỉ web, ví dụ `http://localhost:8081` khi Expo web chạy cổng 8081, và tên miền HTTPS khi triển khai. Chỉ nhập giao thức, tên miền và cổng. Nút web dùng Google Identity Services với callback JavaScript.
+3. Sao chép cùng **Web Client ID** vào `GOOGLE_WEB_CLIENT_ID` trong `apps/api/.env` và `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` trong `apps/mobile/.env`. Ví dụ định dạng là `123456-abc.apps.googleusercontent.com`. Không dùng địa chỉ Gmail, mật khẩu ứng dụng hoặc OAuth client secret cho hai biến này.
+4. Chạy `npm ci` từ thư mục gốc, khởi động lại API và Expo web. Kiểm tra bằng một tài khoản mới và một tài khoản sinh viên đã có mật khẩu. API xác thực Google ID token và Web Client ID trước khi tạo phiên.
+5. **Android** cần thêm OAuth client Android trong cùng dự án cho package `vn.edushare.student` và SHA-1 của chứng chỉ ký ứng dụng. Đăng ký riêng các chứng chỉ debug, release hoặc Play App Signing nếu có. Ứng dụng dùng Web Client ID ở bước 3 để xin ID token cho API.
+6. **iOS** cần OAuth client iOS trong cùng dự án cho bundle ID `vn.edushare.student`. Đặt `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` trong `apps/mobile/.env`. Expo lấy URL scheme từ ID này khi build.
+7. Sau khi cài SDK hoặc thay đổi cấu hình native, tạo lại bản cài với EAS hoặc chạy `npx expo run:android` hay `npx expo run:ios` trong `apps/mobile` trên máy hỗ trợ. Expo Go thiếu SDK Google Sign-In. Có thể dùng trình duyệt web để kiểm tra trước.
+
+Ứng dụng hỗ trợ Gmail và Google Workspace có email được Google xác minh. OTP chỉ dùng khi đặt lại mật khẩu EduShare. Tài khoản Gmail cấu hình gửi OTP độc lập với tài khoản Google sinh viên chọn.

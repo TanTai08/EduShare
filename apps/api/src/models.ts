@@ -17,6 +17,7 @@ export const models = {
     _id:String, hash:String, terms:Schema.Types.Mixed, revision:Date,
   }).index({hash:1})),
   users: mongoose.model('User', new Schema({
+    googleId: { type: String, unique: true, sparse: true },
     name: String, email: { type: String, unique: true }, password: String, schoolId: String, majorId: String, specializationId: String, customSchool: String, customMajor: String, region: String,
     avatar: String, points: { type: Number, default: 0 }, role: { type: String, default: 'student' },
     saved: [String], savedPosts: [String], status: { type: String, default: 'active' }, dealVersion: Number,
