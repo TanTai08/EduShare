@@ -93,8 +93,8 @@ export function BookCover({ doc, compact = false, grid = false }: { doc: BookCov
 }
 export type BookmarkProps = { saved: boolean; onSave: () => void; busy?: boolean };
 
-export function BookArt({ doc, saved, onSave, busy }: BookmarkProps & { doc: Listing }) {
-  return <View style={book.art}>
+export function BookArt({ doc, saved, onSave, busy, wide }: BookmarkProps & { doc: Listing; wide?: boolean }) {
+  return <View style={[book.art,wide && {aspectRatio:1.06,maxHeight:510}]}>
     <BookCover doc={doc} grid />
     <Pressable accessibilityRole="button" accessibilityLabel={saved ? 'Bỏ lưu tài liệu' : 'Lưu tài liệu'}
       accessibilityState={{selected: saved}} disabled={busy} onPress={onSave} style={book.bookmark} hitSlop={5}>

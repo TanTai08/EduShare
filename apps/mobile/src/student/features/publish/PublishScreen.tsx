@@ -18,9 +18,9 @@ const modeIcons: Record<PublishedListingType, Icon> = {
   digital: 'document-text-outline', points: 'layers-outline', sale: 'cash-outline',
 };
 
-export function PublishScreen({ wide, editing, busy, page, region, school, form, aiFields, errors, type, formField, chooseType, onCover, onCamera, onReadCover, onPickFile,
+export function PublishScreen({ onPreview, wide, editing, busy, page, region, school, form, aiFields, errors, type, formField, chooseType, onCover, onCamera, onReadCover, onPickFile,
   scanBusy, scanning, scanError, scanFeedback, changingLegacyMode, onBack, onSubmit, onEdit, onMine }: {
-  wide: boolean; editing: boolean; busy: boolean;
+  onPreview: () => void; wide: boolean; editing: boolean; busy: boolean;
   page: 'publish' | 'preview' | 'posted'; region: string; school?: string; form: typeof blank; aiFields: string[]; errors: PublishErrors; type: PublishedListingType;
   formField: (key: keyof typeof blank) => (value: string) => void; chooseType: (type: PublishedListingType) => void;
   onCover: () => void; onCamera?: () => void; onReadCover: () => void; onPickFile: () => void;
@@ -138,6 +138,7 @@ export function PublishScreen({ wide, editing, busy, page, region, school, form,
       <Ionicons name={digital ? 'globe-outline' : 'location-outline'} color={palette.primaryHover} size={17} />
       <Text style={[publish.hint,styles.flex]}>{digital ? 'Tài liệu số miễn phí · Toàn quốc' : 'Giao nhận nội vùng · ' + [region, school].filter(Boolean).join(' · ')}</Text>
     </View>
+    {wide && <PublishPreviewButton disabled={busy || scanBusy} onPress={onPreview} />}
     </View>
     </View>
   </>;

@@ -98,13 +98,13 @@ export function RecentViews({viewerId, api, onOpen, onCollection}: Actions & {
   </View>;
 }
 
-export function MobileListing({ item, outside, onOpen, ...bookmark }: BookmarkProps & {
-  item: Listing; outside: boolean; onOpen: () => void;
+export function ListingTile({ item, outside, onOpen, desktopWidth, label, ...bookmark }: BookmarkProps & {
+  desktopWidth?: number; label?: string; item: Listing; outside: boolean; onOpen: () => void;
 }) {
   const rating = item.ownerRating;
   const rated = typeof rating === 'number' && Number.isFinite(rating) && rating > 0;
-  return <View style={s.card}>
-    <Pressable accessibilityRole="button" accessibilityLabel={item.title} onPress={onOpen} style={s.cover}>
+  return <View style={[s.card,!!desktopWidth && {width:desktopWidth >= 1360 ? '18.9%' : desktopWidth >= 1120 ? '23.9%' : '32.4%'}]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label || item.title} onPress={onOpen} style={[s.cover,!!desktopWidth && {aspectRatio:1.19}]}>
       <BookCover doc={item} grid />
     </Pressable>
     <Pressable accessible={false} onPress={onOpen} style={s.cardBody}>

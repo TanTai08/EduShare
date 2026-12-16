@@ -37,6 +37,8 @@ import { ChatScreen, InboxScreen } from './features/messages/MessagingScreen';
 import type { ChatDraftAttachment } from './features/messages/chatAttachments';
 import { StudyAssistant } from './features/assistant/StudyAssistant';
 import { StudentLibrary } from './features/catalog/LibraryHome';
+import { ListingTile } from './features/catalog/MobileShelf';
+import { WebFooter } from './WebFooter';
 import { Workspace,palette,type Destination } from './Workspace';
 
 import { useAuth } from '../context/AuthContext';
@@ -157,7 +159,9 @@ export default function EduShare() {
   const [selectedDeal, setSelectedDeal] = useState('');
   const [points, setPoints] = useState<{ balance: number; held?: number; entries: Point[] }>({ balance: 0, entries: [] });
   const [message, setMessage] = useState('');
-  const [turns, setTurns] = useState<AiTurn[]>([]);
+  const [threads, setThreads] = useState<AiTurn[][]>([[]]);
+  const [threadIndex, setThreadIndex] = useState(0);
+  const turns = threads[threadIndex];
   const [assistantPending, setAssistantPending] = useState('');
   const [assistantBalance, setAssistantBalance] = useState<number>();
   const [fullReader, setFullReader] = useState(false);
@@ -242,7 +246,7 @@ export default function EduShare() {
           question: input, history: turns.slice(-4).map(({ question, answer }) => ({ question, answer })),
         });
         if (currentToken.current !== session) return;
-        setTurns(current => [...current, { question: input, ...reply }]);
+        setThreads(current => current.map((thread,i) => i === threadIndex ? [...thread, { question: input, ...reply }] : thread));
         if (reply.balance !== undefined) setAssistantBalance(reply.balance);
       } catch (error) {
         if (currentToken.current === session) setQuestion(input);
@@ -267,7 +271,7 @@ export default function EduShare() {
     const previous = previousToken.current;
     previousToken.current = token;
     if (!previous || token) return;
-    setTurns([]); setAssistantPending(''); setAssistantBalance(undefined); setQuestion(''); setDeals([]); setOlderDeals([]); setEndHistory(false); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
+    setThreads([[]]); setThreadIndex(0); setAssistantPending(''); setAssistantBalance(undefined); setQuestion(''); setDeals([]); setOlderDeals([]); setEndHistory(false); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
     setMessage(''); setChatAttachment(undefined); setChatDocument(null); setProfilePerson(undefined); setPoints({ balance: 0, entries: [] }); publishDraft.reset(); setPublishChecked(false); setEditing('');
     setProfileName(''); setAvatar(''); setEducation(emptyEducation); setEvidence(''); setReason(''); setRating(0); setPlace(''); setAppointment(null);
     drafts.current.clear(); setCollection(undefined); clearCatalog(); catalog.current.path = ''; activeChat.current = ''; libraryDirty.current = false; setLibrary(emptyLibrary); setLibraryFilter(''); setLibraryQuery(''); setModerationNotices([]);
@@ -681,7 +685,8 @@ export default function EduShare() {
   ];
   const active = ['preview', 'posted'].includes(page) ? 'publish' : ['edit', 'education', 'mine', 'wallet', 'profile'].includes(page) ? 'account' :
     page === 'detail' ? (history.current.at(-1)?.page === 'saved' ? 'saved' : 'home') : page === 'chat' ? 'inbox' : ['appointment', 'dealProgress', 'handoff', 'review'].includes(page) ? 'deals' : page;
-  const isWidePage = ['home', 'saved'].includes(page);
+  const hasFooter = desktop && ['home','saved','account','detail','community','deals','mine','wallet','collection'].includes(page);
+  const isWidePage = ['home', 'saved', 'community', 'account','publish','detail'].includes(page);
   const sitePage = ['mine', 'deals', 'region', 'inbox', 'community', 'account', 'edit', 'education', 'publish', 'wallet', 'detail', 'appointment', 'dealProgress', 'handoff', 'review', 'profile'].includes(page);
   const dealHeading = page === 'dealProgress' || page === 'handoff' || page === 'review';
   const compactHeading = dealHeading || page === 'profile';
@@ -710,8 +715,10 @@ export default function EduShare() {
   const visibleDeals = !dealFilter ? deals : deals.filter(deal =>
     deal.status === dealFilter || (dealFilter === 'scheduled' && deal.status === 'waiting'));
   const contactTerm = searchable(contactQuery.trim());
-  const visibleContacts = contactTerm ? contacts.filter(user =>
-    searchable(user.name).includes(contactTerm) || searchable(user.lastMessage?.text || '').includes(contactTerm)) : contacts;
+  const threadsWithPeer: Conversation[] = desktop && page === 'chat' && !contacts.some(row => row.id === peer.id)
+    ? [peer, ...contacts] : contacts;
+  const visibleContacts = contactTerm ? threadsWithPeer.filter(user =>
+    searchable(user.name).includes(contactTerm) || searchable(user.lastMessage?.text || '').includes(contactTerm)) : threadsWithPeer;
   const relatedDeal = page === 'chat' ? deals.find(deal =>
     deal.counterparty?.id === peer.id && (!chatDocument || deal.doc === chatDocument.id) &&
       ['requested', 'scheduled', 'waiting'].includes(deal.status)) : undefined;
@@ -723,14 +730,31 @@ export default function EduShare() {
   const bookable = chatListing && !chatListing.reservation && chatListing.owner?.id === peer.id && (chatListing.type === 'sale' || chatListing.type === 'points') &&
     chatListing.status === 'approved' && chatListing.owner.region === viewerRegion;
 
+  const wideDetail = desktop && width >= 1080 && page === 'detail' && !digital;
+  const related = wideDetail ? matches.filter(item => item.id !== doc.id &&
+    (item.subject === doc.subject || item.category === doc.category)).slice(0,width >= 1360 ? 5 : width >= 1120 ? 4 : 3) : [];
+  const tradeActions = page === 'detail' && (doc.type === 'sale' || doc.type === 'points') && doc.owner && doc.owner.id !== me?.id && doc.status === 'approved' && <DocumentActions inline={wideDetail}>
+      <DocumentAction label="Chat riêng 1-1" icon="chatbubble-outline" outline onPress={() => startChat(doc.owner, doc)} />
+      <DocumentAction label={detailDocument.fulfilled ? 'Đã giao nhận' : detailDocument.reservation ? price(detailDocument) : outsideRegion ? 'Đặt hẹn chỉ trong nội vùng' :
+        doc.type === 'sale' ? 'Đặt mua & giao nhận' : 'Dùng EduPoints & hẹn nhận'}
+        wide icon="calendar-outline" onPress={() => bookListing()} disabled={!!detailDocument.fulfilled || !!detailDocument.reservation || outsideRegion || busy} />
+    </DocumentActions>;
+  const inbox = <InboxScreen desktop={desktop} selected={page === 'chat' ? peer.id : undefined}
+    onBrowse={destinations[0].open} contactQuery={contactQuery} setContactQuery={setContactQuery}
+    contacts={visibleContacts} startChat={startChat} viewerId={me?.id} />;
   const content = (
-    page === 'chat' ? <ChatScreen key={peer.id} peer={peer} listing={chatListing} onOpen={showListing} deal={relatedDeal}
+    page === 'chat' ? <ChatScreen desktop={desktop} key={peer.id} peer={peer} listing={chatListing} onOpen={showListing} deal={relatedDeal}
       onDeal={openDeal} canBook={!!bookable} onBook={() => { if (chatListing) bookListing(chatListing); }}
       onBack={goBack} onProfile={() => showPeer(peer)} messages={messages} viewerId={me?.id}
       message={message} setMessage={text => { drafts.current.set(peer.id, text); setMessage(text); }}
       older={!chatEnd && messages.length >= 100 ? () => void run(olderMessages) : undefined} attachment={chatAttachment} setAttachment={setChatAttachment} token={token}
       state={chatState} retry={()=>retryChat(n=>n+1)} busy={busy} notice={notice} onSend={() => void run(sendMessage)} /> :
-    page === 'assistant' ? <StudyAssistant question={question} change={setQuestion} turns={turns}
+    page === 'assistant' ? <StudyAssistant key={threadIndex} conversations={desktop ? threads : undefined} active={threadIndex}
+      selectThread={index => {
+        if (busy || index === threadIndex) return;
+        if (index === threads.length) setThreads(rows => [...rows, []]);
+        setThreadIndex(index); setQuestion(''); setNotice('');
+      }} question={question} change={setQuestion} turns={turns}
       busy={busy} pending={assistantPending} notice={notice} balance={assistantBalance ?? me?.points}
       submit={askAssistant} onBack={goBack} onWallet={() => openWorkspacePage('wallet')}
       onSource={id => void run(async () => showListing(await api<Listing>('/documents/' + encodeURIComponent(id))))} /> :
@@ -763,7 +787,8 @@ export default function EduShare() {
         catalog.current.y = Math.max(0, e.contentOffset.y);
         if (more === 'ready' && e.contentOffset.y + e.layoutMeasurement.height >= e.contentSize.height - 300) void loadMore();
       }} keyboardShouldPersistTaps="handled" style={styles.webScroll}
-      contentContainerStyle={[styles.content, desktop && (isWidePage ? styles.webWide : styles.webPage), !desktop && sitePage && styles.sitePage, desktop && sitePage && page !== 'account' && page !== 'publish' && styles.webForm, !desktop && width < 390 && {paddingHorizontal:14}]}>
+      contentContainerStyle={desktop ? {flexGrow: 1} : undefined}>
+      <View style={[styles.content, desktop && {flexGrow: 1}, desktop && (isWidePage ? styles.webWide : styles.webPage), !desktop && sitePage && styles.sitePage, desktop && sitePage && !isWidePage && styles.webForm, !desktop && width < 390 && {paddingHorizontal:14}]}>
       {largeHeading && <View style={styles.pageHeading}>
         <View style={styles.siteHeading}>
           <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={[styles.pageHeadingButton, !desktop && {borderRadius: 20, borderWidth: 0, backgroundColor: palette.tint}]}>
@@ -793,7 +818,7 @@ export default function EduShare() {
           if (value === 'national') setDiscovery(current => ({...current, school:'', schoolRegion:''}));
         }} onFilter={value => { if (value && category && (value === 'digital') !== (category === pdfListingCategory)) setCategory('');
           setFilter(value); setLatestOnly(false); }}
-        onCategory={value => { if (!desktop && !value) setFilter('');
+        onCategory={value => { if (!value) setFilter('');
           else if (value && filter && (value === pdfListingCategory) !== (filter === 'digital')) setFilter('');
           setCategory(value); setLatestOnly(false); }}
         onClear={clearCatalog} catalogState={catalogState} matches={matches} newest={newest.filter(available)}
@@ -819,7 +844,16 @@ export default function EduShare() {
           if (!target) throw new Error('Bài đăng không còn khả dụng.');
           setList([target, ...mine.filter(row => row.id !== id)]); open('mine');
         })} />}
-      {page === 'detail' && <DocumentScreen doc={detailDocument} api={api} viewerRegion={viewerRegion} saved={!!me?.saved.includes(doc.id)} busy={busy} onSave={() => saveListing(doc)} onProfile={showPeer} />}
+      {page === 'detail' && <DocumentScreen wide={wideDetail} actions={wideDetail ? tradeActions : null} doc={detailDocument} api={api} viewerRegion={viewerRegion} saved={!!me?.saved.includes(doc.id)} busy={busy} onSave={() => saveListing(doc)} onProfile={showPeer} />}
+      {!!related.length && <>
+        <Text accessibilityRole="header" style={{fontSize:20,fontWeight:'700'}}>Tài liệu liên quan</Text>
+        <View style={{flexDirection:'row',columnGap:'1.3%'}}>{related.map(item =>
+          <ListingTile key={item.id} item={item} desktopWidth={width} saved={!!me?.saved.includes(item.id)} busy={busy}
+            outside={item.type !== 'digital' && !!item.owner?.region && item.owner.region !== viewerRegion}
+            onOpen={() => {showListing(item); scroll.current?.scrollTo({y:0,animated:false});}}
+            onSave={() => saveListing(item)} />)}
+        </View>
+      </>}
       {page === 'appointment' && <AppointmentForm doc={doc} place={place} appointment={appointment}
         onPlace={value => { setPlace(value); setNotice(''); }}
         onTime={value => { setAppointment(value); setNotice(''); }} />}
@@ -856,7 +890,7 @@ export default function EduShare() {
           setDraftHint(''); publishDraft.reset(); setType('digital'); setPublishChecked(false);
         })} />}
       </View>}
-      {(page === 'publish' || page === 'preview' || page === 'posted') && <PublishScreen wide={desktop && width >= 1080} editing={!!editing} busy={busy} page={page} region={me?.region || region} school={me?.school} form={form} aiFields={aiFields} errors={publishChecked ? validateDraft() : {}}
+      {(page === 'publish' || page === 'preview' || page === 'posted') && <PublishScreen onPreview={previewDraft} wide={desktop && width >= 1080} editing={!!editing} busy={busy} page={page} region={me?.region || region} school={me?.school} form={form} aiFields={aiFields} errors={publishChecked ? validateDraft() : {}}
         type={type} changingLegacyMode={changingLegacyMode} chooseType={chooseType} formField={formField} onCover={() => publishDraft.chooseCover(type)}
         onCamera={!desktop ? () => publishDraft.chooseCover(type, true) : undefined}
         onReadCover={() => publishDraft.rescan(type)} onPickFile={pickDocument}
@@ -886,24 +920,23 @@ export default function EduShare() {
       {page === 'wallet' && <><WalletCard balance={points.balance} onPublish={startPublish} />
         <Text style={{fontSize:13, fontWeight:'500'}}>Đang tạm giữ · {points.held ?? 0} EduPoints</Text>
         <WalletHistory api={api} initial={points.entries} /></>}
-      {page === 'community' && me && <CommunityScreen api={api} region={me.region} viewer={me} inbox={openInbox} openProfile={showPeer}
-        scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })}
+      {page === 'community' && me && <CommunityScreen wide={desktop && width >= 1100} api={api} region={me.region} viewer={me} inbox={openInbox} openProfile={showPeer}
+        scrollToTop={(y = 0) => scroll.current?.scrollTo({ y, animated: false })}
         openDoc={id => void run(async () => showListing(await api<Listing>('/documents/' + id)))} />}
       {page === 'profile' && profilePerson && <PublicProfileScreen key={profilePerson.id} person={profilePerson} api={api} onOpen={showListing} />}
-      {page === 'inbox' && <InboxScreen onBrowse={destinations[0].open} contactQuery={contactQuery} setContactQuery={setContactQuery}
-        contacts={visibleContacts} startChat={startChat} viewerId={me?.id} />}
+      {page === 'inbox' && inbox}
       {page === 'report' && <>{card(doc)}<Field label="Lý do báo cáo" value={reason} change={setReason} /><Field label="Mô tả" value={message} change={setMessage} />{evidence && <Image source={{ uri: evidence }} style={styles.picture} />}<Button caption={evidence ? 'Bỏ ảnh minh chứng' : 'Thêm ảnh minh chứng'} alt onPress={() => void run(async () => setEvidence(evidence ? '' : (await pick()) || ''))} /><Button caption="Gửi báo cáo" onPress={() => void run(async () => { await api('/reports', 'POST', { doc: doc.id, reason, description: message, image: evidence || undefined }); open('reportSent'); })} /></>}
       {page === 'reportSent' && <>
         <View style={styles.hero}><Ionicons name="checkmark-circle-outline" size={48} color={palette.primary} /><Text style={styles.heading}>Đã gửi báo cáo</Text><Text style={styles.body}>EduShare sẽ xem xét nội dung và ảnh minh chứng của bạn.</Text></View>
         <Button caption="Về chi tiết tài liệu" onPress={() => { history.current.pop(); if (!back()) open('detail'); }} />
       </>}
+      </View>
+      {hasFooter && <WebFooter browse={value => { destinations[0].open(); setCategory(value); }}
+        community={() => secured('community')} assistant={openAssistant} publish={startPublish}
+        wallet={() => openWorkspacePage('wallet')} deals={() => showDeals()}
+        library={destinations[1].open} top={() => scroll.current?.scrollTo({y:0})} />}
     </ScrollView>
-    {page === 'detail' && (doc.type === 'sale' || doc.type === 'points') && doc.owner && doc.owner.id !== me?.id && doc.status === 'approved' && <DocumentActions>
-      <DocumentAction label="Chat riêng 1-1" icon="chatbubble-outline" outline onPress={() => startChat(doc.owner, doc)} />
-      <DocumentAction label={detailDocument.fulfilled ? 'Đã giao nhận' : detailDocument.reservation ? price(detailDocument) : outsideRegion ? 'Đặt hẹn chỉ trong nội vùng' :
-        doc.type === 'sale' ? 'Đặt mua & giao nhận' : 'Dùng EduPoints & hẹn nhận'}
-        wide icon="calendar-outline" onPress={() => bookListing()} disabled={!!detailDocument.fulfilled || !!detailDocument.reservation || outsideRegion || busy} />
-    </DocumentActions>}
+    {!wideDetail && tradeActions}
     {page === 'profile' && profilePerson && profilePerson.id !== me?.id && !profilePerson.id.startsWith('sample') && <DocumentActions>
       <DocumentAction label={'Nhắn tin riêng cho ' + profilePerson.name} icon="chatbubble-outline"
         onPress={() => {
@@ -938,7 +971,7 @@ export default function EduShare() {
       <View style={styles.siteFooterInner}><ProfileSaveButton busy={busy} onSave={saveProfile} /></View>
     </View>}
     {page === 'mine' && !desktop && <View style={styles.siteFooter}><View style={styles.siteFooterInner}><NewPostButton onPress={startPublish} /></View></View>}
-    {page === 'publish' && <View style={styles.siteFooter}>
+    {page === 'publish' && !(desktop && width >= 1080) && <View style={styles.siteFooter}>
       <View style={styles.siteFooterInner}><PublishPreviewButton onPress={previewDraft} disabled={busy || scanBusy} /></View>
     </View>}
     </>
@@ -947,7 +980,21 @@ export default function EduShare() {
     {desktop ? <Workspace title={heading[page] || 'Trang chủ'} active={active} destinations={destinations} user={me} region={region}
       home={destinations[0].open} changeRegion={() => open('region')} notifications={() => showDeals('notifications')}
       account={() => me ? secured('account') : secured('home')} register={() => open('register')}
-      search={page === 'home' ? undefined : { value: q, change: setQ, submit: submitSearch }}>{content}</Workspace> : content}
+      search={page === 'home' ? undefined : { value: q, change: setQ, submit: submitSearch }}>
+      {active === 'inbox' ? <View style={styles.webConversation}>
+        <ScrollView style={{width:width >= 1200 ? 320 : 254,flexGrow:0,borderRightWidth:1,borderColor:palette.line}}
+          contentContainerStyle={{padding:14,gap:12}}>
+          <Text accessibilityRole="header" style={styles.webTitle}>Tin nhắn</Text>
+          {inbox}
+        </ScrollView>
+        {page === 'chat' ? content : <View style={{flex:1,alignItems:'center',justifyContent:'center',gap:12,padding:18}}>
+          <Ionicons name="chatbubbles-outline" size={38} color={palette.ink} />
+          <Text style={styles.bold}>{contacts.length ? 'Chọn một cuộc trò chuyện để bắt đầu' : 'Kết nối với người đăng tài liệu'}</Text>
+          {!contacts.length && <Button caption="Khám phá tài liệu" onPress={destinations[0].open} />}
+          {!!notice && <Text style={styles.notice}>{notice}</Text>}
+        </View>}
+      </View> : page === 'assistant' ? <View style={styles.webConversation}>{content}</View> : content}
+    </Workspace> : content}
     {!desktop && ['home', 'account', 'inbox', 'saved', 'community', 'assistant', 'deals'].includes(page) && <View style={styles.nav}>
       <Nav icon="home" label="Trang chủ" active={page === 'home'} press={destinations[0].open} />
       <Nav icon="people" label="Cộng đồng" active={page === 'community'} press={() => secured('community')} />

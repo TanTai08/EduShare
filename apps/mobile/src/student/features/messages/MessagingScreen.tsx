@@ -33,18 +33,18 @@ function conversationTime(value?: string) {
   return calendarDate.format(timestamp);
 }
 
-export function InboxScreen({ onBrowse, contactQuery, setContactQuery, contacts, startChat, viewerId }: {
-  onBrowse: () => void; contactQuery: string; setContactQuery: (value: string) => void;
+export function InboxScreen({ desktop, selected, onBrowse, contactQuery, setContactQuery, contacts, startChat, viewerId }: {
+  desktop?: boolean; selected?: string; onBrowse: () => void; contactQuery: string; setContactQuery: (value: string) => void;
   contacts: Conversation[]; startChat: (user: PublicUser) => void; viewerId?: string;
 }) {
   return <>
-    <View style={inbox.hero}>
+    {!desktop && <View style={inbox.hero}>
       <View style={styles.flex}>
         <Text style={inbox.eyebrow}>Giao dịch</Text>
         <Text style={inbox.heroTitle}>Hộp thư giao dịch</Text>
       </View>
       <View style={inbox.symbol}><Ionicons name="chatbox-ellipses-outline" size={21} color="#D9F1AE" /></View>
-    </View>
+    </View>}
     {(contacts.length > 0 || !!contactQuery) && <Field label="Tìm cuộc trò chuyện" placeholder="Tên hoặc tin nhắn gần nhất" value={contactQuery} change={setContactQuery} maxLength={100} />}
     <View style={inbox.section}>
       <Text accessibilityRole="header" style={inbox.sectionTitle}>Cuộc trò chuyện</Text>
@@ -56,7 +56,7 @@ export function InboxScreen({ onBrowse, contactQuery, setContactQuery, contacts,
         const time = conversationTime(last?.createdAt);
         const tint = avatarTints[(user.id.charCodeAt(user.id.length - 1) || 0) % avatarTints.length];
         return <Pressable key={user.id} accessibilityRole="button" accessibilityLabel={user.name}
-          style={inbox.card} onPress={() => startChat(user)}>
+          accessibilityState={{selected:user.id === selected}} style={[inbox.card, user.id === selected && {backgroundColor:palette.selected}]} onPress={() => startChat(user)}>
           {user.avatar ? <Image source={{ uri: user.avatar }} style={inbox.avatar} /> :
             <View style={[inbox.avatar, { backgroundColor: tint.background }]}>
               <Text style={[inbox.initial, { color: tint.ink }]}>{user.name.trim().slice(0, 1).toLocaleUpperCase('vi')}</Text>
@@ -73,15 +73,15 @@ export function InboxScreen({ onBrowse, contactQuery, setContactQuery, contacts,
         <Text style={styles.bold}>{contactQuery.trim() ? 'Không tìm thấy cuộc trò chuyện' : 'Chưa có tin nhắn'}</Text>
         {!contactQuery.trim() && <Text style={[styles.small,{textAlign:'center'}]}>Mở một cuốn sách hoặc tài liệu photo và chọn “Chat riêng 1-1” để liên hệ người đăng.</Text>}
         {contactQuery.trim() ? <Button caption="Xóa từ khóa" alt onPress={() => setContactQuery('')} /> :
-          <Button caption="Khám phá tài liệu" alt onPress={onBrowse} />}
+          !desktop && <Button caption="Khám phá tài liệu" alt onPress={onBrowse} />}
       </View>}
     </View>
   </>;
 }
 
-export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBook, onBack, onProfile, messages, viewerId,
+export function ChatScreen({ desktop, peer, listing, onOpen, deal, onDeal, canBook, onBook, onBack, onProfile, messages, viewerId,
   message, setMessage, attachment, setAttachment, token, busy, notice, onSend, state, retry, older }: {
-  peer: PublicUser; listing: Listing | null; onOpen: (doc: Listing) => void; deal?: Deal; onDeal: (id: string) => void;
+  desktop?: boolean; peer: PublicUser; listing: Listing | null; onOpen: (doc: Listing) => void; deal?: Deal; onDeal: (id: string) => void;
   canBook: boolean; onBook: () => void; onBack: () => void; onProfile: () => void;
   messages: Message[]; viewerId?: string; message: string; setMessage: (value: string) => void;
   attachment?: ChatDraftAttachment; setAttachment: (value: ChatDraftAttachment | undefined) => void; token: string;
@@ -125,7 +125,7 @@ export function ChatScreen({ peer, listing, onOpen, deal, onDeal, canBook, onBoo
   const quick = listing?.type === 'digital' ? ['Bạn có thể chia sẻ thêm về tài liệu này không?'] :
     ['Sách còn không bạn?', 'Tình trạng sách thế nào?', 'Có thể hẹn ở thư viện không?'];
 
-  return <KeyboardAvoidingView style={chat.frame} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+  return <KeyboardAvoidingView style={[chat.frame,desktop && {maxWidth:undefined,width:undefined,minWidth:0,alignSelf:"stretch"}]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <View style={chat.header}>
       <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={styles.siteBack}>
         <Ionicons name="arrow-back" size={18} color={palette.ink} />

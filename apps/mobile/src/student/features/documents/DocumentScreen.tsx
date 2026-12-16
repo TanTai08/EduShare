@@ -30,15 +30,18 @@ export function DocumentHeader({ doc, saved, onBack, onSave, busy, onReport }: {
   </View>;
 }
 
-export function DocumentScreen({ doc, api, viewerRegion, onProfile, ...bookmark }: BookmarkProps & {
-  doc: Listing; api: Api; viewerRegion: string; onProfile: (owner: PublicUser) => void;
+export function DocumentScreen({ actions, wide, doc, api, viewerRegion, onProfile, ...bookmark }: BookmarkProps & {
+  actions?: React.ReactNode; wide?: boolean; doc: Listing; api: Api; viewerRegion: string; onProfile: (owner: PublicUser) => void;
 }) {
   const owner = doc.owner;
   const points = doc.type === 'points';
   const outside = !!owner?.region && owner.region !== viewerRegion;
   const reputation = useFeature<Reputation>(api, owner?.id && !owner.id.startsWith('sample') ? '/users/' + owner.id + '/reputation' : '').data;
-  return <>
-    <BookArt key={doc.id} doc={doc} {...bookmark} />
+  return <View style={wide ? styles.webSplit : {gap:12}}>
+    <View style={wide && {flex:0.86}}>
+      <BookArt wide={wide} key={doc.id} doc={doc} {...bookmark} />
+    </View>
+    <View style={[{gap:12},wide && {flex:1,minWidth:0}]}>
     <View style={detail.card}>
       <View style={styles.row}>
         <Text style={[detail.tag, points && detail.pointsTag]}>{listingLabels[doc.type]}</Text>
@@ -83,10 +86,13 @@ export function DocumentScreen({ doc, api, viewerRegion, onProfile, ...bookmark 
           'Thỏa thuận điểm và giờ nhận sách với người đăng.'}</Text>
       </View>
     </View>}
-  </>;
+    {actions}
+    </View>
+  </View>;
 }
 
-export function DocumentActions({ children }: { children: React.ReactNode }) {
+export function DocumentActions({ inline, children }: { inline?: boolean; children: React.ReactNode }) {
+  if (inline) return <View style={detail.actions}>{children}</View>;
   return <View style={styles.siteFooter}><View style={[styles.siteFooterInner, detail.actions]}>{children}</View></View>;
 }
 

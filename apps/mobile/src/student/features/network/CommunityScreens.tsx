@@ -23,9 +23,9 @@ type Post = { saved: boolean; id: string; body: string; topic: Topic; author?: P
 type Attachment = Pick<Listing, 'id' | 'title' | 'type' | 'subject' | 'category' | 'price' | 'hasPdfThumbnail' | 'pdfPageCount' | 'cover'>;
 type Comment = { id: string; author?: PublicUser; parent?: string; body: string; createdAt?: string; mine?: boolean; best?: boolean; doc?: Attachment };
 
-export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inbox, scrollToTop }: {
+export function CommunityScreen({ wide, api, region, viewer, openDoc, openProfile, inbox, scrollToTop }: {
   api: Api; region: string; viewer: PublicUser; openDoc: (id: string) => void; openProfile: (user: PublicUser) => void; inbox: () => void;
-  scrollToTop: () => void;
+  wide?: boolean; scrollToTop: (offset?: number) => void;
 }) {
   const [scope, setScope] = useState<'local' | 'national'>('local');
   const [postScope, setPostScope] = useState(scope);
@@ -102,11 +102,14 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
       scrollToTop();
     });
   }
-  return <>
+  const positions = useRef(new Map<string,number>());
+  const posts = feed.data || [];
+  const popular = wide ? posts.filter(post => post.comments > 0).sort((a,b) => b.comments-a.comments).slice(0,4) : [];
+  const timeline = <>
     <View style={feedStyle.header}>
       <View style={feedStyle.row}>
         <View style={styles.flex}>
-          <Text accessibilityRole="header" style={feedStyle.title}>Cộng đồng</Text>
+          <Text accessibilityRole="header" style={[feedStyle.title,wide && {fontSize:26}]}>Cộng đồng</Text>
           <Text style={feedStyle.subtitle}>Hỏi bài, tìm sách và chia sẻ tài liệu</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Hộp thư 1-1" onPress={inbox} style={feedStyle.inbox}>
@@ -185,7 +188,8 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
           {!!author?.school && <Text numberOfLines={1} style={feedStyle.school}>{author.school}</Text>}
         </View>
       </>;
-      return <View key={post.id} style={feedStyle.card}>
+      return <View key={post.id} style={[feedStyle.card,wide && {padding:18,gap:14}]}
+        onLayout={wide ? event => positions.current.set(post.id,event.nativeEvent.layout.y) : undefined}>
         <View style={[feedStyle.row, feedStyle.postTop]}>
           {author ? <Pressable accessibilityRole="button" accessibilityLabel={'Hồ sơ ' + author.name}
             onPress={() => openProfile(author)} style={[feedStyle.row, styles.flex]}>{identity}</Pressable> :
@@ -325,6 +329,30 @@ export function CommunityScreen({ api, region, viewer, openDoc, openProfile, inb
     {!!(action.error || feed.error || comments.error || suggestions.error) &&
       <Text style={styles.notice} accessibilityRole="alert">{action.error || feed.error || comments.error || suggestions.error}</Text>}
   </>;
+  if (!wide) return timeline;
+  return <View style={styles.webSplit}>
+    <View style={{flex:1,minWidth:0,gap:14}}>{timeline}</View>
+    <View style={{width:'28%',maxWidth:320,gap:16}}>
+      <View style={feedStyle.aside}>
+        <View style={feedStyle.row}><Ionicons name="trending-up-outline" size={20}/><Text style={styles.bold}>Chủ đề nổi bật</Text></View>
+        {topicKeys.map(key => ({key,count:posts.filter(post => post.topic === key).length}))
+          .sort((a,b) => b.count-a.count).map(({key,count}) =>
+            <Pressable key={key} accessibilityRole="button" accessibilityState={{selected:filter === key}}
+              onPress={() => {setFilter(filter === key ? '' : key); choose(''); scrollToTop();}} style={feedStyle.row}>
+              <Text style={[styles.flex,{fontWeight:'500'}]}>{topics[key]}</Text>
+              <Text style={feedStyle.tag}>{filter && filter !== key ? 'Xem' : count + ' bài'}</Text>
+            </Pressable>)}
+      </View>
+      {!!popular.length && <View style={feedStyle.aside}>
+        <View style={feedStyle.row}><Ionicons name="chatbubbles-outline" size={18}/><Text style={styles.bold}>Đang được thảo luận</Text></View>
+        {popular.map(post => <Pressable key={post.id} accessibilityRole="button"
+          onPress={() => {choose(post.id); scrollToTop(positions.current.get(post.id));}}>
+          <Text numberOfLines={2} style={{fontWeight:'500',lineHeight:20}}>{post.body}</Text>
+          <Text style={feedStyle.subtitle}>{post.comments} bình luận</Text>
+        </Pressable>)}
+      </View>}
+    </View>
+  </View>;
 }
 
 function CommentThread({ rows, onProfile, onDoc, canPin, busy, onReply, onPin }: {
@@ -466,6 +494,7 @@ export function PreviousSwapOffers({ api, userId, onCompleted }: { api: Api; use
 const feedStyle = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 6 },
   posted: { borderRadius: 12, padding: 11, backgroundColor: palette.tint, color: palette.ink, fontSize: 13, fontWeight: '700' },
+  aside: {gap:18,padding:18,borderWidth:1,borderRadius:16,borderColor:palette.line},
   header: { gap: 11 },
   scope: { flex:1, minHeight:40, flexDirection:'row', alignItems:'center', justifyContent:'center', gap:6, paddingHorizontal:6,
     borderWidth:1, borderRadius:12, borderColor:palette.line },

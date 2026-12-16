@@ -12,7 +12,8 @@ const prompts = [
   { label: 'Cách đổi EduPoints', question: 'Dùng EduPoints đổi sách như thế nào?' },
 ];
 
-export function StudyAssistant({ question, change, turns, busy, pending, notice, balance, submit, onSource, onBack, onWallet }: {
+export function StudyAssistant({ conversations, active, selectThread, question, change, turns, busy, pending, notice, balance, submit, onSource, onBack, onWallet }: {
+  conversations?: AiTurn[][]; active: number; selectThread: (index:number) => void;
   question: string; change: (question: string) => void; turns: AiTurn[];
   busy: boolean; pending: string; notice: string; balance: number | undefined;
   submit: (question: string) => void; onSource: (id: string) => void; onBack: () => void; onWallet: () => void;
@@ -21,7 +22,28 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
   const [composerFocused, setComposerFocused] = useState(false);
   const canSend = !busy && !!question.trim();
 
-  return <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+  const [search,setSearch] = useState('');
+  const blank = conversations?.findIndex(thread => !thread.length) ?? -1;
+  return <>
+    {conversations && <ScrollView style={s.sidebar} contentContainerStyle={{gap:10,padding:14}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Cuộc trò chuyện mới" disabled={busy}
+        onPress={() => selectThread(blank < 0 ? conversations.length : blank)}
+        style={[s.entry,{backgroundColor:palette.launch,justifyContent:'center'}]}>
+        <Ionicons name="add" size={18}/><Text style={{fontWeight:'600'}}>Cuộc trò chuyện mới</Text>
+      </Pressable>
+      <TextInput accessibilityLabel="Tìm cuộc trò chuyện" placeholder="Tìm cuộc trò chuyện…"
+        style={{backgroundColor:palette.tint,padding:12,borderRadius:10}} value={search} onChangeText={setSearch}/>
+      <Text style={s.subtitle}>Trong phiên này</Text>
+      {conversations.map((thread,index) => {
+        const title = thread[0]?.question;
+        if (!title || !title.toLowerCase().includes(search.trim().toLowerCase())) return null;
+        return <Pressable key={index} disabled={busy} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{selected:active === index}}
+          style={[s.entry,active === index && {backgroundColor:palette.tint}]} onPress={() => selectThread(index)}>
+          <Ionicons name="chatbubble-outline" size={16}/><Text numberOfLines={2} style={{flex:1,fontSize:13}}>{title}</Text>
+        </Pressable>;
+      })}
+    </ScrollView>}
+    <KeyboardAvoidingView style={[s.screen, conversations && {minWidth:0,backgroundColor:'#fff'}]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <View style={s.header}>
       <View style={s.headerRow}>
         <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" style={s.headerButton} onPress={onBack}>
@@ -44,7 +66,7 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
       </View>
     </View>
 
-    <ScrollView ref={transcript} style={s.transcript} contentContainerStyle={s.messages} keyboardShouldPersistTaps="handled"
+    <ScrollView ref={transcript} style={s.transcript} contentContainerStyle={[s.messages,conversations && {maxWidth:980,padding:20}]} keyboardShouldPersistTaps="handled"
       onContentSizeChange={() => { if (turns.length || pending) transcript.current?.scrollToEnd({ animated: true }); }}>
       {!turns.length && !pending && <View style={s.promptCard}>
         <View style={s.promptHeading}>
@@ -100,7 +122,7 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
     </ScrollView>
 
     <View style={s.composerBar}>
-      <View style={[s.composer, composerFocused && s.composerFocused]}>
+      <View style={[s.composer,conversations && {maxWidth:980}, composerFocused && s.composerFocused]}>
         <TextInput accessibilityLabel="Câu hỏi cho trợ lý AI" multiline maxLength={1000}
           placeholder="Hỏi về sách, tài liệu, EduPoints…" placeholderTextColor={palette.muted} style={s.input}
           value={question} onChangeText={change} editable={!busy} onFocus={() => setComposerFocused(true)}
@@ -111,10 +133,12 @@ export function StudyAssistant({ question, change, turns, busy, pending, notice,
         </Pressable>
       </View>
     </View>
-  </KeyboardAvoidingView>;
+  </KeyboardAvoidingView></>;
 }
 
 const s = StyleSheet.create({
+  sidebar:{width:'27%',minWidth:230,maxWidth:308,flexGrow:0,borderRightWidth:1,borderColor:palette.line},
+  entry:{flexDirection:'row',alignItems:'center',gap:8,padding:12,borderRadius:10},
   screen: { flex: 1, minHeight: 0, backgroundColor: palette.search },
   header: { backgroundColor: '#fff', borderBottomWidth: 1, borderColor: palette.line, paddingHorizontal: 15, paddingVertical: 11, gap: 3 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },

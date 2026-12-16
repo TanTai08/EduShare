@@ -4,6 +4,7 @@ import { palette } from './Workspace';
 export const styles = StyleSheet.create({
   webShell: { backgroundColor: palette.canvas },
   detailStack: { gap: 12, minWidth: 0 },
+  webConversation: {flex:1,minHeight:0,minWidth:0,flexDirection:'row',margin:20,borderRadius:16,borderWidth:1,borderColor:palette.line,overflow:'hidden'},
   webSplit: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
   webPrimary: { flex: 1.65, minWidth: 0, padding: 16, borderRadius: 13, backgroundColor: 'white', borderWidth: 1, borderColor: palette.line },
   webSecondary: { flex: 1, minWidth: 0, padding: 16, borderRadius: 13, backgroundColor: 'white', borderWidth: 1, borderColor: palette.line },

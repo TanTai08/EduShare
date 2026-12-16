@@ -1,5 +1,5 @@
 import { SeeAll, PriceBadge, SellerRating, type Collection } from './CollectionRows';
-import { MobileListing, MobileShelf, CatalogCategories, RecentViews } from './MobileShelf';
+import { ListingTile, MobileShelf, CatalogCategories, RecentViews } from './MobileShelf';
 import { palette } from '../../palette';
 import { useFeature } from '../network/useFeature';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -66,7 +66,6 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
   const [gridWidth, setGridWidth] = useState(0);
   const columns = Math.max(2, Math.floor((gridWidth + 9) / 274));
   const desktopCardWidth = gridWidth ? Math.floor((gridWidth + 9) / columns) - 9 : 292;
-  const basis = desktop && width >= 1280 && matches.length !== 3 ? '23.5%' : width >= 680 ? '32%' : '48.9%';
   const showRecentShelf = newest.length > 0 && (!desktop || matches.length > newest.length ||
     newest.some(item => !matches.some(row => row.id === item.id)));
   const cardLocation = (item: Listing) => {
@@ -78,6 +77,7 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
     return [location, item.pdfPageCount ? item.pdfPageCount + ' trang' : ''].filter(Boolean).join(' · ');
   };
 
+  const [extraFilters, setExtraFilters] = useState(false);
   const scopePicker = (
       <View style={s.scope}>
         {(['national', 'local'] as const).map(item => <Pressable key={item} accessibilityRole="button"
@@ -140,7 +140,11 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
     {!desktop && !filtered && !latestOnly && <MobileShelf key={viewerId} api={api} viewerId={viewerId}
       suggestion={matches.find(item => item.type === 'digital') ?? matches[0]} onOpen={onOpen} />}
     <CatalogCategories desktop={desktop} category={category} onCategory={onCategory} />
-    {desktop && <View style={s.section}>
+    {desktop && <Pressable accessibilityRole="button" accessibilityState={{expanded:extraFilters}}
+      style={{alignSelf:'flex-start'}} onPress={() => setExtraFilters(value => !value)}>
+      <Text style={s.sortText}>Hình thức chia sẻ và khu vực{filter ? ' · ' + quickFilters.find(option => option.id === filter)?.label : ''}{scope === 'local' ? ' · ' + region : ''} {extraFilters ? '−' : '+'}</Text>
+    </Pressable>}
+    {desktop && extraFilters && <View style={s.section}>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.horizontal} contentContainerStyle={s.quickFilters}>
       {quickFilters.map(item => {
         const selected = item.id === filter;
@@ -158,8 +162,8 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
     {!desktop && !filtered && !latestOnly && scope === 'national' && <RecentViews
       key={viewerId} viewerId={viewerId} api={api} onOpen={onOpen} onCollection={onCollection} />}
     {viewerId && catalogState === 'ready' && !filtered && !latestOnly &&
-      <ForYou onCollection={desktop ? undefined : onCollection} key={[viewerId, scope, region].join(':')} api={api} region={scope === 'local' ? region : ''}
-        cardWidth={desktop ? desktopCardWidth : Math.min(315, width - 56)} columns={columns} onOpen={onOpen} cardLocation={cardLocation} />}
+      <ForYou onCollection={onCollection} key={[viewerId, scope, region].join(':')} api={api} region={scope === 'local' ? region : ''}
+        cardWidth={desktop ? desktopCardWidth : Math.min(315, width - 56)} onOpen={onOpen} cardLocation={cardLocation} />}
 
     {catalogState === 'ready' && showRecentShelf && !filtered && !latestOnly && <View style={s.group}>
       <View style={s.section}>
@@ -201,28 +205,8 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
       matches.length ? <View style={desktop ? s.grid : s.mobileGrid}>{matches.map(item => {
         const isSaved = saved.includes(item.id);
         const outside = item.type !== 'digital' && !!item.owner?.region && item.owner.region !== viewerRegion;
-        if (!desktop) return <MobileListing key={item.id} item={item} saved={isSaved}
+        return <ListingTile key={item.id} item={item} saved={isSaved} desktopWidth={desktop ? width : undefined}
           outside={outside} onOpen={() => { remember(); onOpen(item); }} onSave={() => onSave(item)} />;
-        return <View key={item.id} style={[s.card, { flexBasis: basis }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={item.title} onPress={() => { remember(); onOpen(item); }}
-            style={({ pressed }) => [s.fillCard, pressed && s.pressed]}>
-            <View style={s.art}><BookCover doc={item} grid /></View>
-            <View style={[s.cardText, desktop && {padding:7, gap:5}]}>
-              <Text numberOfLines={2} style={[s.cardTitle, desktop && {fontSize:15, lineHeight:20}]}>{item.title}</Text>
-              <Text numberOfLines={1} style={s.author}>{item.owner?.name || item.subject}</Text>
-              <View style={s.cardMeta}>
-                <Ionicons name={outside ? 'lock-closed-outline' : 'location-outline'} size={12} color={outside ? '#95520E' : palette.muted} />
-                <Text numberOfLines={2} style={s.meta}>{cardLocation(item)}</Text>
-                <SellerRating rating={item.ownerRating} />
-              </View>
-              <View style={{marginTop: 'auto'}}><PriceBadge item={item} /></View>
-            </View>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={(isSaved ? 'Bỏ lưu ' : 'Lưu ') + item.title}
-            accessibilityState={{ selected: isSaved }} style={s.bookmark} onPress={() => onSave(item)}>
-            <Ionicons name={isSaved ? 'bookmark' : 'bookmark-outline'} size={17} color={palette.primary} />
-          </Pressable>
-        </View>;
       })}</View> : <View style={s.empty}>
         <Text style={s.cardTitle}>{filtered ? 'Không tìm thấy tài liệu phù hợp' : 'Chưa có tài liệu trong mục này'}</Text>
         {(filtered || scope === 'local') && <Button caption={filtered || !desktop ? 'Xóa bộ lọc' : 'Xem toàn quốc'} alt onPress={onClear} />}
@@ -235,13 +219,13 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
 }
 
 type Suggested = Listing & { reason: string };
-function ForYou({ api, region, cardWidth, columns, onOpen, cardLocation, onCollection }: {
-  onCollection?: (list: Collection) => void;
-  api: Api; region: string; cardWidth: number; columns: number; onOpen: (item: Listing, batch?: string) => void; cardLocation: (item: Listing) => string;
+function ForYou({ api, region, cardWidth, onOpen, cardLocation, onCollection }: {
+  onCollection: (list: Collection) => void;
+  api: Api; region: string; cardWidth: number; onOpen: (item: Listing, batch?: string) => void; cardLocation: (item: Listing) => string;
 }) {
   const { data } = useFeature<{ batch: string; items: Suggested[] }>(api,
     '/recommendations' + (region ? '?region=' + encodeURIComponent(region) : ''));
-  const [expanded, setExpanded] = useState(false);
+
   const [hidden, setHidden] = useState<string[]>([]);
   const [error, setError] = useState('');
   const rows = data?.items.filter(item => !hidden.includes(item.id));
@@ -254,8 +238,7 @@ function ForYou({ api, region, cardWidth, columns, onOpen, cardLocation, onColle
       setError('Chưa ẩn được tài liệu. Vui lòng thử lại.');
     });
   }
-  const visible = onCollection || expanded ? rows : rows.slice(0, columns);
-  const cards = visible.map(item => <View key={item.id} style={[s.suggestion, { width: cardWidth }]}>
+  const cards = rows.map(item => <View key={item.id} style={[s.suggestion, { width: cardWidth }]}>
     <Pressable accessibilityRole="button" accessibilityLabel={'Gợi ý ' + item.title + '. ' + item.reason}
       onPress={() => onOpen(item, data?.batch)} style={({ pressed }) => [s.suggestBody, pressed && s.pressed]}>
       <View style={s.recentCover}><BookCover doc={item} /></View>
@@ -273,15 +256,10 @@ function ForYou({ api, region, cardWidth, columns, onOpen, cardLocation, onColle
   return <View style={s.group}>
     <View style={s.section}>
       <Text accessibilityRole="header" style={s.sectionTitle}>Dành cho bạn</Text>
-      {onCollection ? <SeeAll label="dành cho bạn" onPress={() => onCollection({title: 'Dành cho bạn', items: rows, batch: data?.batch})} />
-        : rows.length > columns && <Pressable accessibilityRole="button" accessibilityState={{ expanded }}
-          onPress={() => setExpanded(!expanded)} hitSlop={8}>
-          <Text style={s.cost}>{expanded ? 'Thu gọn' : 'Xem tất cả ›'}</Text>
-        </Pressable>}
+      <SeeAll label="dành cho bạn" onPress={() => onCollection({title: 'Dành cho bạn', items: rows, batch: data?.batch})} />
     </View>
     {!!error && <Text accessibilityRole="alert">{error}</Text>}
-    {!onCollection ? <View style={[s.recentRow, {flexWrap:'wrap'}]}>{cards}</View> :
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recentRow}>{cards}</ScrollView>}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recentRow}>{cards}</ScrollView>
   </View>;
 }
 
@@ -328,13 +306,8 @@ const s = StyleSheet.create({
   recentBody: { flex: 1, minWidth: 0, gap: 4 },
   recentMeta: { fontSize: 11, color: palette.muted, flexShrink: 1 },
   mobileGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '2%', rowGap: 9 },
-  card: { minWidth: 0, borderRadius: 14, padding: 7, borderColor: palette.line, borderWidth: 1, backgroundColor: '#fff' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '1.3%', rowGap: 14 },
   pressed: { opacity: 0.76 },
-  art: { borderRadius: 10, backgroundColor: palette.tint, height: 180, overflow: 'hidden' },
-  bookmark: { position: 'absolute', right: 8, top: 8, width: 38, height: 38, backgroundColor:'#FFFFFFEC', borderRadius:19, alignItems: 'center', justifyContent: 'center' },
-  fillCard: { flexGrow: 1 },
-  cardText: { flexGrow: 1, gap: 2, paddingHorizontal: 2, paddingTop: 6, paddingBottom: 2 },
   cardMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 3, marginTop: 1 },
   meta: { flex: 1, color: palette.muted, fontSize: 11, lineHeight: 15 },
   author: { fontSize: 11, color: palette.muted },
