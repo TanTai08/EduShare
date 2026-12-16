@@ -38,7 +38,7 @@ export function DocumentScreen({ doc, api, viewerRegion, onProfile, ...bookmark 
   const outside = !!owner?.region && owner.region !== viewerRegion;
   const reputation = useFeature<Reputation>(api, owner?.id && !owner.id.startsWith('sample') ? '/users/' + owner.id + '/reputation' : '').data;
   return <>
-    <BookArt key={doc.id} doc={doc} detail {...bookmark} />
+    <BookArt key={doc.id} doc={doc} {...bookmark} />
     <View style={detail.card}>
       <View style={styles.row}>
         <Text style={[detail.tag, points && detail.pointsTag]}>{listingLabels[doc.type]}</Text>

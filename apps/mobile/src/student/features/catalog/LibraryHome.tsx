@@ -104,7 +104,7 @@ export function StudentLibrary({ data, selected, choose, query, change, onOpen, 
 }
 
 const s = StyleSheet.create({
-  mobileGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 20 },
+  mobileGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
   librarySearch: { minHeight: 37, paddingHorizontal: 12, minWidth: 166, flexGrow: 1, borderRadius: 9, backgroundColor: 'white', borderColor: palette.line, borderWidth: 1, color: palette.ink },
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.84 },

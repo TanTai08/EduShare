@@ -26,7 +26,7 @@ export function MyPosts({me, items, onProfile, onOpen, onEdit}: {
       const editable = !item.fulfilled && (item.status === 'revision' || (legacy && ['approved','pending'].includes(item.status)));
       return <View key={item.id} style={s.post}>
         <Pressable accessibilityRole="button" onPress={() => onOpen(item)} style={s.row}>
-          <BookCover doc={item} compact />
+          <View style={s.cover}><BookCover doc={item} compact /></View>
           <View style={[styles.flex, {gap: 4}]}>
             <Text documentTitle style={s.name}>{item.title}</Text>
             <Text style={styles.small}>{price(item)}{!item.fulfilled && ' · ' + (status[item.status] || item.status)}</Text>
@@ -56,8 +56,9 @@ export function NewPostButton({onPress}: {onPress: () => void}) {
 const s = StyleSheet.create({
   row: { flexDirection:'row', alignItems:'center', gap:12 },
   name: { color:palette.ink, fontSize:14, fontWeight:'600' },
+  cover: { borderRadius: 5, backgroundColor: '#fff', boxShadow: '0 2px 8px #0002' },
   post: { borderBottomWidth:1, borderColor:palette.line, paddingVertical:14, gap:8 },
-  edit: { alignSelf:'flex-start', marginLeft:54, padding:10, borderRadius:10, backgroundColor:palette.tint },
+  edit: { alignSelf:'flex-start', marginLeft:62, padding:10, borderRadius:10, backgroundColor:palette.tint },
   hint: { padding:14, borderRadius:14, backgroundColor:palette.selected },
   publish: { justifyContent:'center', minHeight:48, borderRadius:14, backgroundColor:palette.accent },
 });

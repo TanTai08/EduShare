@@ -1,6 +1,6 @@
 import { palette } from './palette';
-import { useId, useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useId } from 'react';
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../components/Typography';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -74,8 +74,8 @@ export function PanelGradient({ from, to }: { from: string; to: string }) {
 const bookColors = {
   sale: { back: palette.primary, spine: palette.navy, accent: '#E59A24' },
 };
-export function BookCover({ doc, compact = false, fill = false, grid = false }: { doc: BookCoverData; grid?: boolean; fill?: boolean; compact?: boolean }) {
-  const dimensions = grid ? book.gridImage : fill ? book.fill : compact ? book.compact : book.small;
+export function BookCover({ doc, compact = false, grid = false }: { doc: BookCoverData; grid?: boolean; compact?: boolean }) {
+  const dimensions = grid ? book.gridImage : compact ? book.compact : book.small;
   if (doc.type === 'digital' && (doc.hasPdfThumbnail || !doc.cover?.trim())) {
     return <PdfCover doc={doc} frame={[book.frame, dimensions]} compact={compact} />;
   }
@@ -83,7 +83,7 @@ export function BookCover({ doc, compact = false, fill = false, grid = false }: 
   if (source) return <Image source={source} resizeMode={grid && doc.category !== photoListingCategory ? "contain" : "cover"} style={[book.frame, dimensions]} />;
   const color = bookColors.sale;
   return (
-    <View style={[book.frame, dimensions, { backgroundColor: color.back }]}>
+    <View style={[book.frame, dimensions, book.placeholder, { backgroundColor: color.back }]}>
       <View style={[book.spine, { backgroundColor: color.spine }]} />
       <View style={book.circle} />
       <View style={book.caption}><View style={[book.stripe, { backgroundColor: color.accent }]} />
@@ -93,25 +93,12 @@ export function BookCover({ doc, compact = false, fill = false, grid = false }: 
 }
 export type BookmarkProps = { saved: boolean; onSave: () => void; busy?: boolean };
 
-export function BookArt({ doc, detail, saved, onSave, busy, onOpen }: BookmarkProps & { doc: Listing; detail?: boolean; onOpen?: () => void }) {
-  const source = doc.type === 'digital' && doc.hasPdfThumbnail ? undefined : bookImageSource(doc);
-  const [ratio, setRatio] = useState(0.76);
-  const label = detail ? 'tài liệu' : doc.title;
-  return <View style={[book.art, detail && book.detailArt]}>
-    {Platform.OS === 'web' && source?.uri ?
-      <img src={source.uri} alt={doc.title} style={{height: '82%', width: 'auto', maxWidth: '69%', objectFit: 'contain',
-        borderRadius: 5, boxShadow: '0 6px 12px #0003'}} /> :
-      <View style={[book.jacket, { aspectRatio: ratio }]}>
-        {source ? <Image source={source} resizeMode="contain" style={[book.fill, {borderRadius: 5}]}
-          onLoad={({nativeEvent}) => {
-            const size = nativeEvent.source;
-            if (size?.width && size.height) setRatio(size.width / size.height);
-          }} /> : <BookCover doc={doc} fill />}
-      </View>}
-    {onOpen && <Pressable accessibilityRole="button" accessibilityLabel={doc.title} onPress={onOpen} style={StyleSheet.absoluteFill} />}
-    <Pressable accessibilityRole="button" accessibilityLabel={(saved ? 'Bỏ lưu ' : 'Lưu ') + label}
-      accessibilityState={{selected: saved}} disabled={busy} onPress={onSave} style={book.bookmark}>
-      <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={detail ? 22 : 18} color={palette.ink} />
+export function BookArt({ doc, saved, onSave, busy }: BookmarkProps & { doc: Listing }) {
+  return <View style={book.art}>
+    <BookCover doc={doc} grid />
+    <Pressable accessibilityRole="button" accessibilityLabel={saved ? 'Bỏ lưu tài liệu' : 'Lưu tài liệu'}
+      accessibilityState={{selected: saved}} disabled={busy} onPress={onSave} style={book.bookmark} hitSlop={5}>
+      <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={22} color={palette.ink} />
     </Pressable>
   </View>;
 }
@@ -134,15 +121,14 @@ export function Nav({ icon, label, press, active, create = false }: {
 }
 
 const book = StyleSheet.create({
-  frame: { overflow: 'hidden', borderRadius: 9, justifyContent: 'space-between', padding: 8, paddingLeft: 11 },
-  gridImage: { width: '100%', height: '100%', borderRadius: 0, padding: 0, paddingLeft: 0 },
-  fill: { width: '100%', height: '100%' },
-  compact: { width: 42, height: 52, padding: 5, paddingLeft: 8 },
-  small: { width: 73, height: 91 },
-  art: { backgroundColor: palette.search, borderRadius: 18, alignItems: 'center', justifyContent: 'center', aspectRatio: 1.16, marginBottom: 4 },
-  detailArt: { aspectRatio: 1.55, maxHeight: 320, width: '100%' },
-  jacket: { height: '82%', maxWidth: '69%', borderRadius: 5, boxShadow: '0 6px 12px #0003' },
-  bookmark: { position: 'absolute', top: 0, right: 0, width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
+  frame: { overflow: 'hidden' },
+  placeholder: { justifyContent: 'space-between', padding: 6, paddingLeft: 9 },
+  gridImage: { width: '100%', height: '100%', borderRadius: 0 },
+  compact: { width: 50, height: 68, borderRadius: 5 },
+  small: { width: 72, height: 96, borderRadius: 6 },
+  art: { width: '100%', aspectRatio: 1.55, maxHeight: 320, borderRadius: 18, overflow: 'hidden', backgroundColor: palette.search, marginBottom: 4 },
+  bookmark: { position: 'absolute', top: 8, right: 8, width: 36, height: 36, borderRadius: 18,
+    backgroundColor: '#FFFFFFE6', justifyContent: 'center', alignItems: 'center' },
   spine: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },
   circle: { position: 'absolute', width: 65, height: 65, borderRadius: 40, right: -24, bottom: -16, backgroundColor: '#ffffff24' },
   stripe: { width: 17, height: 3, borderRadius: 3 },
