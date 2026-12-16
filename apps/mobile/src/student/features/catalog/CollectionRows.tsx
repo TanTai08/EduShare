@@ -27,7 +27,7 @@ export function SellerRating({ rating }: {rating?: number}) {
   const score = typeof rating === 'number' && Number.isFinite(rating) && rating > 0
     ? rating.toFixed(1).replace('.', ',') : '';
   return <View style={s.rating} accessible accessibilityLabel={score ? 'Uy tín người đăng ' + score + ' trên 5' : 'Chưa đánh giá'}>
-    <Ionicons name={score ? 'star' : 'star-outline'} size={15} color="#AC6A00" />
+    <Ionicons name={score ? 'star' : 'star-outline'} size={15} color={palette.launch} />
     <Text style={s.score}>{score || 'Chưa đánh giá'}</Text>
   </View>;
 }

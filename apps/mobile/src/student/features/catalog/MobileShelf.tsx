@@ -112,7 +112,7 @@ export function MobileListing({ item, outside, onOpen, featured = false, ...book
       <View style={s.byline}>
         <Text numberOfLines={1} style={[s.meta, {flex: 1}]}>{item.owner?.name || item.subject}</Text>
         <View style={s.rating} accessible accessibilityLabel={rated ? 'Uy tín người đăng ' + rating + ' trên 5' : 'Chưa có đánh giá'}>
-          <Ionicons name={rated ? 'star' : 'star-outline'} color="#D68A00" size={14} />
+          <Ionicons name={rated ? 'star' : 'star-outline'} color={palette.launch} size={14} />
           <Text style={s.meta}>{rated ? rating.toFixed(1).replace('.', ',') : '—'}</Text>
         </View>
       </View>

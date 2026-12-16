@@ -321,7 +321,7 @@ function OwnerStars({ rating }: { rating?: number }) {
   if (typeof rating !== 'number' || !Number.isFinite(rating)) return null;
   const score = rating.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return <View style={s.stars} accessible accessibilityLabel={'Uy tín người đăng ' + score + ' trên 5'}>
-    <Ionicons name="star" size={12} color="#A96516" />
+    <Ionicons name="star" size={12} color={palette.launch} />
     <Text style={s.score}>{score}</Text>
   </View>;
 }
