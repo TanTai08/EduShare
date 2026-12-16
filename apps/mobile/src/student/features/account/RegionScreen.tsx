@@ -31,7 +31,7 @@ export function RegionScreen({ profileRegion, selected, query, setQuery, choose 
         const checked = name === selected;
         return <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: checked }} aria-pressed={checked}
           accessibilityLabel={name} onPress={() => choose(name)} style={[s.option, checked && s.selected]}>
-          <Ionicons name="location-outline" color={checked ? '#DBF3C1' : palette.muted} size={17} />
+          <Ionicons name="location-outline" color={checked ? palette.selected : palette.muted} size={17} />
           <Text style={[s.label, checked && s.selectedLabel]}>{name}</Text>
           {checked && <Ionicons name="checkmark" color="#DBF3C1" size={17} />}
         </Pressable>;
@@ -46,8 +46,8 @@ const s = StyleSheet.create({
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   symbol: { width: 43, height: 43, borderRadius: 12, backgroundColor: palette.primary, justifyContent: 'center', alignItems: 'center' },
   copy: { flex: 1, gap: 2 },
-  eyebrow: { color: '#D8EEAA', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
-  name: { color: '#fff', fontSize: 22, fontWeight: '800' },
+  eyebrow: { color: palette.selected, fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
+  name: { color: '#fff', fontSize: 22, fontWeight: '700' },
   description: { color: palette.line, fontSize: 12, lineHeight: 17 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderColor: palette.line, borderWidth: 1,
     borderRadius: 12, paddingHorizontal: 12, minHeight: 42 },
@@ -57,6 +57,6 @@ const s = StyleSheet.create({
   option: { minHeight: 40, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 8 },
   selected: { backgroundColor: palette.primaryHover },
   label: { flex: 1, color: palette.ink, fontSize: 14, fontWeight: '600' },
-  selectedLabel: { color: '#fff', fontWeight: '800' },
+  selectedLabel: { color: '#fff', fontWeight: '700' },
   empty: { padding: 14, color: palette.muted, fontSize: 13 },
 });

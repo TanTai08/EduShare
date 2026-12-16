@@ -62,7 +62,7 @@ export function PublicProfileScreen({ person, api, onOpen }: {
     { label: 'Đánh giá', value: data?.rating?.toFixed(1).replace('.', ',') ?? '—', star: true, color: '#8A4905', surface: '#FFF6DF' },
     { label: 'Đơn QR xong', value: data?.qrDeals ?? '—', color: emerald, surface: palette.tint },
     { label: 'Phản hồi', value: data?.replyRate === undefined ? '—' : data.replyRate + '%', color: forest, surface: palette.tint },
-    { label: 'PDF chia sẻ', value: data?.pdfs ?? '—', color: '#0D7490', surface: '#EAF6FB' },
+    { label: 'PDF chia sẻ', value: data?.pdfs ?? '—', color: palette.ink, surface: palette.tint },
   ];
 
   return <>
@@ -159,14 +159,14 @@ const s = StyleSheet.create({
   identity: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   fill: { flex: 1, minWidth: 0 },
   avatar: { width: 49, height: 49, borderRadius: 25, backgroundColor: forest, alignItems: 'center', justifyContent: 'center' },
-  initials: { color: '#fff', fontSize: 17, fontWeight: '800' },
-  name: { color: forest, fontWeight: '800', fontSize: 17, marginBottom: 2 },
+  initials: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  name: { color: forest, fontWeight: '700', fontSize: 17, marginBottom: 2 },
   school: { color: palette.primaryHover, fontSize: 12, lineHeight: 17, fontWeight: '600' },
   meta: { color: muted, fontSize: 12, lineHeight: 17 },
   stats: { flexDirection: 'row', gap: 5, borderTopColor: palette.tint, borderTopWidth: 1, paddingTop: 10 },
   stat: { flex: 1, minWidth: 0, paddingHorizontal: 2, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 11, gap: 3 },
   statValue: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  value: { fontSize: 15, fontWeight: '800' },
+  value: { fontSize: 15, fontWeight: '700' },
   statLabel: { fontSize: 10, fontWeight: '600', textAlign: 'center' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 7 },
@@ -178,7 +178,7 @@ const s = StyleSheet.create({
   stars: { flexDirection: 'row', gap: 2 },
   listing: { flexDirection: 'row', gap: 7, alignItems: 'center', minHeight: 48 },
   pressed: { backgroundColor: palette.tint },
-  price: { color: emerald, fontSize: 12, fontWeight: '800' },
+  price: { color: emerald, fontSize: 12, fontWeight: '700' },
   points: { color: '#8A4905' },
   retry: { alignSelf: 'flex-start', padding: 8, borderRadius: 8, backgroundColor: palette.tint },
 });

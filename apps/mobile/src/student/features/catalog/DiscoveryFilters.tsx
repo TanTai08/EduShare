@@ -172,7 +172,7 @@ const s = StyleSheet.create({
   optionSelected: { backgroundColor: palette.primaryHover },
   optionPressed: { opacity: 0.78 },
   optionLabel: { flex: 1, color: palette.ink, fontSize: 14, fontWeight: '600' },
-  optionLabelSelected: { color: '#fff', fontWeight: '800' },
+  optionLabelSelected: { color: '#fff', fontWeight: '600' },
   regionName: { flex: 1, color: palette.ink, fontSize: 14, fontWeight: '700' },
   search: { minHeight: 41, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10,
     borderWidth: 1, borderColor: palette.line, borderRadius: 9, backgroundColor: palette.search },
@@ -190,5 +190,5 @@ const s = StyleSheet.create({
   apply: { backgroundColor: palette.accent },
   disabled: { opacity: 0.57 },
   resetText: { color: palette.primaryHover, fontWeight: '700' },
-  applyText: { color: palette.onAccent, fontWeight: '800' },
+  applyText: { color: palette.onAccent, fontWeight: '600' },
 });

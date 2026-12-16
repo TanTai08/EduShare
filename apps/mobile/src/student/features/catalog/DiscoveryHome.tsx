@@ -1,5 +1,5 @@
 import { SeeAll, PriceBadge, SellerRating, type Collection } from './CollectionRows';
-import { MobileListing, MobileShelf, MobileCategories, RecentViews } from './MobileShelf';
+import { MobileListing, MobileShelf, CatalogCategories, RecentViews } from './MobileShelf';
 import { palette } from '../../palette';
 import { useFeature } from '../network/useFeature';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -7,28 +7,20 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
-import { bookListingCategory, discoverySorts, listingCategories, pdfListingCategory, photoListingCategory,
+import { discoverySorts, listingCategories,
   type DiscoveryFilters as Filters, type Listing, type PublishedListingType } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';
 import { BookCover, Button } from '../../ui';
-import { price } from '../../models';
 import { DiscoveryFilters, DiscoverySortMenu } from './DiscoveryFilters';
 
 type CatalogFilter = PublishedListingType | '';
 type CategoryFilter = typeof listingCategories[number] | '';
 type Scope = 'national' | 'local';
 const quickFilters = [
-  { id: 'points', label: 'Đổi điểm', icon: 'ellipse-outline', ink: '#786019', surface: '#FBF4DC' },
-  { id: 'sale', label: 'Mua bán', icon: 'cart-outline', ink: '#584A86', surface: '#F0EBF8' },
-  { id: 'digital', label: 'File tài liệu', icon: 'document-text-outline', ink: palette.primaryHover, surface: palette.tint },
+  { id: 'points', label: 'Đổi điểm', icon: 'ellipse-outline' },
+  { id: 'sale', label: 'Mua bán', icon: 'cart-outline' },
+  { id: 'digital', label: 'File tài liệu', icon: 'document-text-outline' },
 ] as const;
-const categories = [
-  { id: '', title: 'Tất cả', surface: palette.tint, image: require('../../../../assets/categories/all.png') },
-  { id: pdfListingCategory, title: 'Tài liệu số', surface: '#DBECFB' },
-  { id: bookListingCategory, title: 'Sách & giáo trình', surface: '#FBE3B5', image: require('../../../../assets/categories/books.png') },
-  { id: photoListingCategory, title: 'Tài liệu Photo', surface: palette.line, image: require('../../../../assets/categories/photo.png') },
-] as const;
-
 type Props = {
   onCollection: (list: Collection) => void; viewerName?: string; avatar?: string;
   viewerId?: string; api: Api; width: number; desktop: boolean; q: string; setQ: (query: string) => void;
@@ -71,6 +63,9 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
   const filtered = !!(q.trim() || filter || category || count);
   const sortLabel = discoverySorts.find(([id]) => id === discovery.sort)?.[1];
   const openFilters = () => { Keyboard.dismiss(); setFiltersOpen(true); };
+  const [gridWidth, setGridWidth] = useState(0);
+  const columns = Math.max(2, Math.floor((gridWidth + 9) / 274));
+  const desktopCardWidth = gridWidth ? Math.floor((gridWidth + 9) / columns) - 9 : 292;
   const basis = desktop && width >= 1280 && matches.length !== 3 ? '23.5%' : width >= 680 ? '32%' : '48.9%';
   const showRecentShelf = newest.length > 0 && (!desktop || matches.length > newest.length ||
     newest.some(item => !matches.some(row => row.id === item.id)));
@@ -112,9 +107,9 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
     </View>}
 
 
-    <View style={desktop ? s.discoveryHero : undefined}>
+    <View onLayout={desktop ? event => setGridWidth(event.nativeEvent.layout.width) : undefined} style={desktop ? s.discoveryHero : undefined}>
       {desktop && <>
-        <Image accessible={false} source={require('../../../../assets/library-hero.webp')} resizeMode="cover" style={s.heroArt} />
+        <Image accessible={false} source={require('../../../../assets/reading-stack.png')} resizeMode="contain" style={s.heroArt} />
         <Text style={s.heroTitle}>Bạn muốn học gì hôm nay?</Text>
         <Text style={s.heroCaption}>Tìm giáo trình, đề cương và tài liệu từ cộng đồng sinh viên.</Text>
       </>}
@@ -142,68 +137,45 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
       </Pressable>)}
       <Pressable accessibilityRole="button" style={s.chip} onPress={() => saveRecent([])}><Text style={s.cost}>Xóa lịch sử</Text></Pressable>
     </ScrollView>}
-    {!desktop && <>
-      {!filtered && !latestOnly && <MobileShelf key={viewerId} api={api} viewerId={viewerId}
-        suggestion={matches.find(item => item.type === 'digital') ?? matches[0]}
-        onOpen={onOpen} />}
-      <MobileCategories category={category} onCategory={onCategory} />
-    </>}
-    {desktop && <>
-    <View style={s.categoryRow}>
-      {categories.map(item => {
-        const selected = item.id === category;
-        return <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title}
-          accessibilityState={{ selected }} aria-pressed={selected} onPress={() => onCategory(item.id)}
-          style={({ pressed }) => [s.category, s.categoryWide, { backgroundColor: selected ? palette.primaryHover : item.surface }, pressed && s.pressed]}>
-          {'image' in item ? <Image accessible={false} source={item.image} resizeMode="contain" style={[s.categoryImage, desktop && {width: 38, height: 38}]} /> :
-            <View><Ionicons name="document-text" size={30} color={selected ? '#D6F2F7' : '#227ABD'} /></View>}
-          <Text style={[s.categoryLabel, desktop && {flexShrink: 1}, selected && s.onPrimary]}>{item.title}</Text>
-          {selected && <View pointerEvents="none" style={s.check}>
-            <Ionicons name="checkmark" color={palette.primaryHover} size={11} />
-          </View>}
-        </Pressable>;
-      })}
-    </View>
-
-    <View style={desktop ? s.section : undefined}>
+    {!desktop && !filtered && !latestOnly && <MobileShelf key={viewerId} api={api} viewerId={viewerId}
+      suggestion={matches.find(item => item.type === 'digital') ?? matches[0]} onOpen={onOpen} />}
+    <CatalogCategories desktop={desktop} category={category} onCategory={onCategory} />
+    {desktop && <View style={s.section}>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.horizontal} contentContainerStyle={s.quickFilters}>
       {quickFilters.map(item => {
         const selected = item.id === filter;
         return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected }} aria-pressed={selected}
           onPress={() => onFilter(selected ? '' : item.id)}
-          style={[s.chip, { backgroundColor: selected ? palette.primary : item.surface }]}>
-          <Ionicons name={item.icon} size={14} color={selected ? '#fff' : item.ink} />
-          <Text style={[s.chipText, { color: selected ? '#fff' : item.ink }]}>{item.label}</Text>
+          style={[s.chip, { backgroundColor: selected ? palette.primary : palette.tint }]}>
+          <Ionicons name={item.icon} size={14} color={selected ? '#fff' : palette.ink} />
+          <Text style={[s.chipText, { color: selected ? '#fff' : palette.ink }]}>{item.label}</Text>
         </Pressable>;
       })}
     </ScrollView>
-    {desktop && scopePicker}
-    </View></>}
+    {scopePicker}
+    </View>}
 
     {!desktop && !filtered && !latestOnly && scope === 'national' && <RecentViews
       key={viewerId} viewerId={viewerId} api={api} onOpen={onOpen} onCollection={onCollection} />}
     {viewerId && catalogState === 'ready' && !filtered && !latestOnly &&
       <ForYou onCollection={desktop ? undefined : onCollection} key={[viewerId, scope, region].join(':')} api={api} region={scope === 'local' ? region : ''}
-        width={width} onOpen={onOpen} cardLocation={cardLocation} />}
+        cardWidth={desktop ? desktopCardWidth : Math.min(315, width - 56)} columns={columns} onOpen={onOpen} cardLocation={cardLocation} />}
 
     {catalogState === 'ready' && showRecentShelf && !filtered && !latestOnly && <View style={s.group}>
       <View style={s.section}>
         <Text accessibilityRole="header" style={s.sectionTitle}>Tài liệu mới</Text>
-        {desktop ? <Pressable accessibilityRole="button" accessibilityLabel="Xem tất cả tài liệu mới" onPress={onLatest} style={s.allRecent}>
-          <Text style={s.allText}>Tất cả</Text><Ionicons name="chevron-forward" color="#fff" size={13} />
-        </Pressable> : <SeeAll label="tài liệu mới" onPress={() => onCollection({title: 'Tài liệu mới'})} />}
+        <SeeAll label="tài liệu mới" onPress={desktop ? onLatest : () => onCollection({title: 'Tài liệu mới'})} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recentRow}>
         {newest.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Tài liệu mới: ' + item.title}
-          onPress={() => onOpen(item)} style={({ pressed }) => [s.recentCard, desktop ? {width: 292, minHeight: 144} : {width: Math.min(300, width - 56)}, pressed && s.pressed]}>
+          onPress={() => onOpen(item)} style={({ pressed }) => [s.recentCard, desktop ? {width: desktopCardWidth, minHeight: 144} : {width: Math.min(300, width - 56)}, pressed && s.pressed]}>
           <View style={s.recentCover}><BookCover doc={item} /></View>
           <View style={s.recentBody}>
             <Text numberOfLines={2} style={s.cardTitle}>{item.title}</Text>
             {!!item.owner?.name && <Text numberOfLines={1} style={s.author}>{item.owner.name}</Text>}
             <Text numberOfLines={2} style={s.recentMeta}>{cardLocation(item)}</Text>
             <View style={s.cardMeta}>
-              {desktop ? <><Text numberOfLines={1} style={s.cost}>{price(item)}</Text><OwnerStars rating={item.ownerRating} /></> :
-                <><PriceBadge item={item} /><SellerRating rating={item.ownerRating} /></>}
+              <PriceBadge item={item} /><SellerRating rating={item.ownerRating} />
             </View>
           </View>
         </Pressable>)}
@@ -234,16 +206,16 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
         return <View key={item.id} style={[s.card, { flexBasis: basis }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={item.title} onPress={() => { remember(); onOpen(item); }}
             style={({ pressed }) => [s.fillCard, pressed && s.pressed]}>
-            <View style={[s.art, desktop && {minHeight:146}]}><BookCover doc={item} /></View>
+            <View style={s.art}><BookCover doc={item} grid /></View>
             <View style={[s.cardText, desktop && {padding:7, gap:5}]}>
               <Text numberOfLines={2} style={[s.cardTitle, desktop && {fontSize:15, lineHeight:20}]}>{item.title}</Text>
               <Text numberOfLines={1} style={s.author}>{item.owner?.name || item.subject}</Text>
               <View style={s.cardMeta}>
                 <Ionicons name={outside ? 'lock-closed-outline' : 'location-outline'} size={12} color={outside ? '#95520E' : palette.muted} />
                 <Text numberOfLines={2} style={s.meta}>{cardLocation(item)}</Text>
-                <OwnerStars rating={item.ownerRating} />
+                <SellerRating rating={item.ownerRating} />
               </View>
-              <Text style={[s.cost, {marginTop: 'auto'}]}>{price(item)}</Text>
+              <View style={{marginTop: 'auto'}}><PriceBadge item={item} /></View>
             </View>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={(isSaved ? 'Bỏ lưu ' : 'Lưu ') + item.title}
@@ -263,9 +235,9 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
 }
 
 type Suggested = Listing & { reason: string };
-function ForYou({ api, region, width, onOpen, cardLocation, onCollection }: {
+function ForYou({ api, region, cardWidth, columns, onOpen, cardLocation, onCollection }: {
   onCollection?: (list: Collection) => void;
-  api: Api; region: string; width: number; onOpen: (item: Listing, batch?: string) => void; cardLocation: (item: Listing) => string;
+  api: Api; region: string; cardWidth: number; columns: number; onOpen: (item: Listing, batch?: string) => void; cardLocation: (item: Listing) => string;
 }) {
   const { data } = useFeature<{ batch: string; items: Suggested[] }>(api,
     '/recommendations' + (region ? '?region=' + encodeURIComponent(region) : ''));
@@ -282,16 +254,16 @@ function ForYou({ api, region, width, onOpen, cardLocation, onCollection }: {
       setError('Chưa ẩn được tài liệu. Vui lòng thử lại.');
     });
   }
-  const cards = rows.map(item => <View key={item.id} style={[s.suggestion, !expanded && { width: Math.min(315, width - 56) }]}>
+  const visible = onCollection || expanded ? rows : rows.slice(0, columns);
+  const cards = visible.map(item => <View key={item.id} style={[s.suggestion, { width: cardWidth }]}>
     <Pressable accessibilityRole="button" accessibilityLabel={'Gợi ý ' + item.title + '. ' + item.reason}
       onPress={() => onOpen(item, data?.batch)} style={({ pressed }) => [s.suggestBody, pressed && s.pressed]}>
       <View style={s.recentCover}><BookCover doc={item} /></View>
       <View style={s.recentBody}>
         <Text numberOfLines={2} style={[s.cardTitle, { paddingRight: 24 }]}>{item.title}</Text>
         <Text numberOfLines={1} style={s.author}>{item.owner?.name}</Text>
-        <Text numberOfLines={onCollection ? 2 : 1} style={s.recentMeta}>{cardLocation(item)}</Text>
-        <View style={s.cardMeta}>{onCollection ? <><PriceBadge item={item} /><SellerRating rating={item.ownerRating} /></> :
-          <><Text style={s.cost}>{price(item)}</Text><OwnerStars rating={item.ownerRating} /></>}</View>
+        <Text numberOfLines={2} style={s.recentMeta}>{cardLocation(item)}</Text>
+        <View style={s.cardMeta}><PriceBadge item={item} /><SellerRating rating={item.ownerRating} /></View>
       </View>
     </Pressable>
     <Text numberOfLines={2} style={s.reason}><Ionicons name="book-outline" size={13} />  {item.reason}</Text>
@@ -302,23 +274,14 @@ function ForYou({ api, region, width, onOpen, cardLocation, onCollection }: {
     <View style={s.section}>
       <Text accessibilityRole="header" style={s.sectionTitle}>Dành cho bạn</Text>
       {onCollection ? <SeeAll label="dành cho bạn" onPress={() => onCollection({title: 'Dành cho bạn', items: rows, batch: data?.batch})} />
-        : rows.length > 1 && <Pressable accessibilityRole="button" accessibilityState={{ expanded }}
+        : rows.length > columns && <Pressable accessibilityRole="button" accessibilityState={{ expanded }}
           onPress={() => setExpanded(!expanded)} hitSlop={8}>
           <Text style={s.cost}>{expanded ? 'Thu gọn' : 'Xem tất cả ›'}</Text>
         </Pressable>}
     </View>
     {!!error && <Text accessibilityRole="alert">{error}</Text>}
-    {expanded ? <View style={s.group}>{cards}</View> :
+    {!onCollection ? <View style={[s.recentRow, {flexWrap:'wrap'}]}>{cards}</View> :
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recentRow}>{cards}</ScrollView>}
-  </View>;
-}
-
-function OwnerStars({ rating }: { rating?: number }) {
-  if (typeof rating !== 'number' || !Number.isFinite(rating)) return null;
-  const score = rating.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return <View style={s.stars} accessible accessibilityLabel={'Uy tín người đăng ' + score + ' trên 5'}>
-    <Ionicons name="star" size={12} color={palette.launch} />
-    <Text style={s.score}>{score}</Text>
   </View>;
 }
 
@@ -330,45 +293,35 @@ const s = StyleSheet.create({
   location: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 },
   locationText: { flexShrink: 1, color: palette.muted, fontSize: 12 },
   bell: { width: 35, height: 44, alignItems: 'center', justifyContent: 'center' },
-  scope: { backgroundColor: palette.line, padding: 3, flexDirection: 'row', gap: 1, borderRadius: 11 },
+  scope: { backgroundColor: palette.tint, padding: 3, flexDirection: 'row', gap: 1, borderRadius: 11 },
   scopeButton: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8, minHeight: 38, borderRadius: 8 },
-  scopeActive: { backgroundColor: '#fff' },
+  scopeActive: { backgroundColor: palette.accent },
   scopeText: { color: palette.primary, fontSize: 12, fontWeight: '600' },
-  scopeTextActive: { color: palette.ink, fontWeight: '800' },
+  scopeTextActive: { color: palette.ink, fontWeight: '600' },
   search: { minHeight: 45, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 11, paddingRight: 4,
     borderRadius: 12, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
   input: { flex: 1, minWidth: 0, minHeight: 42, color: palette.ink, fontSize: 14 },
   clearSearch: { padding: 5 },
   filterButton: { minWidth: 42, height: 39, paddingHorizontal: 6, borderRadius: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
   filterSelected: { backgroundColor: palette.line },
-  counter: { color: palette.primaryHover, fontSize: 11, fontWeight: '800' },
-  categoryRow: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
-  category: { flex: 1, minWidth: 0, minHeight: 94, paddingHorizontal: 4, paddingVertical: 7,
-    alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 15 },
-  categoryWide: { flexDirection: 'row', minHeight: 70, paddingHorizontal: 14, gap: 8 },
-  discoveryHero: { backgroundColor: palette.navy, padding: 24, borderRadius: 18, overflow: 'hidden', gap: 10 },
-  heroArt: {position: 'absolute', right: 0, top: 0, width: '29%', height: '100%' },
-  heroTitle: {color: '#fff', fontSize: 27, lineHeight: 35, fontWeight: '700', width: '70%' },
-  heroCaption: {color: palette.selected, width: '70%', fontSize: 14, marginBottom: 5 },
-  categoryImage: { width: '94%', maxWidth: 62, height: 46 },
-  categoryLabel: { textAlign: 'center', color: palette.ink, fontSize: 12, lineHeight: 17, fontWeight: '600' },
-  check: { position: 'absolute', top: 5, right: 5, borderRadius: 9, width: 16, height: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: palette.search },
+  counter: { color: palette.primaryHover, fontSize: 11, fontWeight: '600' },
+  discoveryHero: { backgroundColor: palette.accent, padding: 24, borderRadius: 18, overflow: 'hidden', gap: 10 },
+  heroArt: {position: 'absolute', right: '2%', bottom: 0, width: '26%', height: '94%' },
+  heroTitle: {color: palette.ink, fontSize: 27, lineHeight: 35, fontWeight: '700', width: '70%' },
+  heroCaption: {color: palette.ink, width: '70%', fontSize: 14, marginBottom: 5 },
   horizontal: { flexGrow: 0 },
   quickFilters: { flexDirection: 'row', gap: 5 },
   chip: { minHeight: 35, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 18 },
   chipText: { fontSize: 12, fontWeight: '700' },
-  onPrimary: { color: '#fff' },
   suggestion: { padding: 10, gap: 8, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff', borderRadius: 15 },
   suggestBody: { flexDirection: 'row', gap: 11, alignItems: 'center', flexGrow: 1 },
   dismiss: { position: 'absolute', top: 0, right: 0, height: 38, width: 38, alignItems: 'center', justifyContent: 'center' },
-  reason: { backgroundColor: palette.tint, color: palette.primaryHover, borderRadius: 8, fontSize: 12, padding: 7, overflow: 'hidden' },
+  reason: { backgroundColor: palette.selected, color: palette.primaryHover, borderRadius: 8, fontSize: 12, padding: 7, overflow: 'hidden' },
   group: { gap: 9 },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { color: palette.ink, fontSize: 18, fontWeight: '700', flexShrink: 1 },
   sort: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, flexShrink: 1 },
   sortText: { color: palette.muted, fontSize: 12, fontWeight: '600', flexShrink: 1 },
-  allRecent: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.primary, borderRadius: 16, paddingVertical: 6, paddingHorizontal: 9 },
-  allText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   recentRow: { flexDirection: 'row', gap: 9 },
   recentCard: { flexDirection: 'row', gap: 9, alignItems: 'center', width: 225, padding: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line, borderRadius: 13 },
   recentCover: { backgroundColor: palette.tint, borderRadius: 8, overflow: 'hidden' },
@@ -378,16 +331,14 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '2%', rowGap: 9 },
   card: { minWidth: 0, borderRadius: 14, padding: 7, borderColor: palette.line, borderWidth: 1, backgroundColor: '#fff' },
   pressed: { opacity: 0.76 },
-  art: { borderRadius: 10, backgroundColor: palette.tint, minHeight: 107, paddingVertical: 5, justifyContent: 'center', alignItems: 'center' },
+  art: { borderRadius: 10, backgroundColor: palette.tint, height: 180, overflow: 'hidden' },
   bookmark: { position: 'absolute', right: 8, top: 8, width: 38, height: 38, backgroundColor:'#FFFFFFEC', borderRadius:19, alignItems: 'center', justifyContent: 'center' },
   fillCard: { flexGrow: 1 },
   cardText: { flexGrow: 1, gap: 2, paddingHorizontal: 2, paddingTop: 6, paddingBottom: 2 },
   cardMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 3, marginTop: 1 },
   meta: { flex: 1, color: palette.muted, fontSize: 11, lineHeight: 15 },
-  stars: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 3 },
-  score: { color: '#89531B', fontSize: 11, fontWeight: '700' },
   author: { fontSize: 11, color: palette.muted },
   cardTitle: { color: palette.ink, fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  cost: { color: palette.primaryHover, fontSize: 13, fontWeight: '800' },
+  cost: { color: palette.primaryHover, fontSize: 13, fontWeight: '600' },
   empty: { alignItems: 'flex-start', padding: 15, gap: 8, borderRadius: 14, backgroundColor: palette.tint },
 });

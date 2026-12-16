@@ -14,7 +14,7 @@ export function WebButton({ title, onPress, icon, primary = false }: { title: st
   return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
     ui.button, primary && ui.primary, hovered && (primary ? ui.primaryHover : ui.hover), pressed && ui.pressed,
   ]}>
-    {icon && <Ionicons name={icon} size={17} color={primary ? '#fff' : palette.navy} />}
+    {icon && <Ionicons name={icon} size={17} color={primary ? palette.onAccent : palette.navy} />}
     <Text style={[ui.buttonText, primary && ui.primaryText]}>{title}</Text>
   </Pressable>;
 }
@@ -33,7 +33,7 @@ export function Workspace({ children, title, active, destinations, user, region,
           const isActive = item.key === active;
           return <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: isActive }}
             onPress={item.open} style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [ui.navItem, hovered && ui.navHover, isActive && ui.navActive, pressed && ui.pressed]}>
-            <Ionicons name={item.icon} size={19} color={isActive ? palette.surface : palette.railIcon} />
+            <Ionicons name={item.icon} size={19} color={isActive ? palette.onAccent : palette.railIcon} />
             <Text style={[ui.navText, isActive && ui.navTextActive]}>{item.label}</Text>
           </Pressable>;
         })}
@@ -73,7 +73,7 @@ export function Workspace({ children, title, active, destinations, user, region,
 
 const ui = StyleSheet.create({
   workspace: { flex: 1, flexDirection: 'row', backgroundColor: palette.canvas },
-  rail: { flexBasis: 220, backgroundColor: palette.rail, padding: 15, paddingTop: 20, gap: 20 },
+  rail: { flexBasis: 220, borderRightWidth: 1, borderColor: palette.line, backgroundColor: palette.rail, padding: 15, paddingTop: 20, gap: 20 },
   brand: { minHeight: 46, justifyContent: "center", paddingHorizontal: 12 },
   brandText: { color: palette.ink, fontSize: 21, fontWeight: '700', letterSpacing: -0.6 },
   navigation: { gap: 6 },
@@ -81,11 +81,11 @@ const ui = StyleSheet.create({
   navHover: { backgroundColor: palette.railHover },
   navActive: { backgroundColor: palette.railActive },
   navText: { fontWeight: '500', lineHeight: 20, color: palette.railText, fontSize: 14 },
-  navTextActive: { fontWeight: '700', color: '#fff' },
+  navTextActive: { fontWeight: '600', color: palette.onAccent },
   navScroll: { flex: 1, minHeight: 0 },
   location: { minHeight: 64, backgroundColor: palette.railHover, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 11, padding: 10 },
   locationLabel: { color: palette.railIcon, fontSize: 11 },
-  locationText: { color: palette.ink, fontSize: 14, fontWeight: '800', marginTop: 2 },
+  locationText: { color: palette.ink, fontSize: 14, fontWeight: '600', marginTop: 2 },
   flex: { flex: 1, minWidth: 0 },
   main: { flex: 1, minWidth: 0, backgroundColor: palette.canvas },
   header: { minHeight: 72, backgroundColor: 'white', borderBottomWidth: 1, borderColor: palette.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 23, gap: 12 },
@@ -101,10 +101,10 @@ const ui = StyleSheet.create({
   avatar: { width: 33, height: 33, borderRadius: 17, backgroundColor: palette.tint, justifyContent: 'center', alignItems: 'center' },
   auth: { flexDirection: 'row', gap: 7 },
   button: { minHeight: 39, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: palette.line, backgroundColor: 'white' },
-  buttonText: { fontSize: 13, fontWeight: '800', color: palette.ink },
-  primaryText: { color: '#fff' },
-  primary: { backgroundColor: palette.primary, borderColor: palette.primary },
-  primaryHover: { backgroundColor: palette.primaryHover },
-  hover: { backgroundColor: '#eaf0f8' },
+  buttonText: { fontSize: 13, fontWeight: '600', color: palette.ink },
+  primaryText: { color: palette.onAccent },
+  primary: { backgroundColor: palette.accent, borderColor: palette.accent },
+  primaryHover: { backgroundColor: palette.walletEnd },
+  hover: { backgroundColor: palette.tint },
   pressed: { opacity: 0.8 },
 });

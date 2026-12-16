@@ -53,15 +53,16 @@ const categories = [
 ] as const;
 type Category = typeof categories[number][0];
 
-export function MobileCategories({category, onCategory}: {
+export function CatalogCategories({category, onCategory, desktop}: {
+  desktop: boolean;
   category: Category; onCategory: (id: Category) => void;
 }) {
   return <View style={s.tiles}>{categories.map(([id, title, icon]) =>
       <Pressable key={title} accessibilityRole="button" accessibilityLabel={title}
         accessibilityState={{selected: category === id}} onPress={() => onCategory(id)}
-        style={[s.tile, category === id && s.selected]}>
+        style={[s.tile, desktop && s.wideTile, category === id && s.selected]}>
         <Feather name={icon} color={palette.ink} size={22} />
-        <View style={{minHeight: 32, justifyContent: 'center'}}><Text numberOfLines={2} style={s.label}>{title}</Text></View>
+        <View style={{flexShrink: 1, minHeight: 32, justifyContent: 'center'}}><Text numberOfLines={2} style={s.label}>{title}</Text></View>
       </Pressable>)}</View>;
 }
 
@@ -136,6 +137,7 @@ const s = StyleSheet.create({
   cta: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 'auto', paddingTop: 6 },
   link: { fontSize: 14, color: palette.ink, fontWeight: '600' },
   tiles: { flexDirection: 'row', gap: 7 },
+  wideTile: { flexDirection: 'row', minHeight: 64, paddingTop: 0, gap: 9, borderRadius: 14 },
   tile: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 78, paddingTop: 11, gap: 5, borderRadius: 19, borderWidth: 1, borderColor: palette.line },
   label: { fontSize: 12, color: palette.ink, textAlign: 'center', fontWeight: '500' },
   selected: { backgroundColor: palette.accent, borderColor: palette.accent },

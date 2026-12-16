@@ -97,7 +97,7 @@ export function AuthScreen({ page, desktop, open, leaveAuth, step, nextStep, nam
           </View>
           <View style={[auth.content, !register && auth.loginContent, desktop && !register && auth.webLogin]}>
             <View style={auth.intro}>
-              {desktop && !register && <Text style={{color: palette.primary, fontSize: 11, fontWeight: '800', letterSpacing: 1.2}}>TÀI KHOẢN EDUSHARE</Text>}
+              {desktop && !register && <Text style={{color: palette.primary, fontSize: 11, fontWeight: '700', letterSpacing: 1.2}}>TÀI KHOẢN EDUSHARE</Text>}
               <Text accessibilityRole="header" style={auth.heading}>{academic ? 'Khu vực & Trường học' : register ? 'Tạo tài khoản mới' : 'Chào mừng trở lại'}</Text>
                {register && <Text style={auth.hint}>Bước {step}/2 · {academic ? 'Thông tin học tập' : 'Tài khoản'}</Text>}
               <Text style={auth.description}>{academic ? 'Chọn trường và ngành để tìm học liệu phù hợp tại khu vực của bạn.' :
@@ -203,7 +203,7 @@ const auth = StyleSheet.create({
   welcomeContent: { width: '100%', maxWidth: 470, alignSelf: 'center', flexGrow: 1, paddingHorizontal: 24, paddingBottom: 12 },
   welcomeCenter: { flexGrow: 1, paddingVertical: 32, alignItems: 'center', justifyContent: 'center' },
   logo: { width: 88, height: 88, borderRadius: 24, backgroundColor: '#ffffff18', borderWidth: 1, borderColor: '#ffffff38', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  brand: { color: '#fff', fontSize: 36, fontWeight: '800', letterSpacing: -0.7 },
+  brand: { color: '#fff', fontSize: 36, fontWeight: '700', letterSpacing: -0.7 },
   welcomeCaption: { color: palette.railHover, fontSize: 13, textAlign: 'center', lineHeight: 20 },
   features: { width: '100%', marginTop: 25, gap: 9 },
   feature: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, padding: 10, borderRadius: 20, backgroundColor: '#ffffff18', borderWidth: 1, borderColor: '#ffffff32' },
@@ -214,8 +214,8 @@ const auth = StyleSheet.create({
   web: { maxWidth: 990, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 16, padding: 22 },
   webArt: { width: '43%', borderRadius: 21, minHeight: 610, justifyContent: 'flex-end', overflow: 'hidden', backgroundColor: palette.navy },
   webImage: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  webCaption: { backgroundColor: '#192E48f2', alignItems: 'flex-start', padding: 23, gap: 8 },
-  webBrand: { fontSize: 26, color: '#fff', fontWeight: '800' },
+  webCaption: { backgroundColor: '#1C1C1CF2', alignItems: 'flex-start', padding: 23, gap: 8 },
+  webBrand: { fontSize: 26, color: '#fff', fontWeight: '700' },
   main: { flexGrow: 1, minWidth: 0 },
   webMain: { flex: 1, backgroundColor: '#fff', boxShadow: '0 8px 28px rgba(39,77,114,0.08)', minHeight: 610, borderRadius: 21, borderWidth: 1, borderColor: palette.line, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, paddingBottom: 15, paddingHorizontal: 18 },

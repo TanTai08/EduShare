@@ -144,7 +144,7 @@ const s = StyleSheet.create({
   source: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.search },
   sourceText: { flex: 1, minWidth: 0, gap: 3 },
   sourceTag: { alignSelf: 'flex-start', fontSize: 10, fontWeight: '700', color: palette.primaryHover, backgroundColor: palette.selected, paddingHorizontal: 6, borderRadius: 6 },
-  digitalTag: { color: '#116278', backgroundColor: '#E2F3F8' },
+  digitalTag: { color: palette.ink, backgroundColor: palette.selected },
   sourceTitle: { color: palette.ink, fontSize: 13, fontWeight: '600' },
   sourceMeta: { color: palette.muted, fontSize: 11 },
   notice: { color: '#8A381B', fontSize: 13, padding: 10, backgroundColor: '#FFF0E7', borderRadius: 9 },

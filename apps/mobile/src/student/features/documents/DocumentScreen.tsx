@@ -90,11 +90,11 @@ export function DocumentActions({ children }: { children: React.ReactNode }) {
   return <View style={styles.siteFooter}><View style={[styles.siteFooterInner, detail.actions]}>{children}</View></View>;
 }
 
-export function DocumentAction({ label, icon, onPress, outline, blue, wide, reader, disabled }: {
-  label: string; icon: Icon; onPress: () => void; outline?: boolean; blue?: boolean; wide?: boolean; reader?: boolean; disabled?: boolean;
+export function DocumentAction({ label, icon, onPress, outline, wide, reader, disabled }: {
+  label: string; icon: Icon; onPress: () => void; outline?: boolean; wide?: boolean; reader?: boolean; disabled?: boolean;
 }) {
-  const tone = outline ? (blue ? '#0D7490' : palette.primary) : reader ? palette.reader : blue ? '#0D7490' : palette.accent;
-  const color = outline ? tone : blue && !reader ? '#fff' : palette.onAccent;
+  const tone = outline ? palette.primary : reader ? palette.reader : palette.accent;
+  const color = outline ? tone : palette.onAccent;
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
     style={[detail.action, reader && detail.readerAction, wide && detail.wide, disabled && detail.disabled, { borderColor: tone, backgroundColor: outline ? '#fff' : tone }]}>
     <Ionicons name={icon} size={reader ? 18 : 17} color={color} />
@@ -106,13 +106,13 @@ const detail = StyleSheet.create({
   navigation: { width: '100%', maxWidth: 600, paddingHorizontal: 16, paddingVertical: 8, alignSelf: 'center' },
   card: { borderRadius: 17, gap: 9, padding: 13, borderColor: palette.line, borderWidth: 1, backgroundColor: '#fff',
     boxShadow: '0px 1px 2px #10241b0b' },
-  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, fontWeight: '800', fontSize: 11, color: palette.primary, backgroundColor: palette.tint },
+  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, fontWeight: '700', fontSize: 11, color: palette.primary, backgroundColor: palette.tint },
   pointsTag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, fontWeight: '700', fontSize: 11, color: '#92520C', backgroundColor: '#FEF2D5' },
   title: { fontSize: 18, lineHeight: 23, fontWeight: '600', color: palette.ink },
   priceRow: { justifyContent: 'space-between', borderTopWidth: 1, borderColor: palette.tint, paddingTop: 9, flexWrap: 'wrap' },
-  price: { fontSize: 20, color: palette.primary, fontWeight: '900' },
+  price: { fontSize: 20, color: palette.primary, fontWeight: '700' },
   pointsPrice: { color: '#A5560B' },
-  star: { color: '#A9650B' },
+  star: { color: palette.launch },
   meta: { fontSize: 12, lineHeight: 17, color: palette.muted },
   factRow: { flexDirection: 'row', gap: 7 },
   fact: { flex: 1, gap: 4, padding: 9, borderRadius: 11, backgroundColor: palette.search, borderWidth: 1, borderColor: palette.line },
@@ -129,6 +129,6 @@ const detail = StyleSheet.create({
   readerAction: { minHeight: 46, gap: 6 },
   readerActionLabel: { fontSize: 13, fontWeight: '700' },
   wide: { flex: 1.45 },
-  actionLabel: { fontSize: 12, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
+  actionLabel: { fontSize: 12, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   disabled: { opacity: 0.54 },
 });
