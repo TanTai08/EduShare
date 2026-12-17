@@ -131,8 +131,8 @@ export function AdminFilters({
           {
             borderRadius: 10,
             borderWidth: 1,
-            borderColor: selected[key] ? colors.primary : colors.line,
-            backgroundColor: selected[key] ? colors.tint : colors.white,
+            borderColor: selected[key] ? colors.accent : colors.line,
+            backgroundColor: selected[key] ? colors.selected : colors.white,
             paddingHorizontal: 11,
             minHeight: 44,
             flexGrow: 1,
@@ -165,7 +165,7 @@ export function AdminFilters({
           accessibilityState={{ selected: id === active }}
           onPress={() => set(id)}
           style={{
-            backgroundColor: active === id ? colors.primary : colors.white,
+            backgroundColor: active === id ? colors.accent : colors.white,
             borderRadius: 10,
             borderWidth: 1,
             borderColor: colors.line,
@@ -174,7 +174,7 @@ export function AdminFilters({
             justifyContent: 'center',
           }}
         >
-          <Text style={[s.body, { color: active === id ? colors.white : colors.ink }]}>{name}</Text>
+          <Text style={[s.body, { color: colors.ink }]}>{name}</Text>
         </Pressable>
       ))}
     </View>
@@ -237,7 +237,7 @@ export function AdminFilters({
         <KeyboardAvoidingView
           enabled={!desktop && Platform.OS === 'ios'}
           behavior="padding"
-          style={desktop ? layout.overlay : { flex: 1, backgroundColor: '#192E4880', justifyContent: 'flex-end' }}
+          style={desktop ? layout.overlay : { flex: 1, backgroundColor: '#1C1C1C80', justifyContent: 'flex-end' }}
         >
           {!desktop && <Pressable accessible={false} style={{ flex: 1 }} onPress={dismiss} />}
           <View

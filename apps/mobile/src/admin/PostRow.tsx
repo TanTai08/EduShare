@@ -76,7 +76,7 @@ export function PostRow({
           ) : (
             <Text style={s.muted}>{date(item.submittedAt || item.createdAt)}</Text>
           )}
-          <Action kind="text" label={item.status === 'pending' ? 'Xem duyệt →' : 'Chi tiết →'} onPress={onOpen} />
+          <Action kind={compact ? 'review' : 'text'} label={item.status === 'pending' ? 'Xem duyệt →' : 'Chi tiết →'} onPress={onOpen} />
         </View>
       </View>
     );
@@ -129,7 +129,7 @@ export function PostRow({
         </View>
       )}
       <View style={s.flex}>
-        <Action kind="text" label={item.status === 'pending' ? 'Xem duyệt →' : 'Chi tiết →'} onPress={onOpen} />
+        <Action kind={compact ? 'review' : 'text'} label={item.status === 'pending' ? 'Xem duyệt →' : 'Chi tiết →'} onPress={onOpen} />
       </View>
     </View>
   );

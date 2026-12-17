@@ -240,7 +240,7 @@ export function Operations(props: Props) {
                       <View style={desktop && s.flex}>
                         <Text style={s.body}>{row.reason}</Text>
                       </View>
-                      <Text style={[s.bold, desktop && {width: 108}, {color: row.amount < 0 ? colors.red : colors.railActive}]}>{signed(row)} điểm</Text>
+                      <Text style={[s.bold, desktop && {width: 108}, {color: row.amount < 0 ? colors.red : colors.success}]}>{signed(row)} điểm</Text>
                     </>
                   ) : (
                     <>

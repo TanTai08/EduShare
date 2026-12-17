@@ -24,10 +24,10 @@ export function MobileAdminNav({ tab, go, pending, reports, logout, logoutBusy }
     const active = key === 'more' ? open || !primary.some(item => item.key === tab) : !open && tab === key;
     return <Pressable key={key} accessibilityRole="button" accessibilityLabel={title}
       accessibilityHint={count ? key === 'more' ? count + ' báo cáo cần xử lý' : count + ' bài chờ duyệt' : undefined}
-      accessibilityState={{ selected: active }} style={[layout.bottomItem, active && {backgroundColor: colors.primary, borderRadius: 10}]}
+      accessibilityState={{ selected: active }} style={[layout.bottomItem, active && {backgroundColor: colors.railActive, borderRadius: 10}]}
       onPress={() => key === 'more' ? setOpen(true) : go(key)}>
       <View>
-        <Icon name={icon} size={21} color={active ? colors.white : colors.railIcon} />
+        <Icon name={icon} size={21} color={active ? colors.onAccent : colors.railIcon} />
         <View style={styles.counter}><Badge count={count} /></View>
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[layout.bottomLabel, active && layout.bottomActive]}>{title}</Text>
@@ -69,11 +69,11 @@ export function MobileAdminNav({ tab, go, pending, reports, logout, logoutBusy }
 }
 
 const styles = StyleSheet.create({
-  active: { backgroundColor: colors.tint },
+  active: { backgroundColor: colors.selected },
   counter: { position: 'absolute', top: -5, left: 15, width: 30, alignItems: 'flex-start' },
   badge: { backgroundColor: colors.red, color: colors.white, fontSize: 10, fontWeight: '800',
     minWidth: 17, lineHeight: 17, textAlign: 'center', borderRadius: 10, paddingHorizontal: 4, overflow: 'hidden' },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#14223088' },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#1C1C1C88' },
   sheet: { maxHeight: '90%', backgroundColor: colors.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16 },
   row: { minHeight: 50, paddingHorizontal: 12, borderRadius: 12 },
 });

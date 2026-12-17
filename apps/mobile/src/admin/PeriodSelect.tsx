@@ -107,7 +107,7 @@ export function RangeCalendar({ value, change }: Props) {
                   {
                     width: '100%',
                     height: 36,
-                    backgroundColor: active ? colors.tint : 'transparent',
+                    backgroundColor: active ? colors.selected : 'transparent',
                     borderTopLeftRadius: day === from ? 20 : 0,
                     borderBottomLeftRadius: day === from ? 20 : 0,
                     borderTopRightRadius: day === (to || from) ? 20 : 0,
@@ -118,14 +118,14 @@ export function RangeCalendar({ value, change }: Props) {
                 <View
                   style={[
                     styles.center,
-                    { width: 34, height: 34, borderRadius: 17, backgroundColor: edge ? colors.primary : 'transparent' },
+                    { width: 34, height: 34, borderRadius: 17, backgroundColor: edge ? colors.accent : 'transparent' },
                   ]}
                 >
                   <Text
                     style={[
                       s.body,
                       {
-                        color: edge ? colors.white : colors.ink,
+                        color: colors.ink,
                         opacity: day > today ? 0.3 : 1,
                         fontWeight: edge || day === today ? '800' : '400',
                       },
@@ -155,7 +155,7 @@ export function RangeCalendar({ value, change }: Props) {
             style={[
               styles.center,
               styles.preset,
-              to === today && from === offsetDay(today, 1 - n) && { backgroundColor: colors.tint },
+              to === today && from === offsetDay(today, 1 - n) && { backgroundColor: colors.selected },
             ]}
           >
             <Text style={s.bold}>{n === 1 ? 'Hôm nay' : n + ' ngày'}</Text>
@@ -210,7 +210,7 @@ export function PeriodSelect({ value, change, allowAll = true }: Props) {
                         style={[
                           s.between,
                           { minHeight: 48, borderRadius: 10, paddingHorizontal: 12 },
-                          current && { backgroundColor: colors.tint },
+                          current && { backgroundColor: colors.selected },
                         ]}
                         onPress={() => (p.id === 'custom' ? open('custom') : apply({ period: p.id }))}
                       >

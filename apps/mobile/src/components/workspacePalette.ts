@@ -1,10 +1,11 @@
-// Lam băng — shared web and native surfaces, text and chart accents.
+// Shared by student and admin screens on web and native.
+const yellow = '#FFCA28';
+const ink = '#1C1C1C';
+const gray = '#F2F3F4';
+
 export const palette = {
-  navy: '#274D72', ink: '#202B3A', muted: '#526176',
-  primary: '#346592', primaryHover: '#284F77', secondary: '#6166A1',
-  line: '#D5E2F3', surface: '#FFFFFF', canvas: '#F0F6FF', search: '#F6F9FE',
-  tint: '#E8F0FA', selected: '#D7E8FF', rail: '#E1EDFF',
-  railHover: '#CCDEF7', railActive: '#346592', railText: '#25364C', railIcon: '#485F7A',
-  bannerStart: '#E9EBF2', bannerEnd: '#D1DBE7',
-  alert: '#B73844', alertTint: '#FDE7E8',
+  ink, primary: ink, primaryHover: '#242424', navy: ink, muted: '#616265', secondary: '#535456',
+  line: '#E3E4E5', canvas: '#FFFFFF', surface: '#FFFFFF', search: gray, tint: gray, selected: '#FFF0BC',
+  rail: '#FFFFFF', railHover: '#EAEAEA', railActive: yellow, railText: ink, railIcon: '#252525',
+  accent: yellow, onAccent: ink,
 };

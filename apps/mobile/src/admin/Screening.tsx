@@ -186,7 +186,7 @@ export function Screening({
                 paddingHorizontal: 7,
                 paddingVertical: 10,
                 borderBottomWidth: 3,
-                borderColor: filter === key ? colors.primary : 'transparent',
+                borderColor: filter === key ? colors.accent : 'transparent',
               }}
             >
               <Text style={[s.bold, { fontSize: 13, color: filter === key ? colors.primary : colors.muted }]}>
@@ -550,7 +550,7 @@ function Editor({ api, data, update, desktop, confirm }: PolicyProps & { data: P
                 {desktop && <View style={[layout.progressTrack, {width: '23%'}]}>
                   <View style={[layout.progressBar, {width: `${Math.max(0, Math.min(100, v.weights[key] || 0))}%`}]} />
                 </View>}
-                <Text style={[s.bold, {color: colors.railActive, minWidth: 44, textAlign: 'right'}]}>{v.weights[key] || 0}%</Text>
+                <Text style={[s.bold, {color: colors.ink, minWidth: 44, textAlign: 'right'}]}>{v.weights[key] || 0}%</Text>
               </View>
             ))}
             <Text style={s.muted}>

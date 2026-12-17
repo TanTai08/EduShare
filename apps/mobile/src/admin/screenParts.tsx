@@ -27,9 +27,9 @@ const section: Record<string, string> = {
 };
 const banner = StyleSheet.create({
   frame: { overflow: 'hidden', borderRadius: 16, paddingHorizontal: 20, paddingVertical: 16 },
-  kicker: { textTransform: 'uppercase', letterSpacing: 1.3, fontWeight: '800', fontSize: 10, color: colors.railActive },
+  kicker: { textTransform: 'uppercase', letterSpacing: 1.3, fontWeight: '800', fontSize: 10, color: colors.bannerText },
   circle: { position: 'absolute', width: 210, height: 210, borderRadius: 105, borderWidth: 1,
-    borderColor: '#34659224', top: -54, right: '16%' },
+    borderColor: '#1C1C1C1C', top: -54, right: '16%' },
 });
 function PageHeading({title, subtitle, action, documentTitle}: {documentTitle: boolean; title: string; subtitle?: string; action?: ReactNode}) {
   const wide = useWindowDimensions().width >= 900;
@@ -42,7 +42,7 @@ function PageHeading({title, subtitle, action, documentTitle}: {documentTitle: b
     <View style={[s.flex, {gap: 4}]}>
       {wide && <Text style={banner.kicker}>{section[title] || 'Chi tiết'}</Text>}
       <Text documentTitle={documentTitle} accessibilityRole="header" style={[s.title,!wide && {fontSize:22, lineHeight:29}]}>{title}</Text>
-      {!!subtitle && <Text style={s.muted}>{subtitle}</Text>}
+      {!!subtitle && <Text style={[s.muted,{color:colors.bannerText}]}>{subtitle}</Text>}
     </View>{action}
   </View>;
 }
