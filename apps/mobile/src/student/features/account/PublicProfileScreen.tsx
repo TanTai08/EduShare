@@ -105,7 +105,7 @@ export function PublicProfileScreen({ person, api, onOpen }: {
     {data && <>
       <View style={s.card}>
         <View style={s.sectionHeader}>
-          <Text accessibilityRole="header" style={[s.sectionTitle, s.fill]}>Nhận xét từ sinh viên đã giao dịch ({data.reviewCount ?? reviews.length})</Text>
+          <Text accessibilityRole="header" style={[s.sectionTitle, s.fill]}>Nhận xét từ sinh viên ({data.reviewCount ?? reviews.length})</Text>
           {allVerified && <Verified />}
         </View>
         {!reviews.length && <Text style={s.meta}>Chưa có nhận xét từ giao dịch.</Text>}

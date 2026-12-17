@@ -1,3 +1,4 @@
+import { cleanDemoComments } from './demo-reviews.js';
 import { randomBytes, scryptSync } from 'node:crypto';
 import mongoose, { type Types } from 'mongoose';
 import { customSchoolId } from '../../../packages/contracts/index.js';
@@ -108,9 +109,9 @@ async function seed(password: string) {
   const pointsListings = communityPointsListings(new Set(learners.map(item => item.user)));
   const reviews = deals.flatMap((deal, index) => [
     { _id: id('review-buyer', index), from: deal.buyer, to: deal.seller, rating: [5, 4, 5, 3, 4][index % 5],
-      text: '[Mẫu] Tài liệu đúng mô tả và nhận được tại điểm hẹn.' },
+      text: 'Tài liệu đúng mô tả và nhận được tại điểm hẹn.' },
     { _id: id('review-seller', index), from: deal.seller, to: deal.buyer, rating: [4, 5, 4, 5, 3][index % 5],
-      text: '[Mẫu] Trao đổi rõ ràng, xác nhận nhận sách qua QR.' },
+      text: 'Trao đổi rõ ràng, xác nhận giao nhận qua QR.' },
   ].map(review => ({ ...review, deal: String(deal._id), createdAt: deal.updatedAt, updatedAt: deal.updatedAt })));
   const messages = deals.map((deal, index) => ({
     _id: id('message', index), from: deal.buyer, to: deal.seller, doc: deal.doc,
@@ -166,6 +167,7 @@ async function seed(password: string) {
   });
 
   console.log('Đã tạo bộ dữ liệu cộng đồng mẫu trong database ' + mongoose.connection.name + '.');
+  await cleanDemoComments();
   console.table({ users: learners.length, documents: documents.length + pointsListings.length, completedDeals: deals.length, reviews: reviews.length,
     messages: messages.length, communityPosts: posts.length, comments: comments.length, reactions: votes.length });
   console.log('Đăng nhập bằng ' + email(0) + ' đến ' + email(accountCount - 1) + ' và DEMO_PASSWORD tại lần seed đầu tiên.');

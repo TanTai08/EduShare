@@ -1,21 +1,11 @@
+import { accounts } from './demo-accounts.js';
+import { addDemoReviews } from './demo-reviews.js';
 import { randomBytes, scryptSync } from 'node:crypto';
 import mongoose from 'mongoose';
 import { demoId, samplePdf } from './demo-fixtures.js';
 import { demoCoverFor } from './demo-covers.js';
 import { models } from './models.js';
 
-const accounts = [
-  { email: 'demo.danang@edushare.example', name: 'Nguyễn Minh Anh', schoolId: 'vku' },
-  { email: 'demo.buyer@edushare.example', name: 'Trần Lan Phương', schoolId: 'dut' },
-  { email: 'demo.hue@edushare.example', name: 'Lê Bảo Nam', schoolId: 'husc' },
-  { email: 'demo04@edushare.example', name: 'Mai Hoàng Linh', schoolId: 'vku' },
-  { email: 'demo05@edushare.example', name: 'Phạm Gia Huy', schoolId: 'dut' },
-  { email: 'demo06@edushare.example', name: 'Võ Thảo Vy', schoolId: 'vku' },
-  { email: 'demo07@edushare.example', name: 'Bùi Nhật Quang', schoolId: 'dut' },
-  { email: 'demo08@edushare.example', name: 'Ngô Thanh Hà', schoolId: 'husc' },
-  { email: 'demo09@edushare.example', name: 'Đặng Minh Khoa', schoolId: 'hueedu' },
-  { email: 'demo10@edushare.example', name: 'Hoàng Ngọc Trâm', schoolId: 'hueedu' },
-];
 const listings = [
   { key: 'dn-sale', owner: 0, title: 'Giáo trình Cấu trúc dữ liệu', subject: 'Cấu trúc dữ liệu', category: 'Giáo trình', description: 'Giáo trình bản in. Hẹn nhận tại thư viện trường.', type: 'sale', price: 25000 },
   { key: 'dn-points', owner: 0, title: 'Slide Lập trình Java', subject: 'Lập trình Java', category: 'Slide bản in', description: 'Bộ slide in dành cho sinh viên cùng khu vực.', type: 'points', price: 20 },
@@ -49,7 +39,7 @@ async function seed() {
   stage = 'kết nối MongoDB';
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 6000 });
   stage = 'khởi tạo collection và index';
-  await Promise.all([models.users.init(), models.docs.init(), models.points.init()]);
+  await Promise.all([models.users.init(), models.docs.init(), models.points.init(), models.reviews.init()]);
   stage = 'ghi dữ liệu mẫu';
   await mongoose.connection.transaction(async session => {
     for (const account of accounts) {
@@ -67,6 +57,7 @@ async function seed() {
       await models.docs.updateOne({ _id: demoId(key) }, { $setOnInsert: { ...listing, ...file, ...demoCoverFor(listing), owner: String(demoId(accounts[owner].email)), createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, session, timestamps: false });
     }
   });
+  await addDemoReviews(accounts.map(account => ({ ...account, _id: demoId(account.email) })));
   console.log('Đã chuẩn bị dữ liệu mẫu trong database ' + mongoose.connection.name + '.');
   for (const { email } of accounts) console.log(email);
   console.log('Dùng DEMO_PASSWORD đã đặt lúc chạy seed lần đầu.');

@@ -1,3 +1,6 @@
+import { accounts } from './demo-accounts.js';
+import { demoId } from './demo-fixtures.js';
+import { addDemoReviews, cleanDemoComments } from './demo-reviews.js';
 import mongoose from 'mongoose';
 import { connectDatabase } from './config/database.js';
 import { danangBooks } from './danang-books.js';
@@ -36,6 +39,10 @@ async function seed() {
     } })));
     replaced += upgrades.modifiedCount;
   }
+  const addedReviews = await addDemoReviews(shelves.map(row => row.user))
+    + await addDemoReviews(accounts.map(account => ({ ...account, _id: demoId(account.email) })));
+  const cleaned = await cleanDemoComments();
+  console.log('Thêm ' + addedReviews + ' đánh giá. Đã bỏ nhãn ở ' + cleaned + ' nhận xét và bình luận.');
   console.log('Đà Nẵng · Thêm ' + added + ' sách cho ' + shelves.length + ' ngành. Đã thay ' + replaced + ' bìa cũ.');
 }
 

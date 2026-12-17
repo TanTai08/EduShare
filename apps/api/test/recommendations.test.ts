@@ -1,3 +1,5 @@
+import { addDemoReviews, cleanDemoComments } from '../src/demo-reviews.js';
+import { communityDemoId } from '../src/demo-fixtures.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
@@ -127,9 +129,34 @@ test('recommendations API isolates students, filters availability and records sc
     assert.ok(books.every(b => new URL(b.coverSource).protocol === 'https:'));
     await models.users.insertMany(shelves.map(row => row.user));
     await models.docs.insertMany(books);
+    const accounts = shelves.map(row => row.user);
+    const first = String(accounts[0]._id);
+    await models.reviews.create({ _id: communityDemoId('review-buyer', 0), deal: new mongoose.Types.ObjectId().toString(),
+      from: local.id, to: first, rating: 3, text: '[Mẫu] Sách đủ trang.' });
+    const comment = await models.communityComments.create({ _id: communityDemoId('comment', 1), body: '[Mẫu] Cảm ơn bạn.' });
+    const personal = await models.communityComments.create({ body: '[Mẫu] Đề thi.' });
+    assert.equal(await cleanDemoComments(), 2);
+    assert.equal(await cleanDemoComments(), 0);
+    assert.equal((await models.communityComments.findById(comment.id))?.body, 'Cảm ơn bạn.');
+    assert.equal((await models.communityComments.findById(personal.id))?.body, personal.body);
+    assert.equal(await addDemoReviews(accounts), 9);
+    assert.equal(await addDemoReviews(accounts), 0);
+    const existing = await models.reviews.findOne({ to: first });
+    assert.equal(existing?.rating, 3);
+    assert.equal(existing?.text, 'Sách đủ trang.');
+    const profile = await (await fetch(new URL('/users/' + accounts[1]._id, url))).json();
+    assert.equal(profile.reviewCount, 1);
+    assert.equal(profile.reviews[0].verified, false);
+    assert.equal(profile.qrDeals, 0);
+    assert.ok(profile.reviews[0].text && !/mẫu/i.test(profile.reviews[0].text));
     for (const { user, books: expected } of shelves) {
       await models.users.updateOne({ _id: student.id }, { schoolId: user.schoolId, majorId: user.majorId });
-      const ids = new Set((await hotelFeed()).map((item: { id: string }) => item.id));
+      const feed = await hotelFeed();
+      const ids = new Set(feed.map((item: { id: string }) => item.id));
+      for (const book of expected) {
+        const row = feed.find((item: { id: string }) => item.id === String(book._id));
+        assert.ok(row.ownerRating >= 3 && row.ownerRating <= 5);
+      }
       assert.ok(expected.every(b => ids.has(String(b._id))), user.majorId);
       if (user.schoolId === 'duytan') assert.equal(ids.size, 5);
     }
