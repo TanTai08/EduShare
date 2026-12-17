@@ -37,15 +37,12 @@ test('the PDF cover uses page one even when it contains no searchable text', asy
   assert.equal(cover.pdfThumbnail.subarray(1, 4).toString(), 'PNG');
 });
 
-test('publishing with a blank description identifies the field in Vietnamese', () => {
-  const result = listing.safeParse({ ...textbook, description: '   ' });
-  assert.equal(result.success, false);
-  if (!result.success) {
-    assert.deepEqual(result.error.issues.map(({ path, message }) => ({ path, message })), [
-      { path: ['description'], message: 'Vui lòng điền mô tả.' },
-    ]);
+test('description is optional while title, subject and description limits remain enforced', () => {
+  for (const description of [undefined, '', '   ']) {
+    assert.equal(listing.parse({ ...textbook, description }).description, '');
   }
-  assert.equal(listing.parse(textbook).price, 25_000);
+  assert.equal(listing.safeParse({ ...textbook, description: 'x'.repeat(1201) }).success, false);
+  for (const key of ['title', 'subject']) assert.equal(listing.safeParse({ ...textbook, [key]: ' ' }).success, false);
 });
 
 test('free documents accept an uploaded PDF or an HTTPS link', () => {

@@ -12,7 +12,7 @@ import { delta } from '../points/service.js';
 const router = Router();
 const scopes = z.enum(['local', 'national']);
 const topics = z.enum(['homework', 'books', 'pdf', 'courses']);
-const reactions = z.enum(['like', 'helpful', 'thanks', 'insightful']);
+const reactions = z.enum(['like', 'helpful', 'thanks', 'insightful', 'haha', 'angry']);
 type Viewer = Awaited<ReturnType<typeof requireStudent>>;
 
 const withoutSampleLabel = (value?: string | null) => (value ?? '').replace(/^(?:\s*\[\s*mẫu\s*\]\s*)+/iu, '');

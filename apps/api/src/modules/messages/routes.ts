@@ -58,6 +58,19 @@ router.get('/chat/:id', async (req, res) => {
   const prior = await olderThan(req.query.before, _id => models.messages.findOne({ ...scope, _id }).select('createdAt'));
   res.json((await models.messages.find({ $and: [scope, prior] }).sort({ createdAt: -1, _id: -1 }).limit(100)).reverse());
 });
+// Only acknowledge messages through the last one rendered for this recipient.
+router.post('/chat/:id/read', async (req, res) => {
+  const user = await auth(req);
+  const from = objectId.parse(req.params.id);
+  const { through } = z.object({ through: objectId }).parse(req.body);
+  const last = await models.messages.findOne({ _id: through, from, to: user.id }).select('createdAt');
+  if (!last) return fail(404, 'Không tìm thấy tin nhắn.');
+  await models.messages.updateMany({ to: user.id, from, unread: true,
+    $or: [{ createdAt: { $lt: last.createdAt } }, { createdAt: last.createdAt, _id: { $lte: last._id } }],
+  }, { $unset: { unread: 1 } }, { timestamps: false });
+  res.sendStatus(204);
+});
+
 router.post('/chat/:id', async (req, res) => {
   const user = await requireStudent(req);
   checkParticipation(user);
@@ -70,7 +83,7 @@ router.post('/chat/:id', async (req, res) => {
     return fail(404, 'Không tìm thấy tài liệu trong cuộc trò chuyện.');
   }
   const upload = attachment ? prepareChatAttachment(attachment) : undefined;
-  const saved = await models.messages.create({ from: user.id, to, text: message, doc, ...upload });
+  const saved = await models.messages.create({ from: user.id, to, text: message, doc, unread: true, ...upload });
   notify(req, [user.id, to], 'chat:changed', saved.id);
   const { attachmentBytes: _bytes, ...data } = saved.toObject();
   res.status(201).json(data);

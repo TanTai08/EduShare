@@ -184,6 +184,35 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     assert.equal(await visible(live.id), false);
   });
 
+  await t.test('unread messages are scoped to recipient, peer and last displayed message', async () => {
+    const recipient = await member('inbox');
+    const send = (sender: typeof seller) => sender.call('/chat/' + recipient.id, { text: 'Xin chào' }, 201);
+    const first = await send(seller);
+    const second = await send(seller);
+    await send(other);
+    const count = async () => (await recipient.call('/notifications/summary')).messages;
+    assert.equal(await count(), 3);
+    await other.call('/chat/' + seller.id + '/read', { through: first._id }, 404);
+    await recipient.call('/chat/' + seller.id + '/read', { through: first._id }, 204);
+    assert.equal(await count(), 2);
+    await recipient.call('/chat/' + seller.id + '/read', { through: second._id }, 204);
+    assert.equal(await count(), 1);
+    const doc = await book(recipient.id);
+    const log = await models.moderationLog.create({ kind: 'post', target: doc.id, action: 'approved' });
+    const deal = await models.deals.create({ buyer: recipient.id, seller: seller.id, status: 'requested', doc: doc.id });
+    const { ids } = await recipient.call('/notifications/summary');
+    assert.deepEqual(ids, [log.id, deal.id + ':' + deal.updatedAt.toISOString()]);
+  });
+
+  await t.test('community allows switching and clearing the four reactions', async () => {
+    const post = await models.communityPosts.create({ author: other.id, scope: 'national', body: 'Xin tài liệu', topic: 'books' });
+    for (const kind of ['insightful', 'like', 'haha', 'angry', null]) {
+      await buyer.call('/community/' + post.id + '/reaction', { kind }, 204, 'PUT');
+      const votes = await models.communityReactions.find({ post: post.id, user: buyer.id });
+      assert.deepEqual(votes.map(vote => vote.kind), kind ? [kind] : []);
+    }
+  });
+
   await t.test('latest comments and all earlier pages are reachable', async () => {
     const post = await models.communityPosts.create({ author: other.id, scope: 'national', body: 'Hỏi', topic: 'books' });
     const path = '/community/' + post.id + '/comments';

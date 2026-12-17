@@ -1,3 +1,4 @@
+import { UnreadBadge, type Counts } from './features/account/Unread';
 import { palette } from './palette';
 import type { ComponentProps, ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -19,8 +20,8 @@ export function WebButton({ title, onPress, icon, primary = false }: { title: st
   </Pressable>;
 }
 
-export function Workspace({ children, title, active, destinations, user, region, home, changeRegion, notifications, account, register, search }: {
-  children: ReactNode; title: string; active: string; destinations: Destination[]; user: PublicUser | null; region: string;
+export function Workspace({ counts, children, title, active, destinations, user, region, home, changeRegion, notifications, account, register, search }: {
+  counts: Counts; children: ReactNode; title: string; active: string; destinations: Destination[]; user: PublicUser | null; region: string;
   home: () => void; changeRegion: () => void; notifications: () => void; account: () => void; register: () => void; search?: Search;
 }) {
   return <View style={ui.workspace}>
@@ -31,9 +32,11 @@ export function Workspace({ children, title, active, destinations, user, region,
       <ScrollView style={ui.navScroll} contentContainerStyle={ui.navigation}>
         {destinations.map(item => {
           const isActive = item.key === active;
-          return <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: isActive }}
+          return <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={item.label} accessibilityValue={item.key === 'inbox' ? { text: counts.messages + ' chưa đọc' } : undefined} accessibilityState={{ selected: isActive }}
             onPress={item.open} style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [ui.navItem, hovered && ui.navHover, isActive && ui.navActive, pressed && ui.pressed]}>
-            <Ionicons name={item.icon} size={19} color={isActive ? palette.onAccent : palette.railIcon} />
+            <View><Ionicons name={item.icon} size={19} color={isActive ? palette.onAccent : palette.railIcon} />
+              {item.key === 'inbox' && <UnreadBadge count={counts.messages} rail />}
+            </View>
             <Text style={[ui.navText, isActive && ui.navTextActive]}>{item.label}</Text>
           </Pressable>;
         })}
@@ -54,8 +57,9 @@ export function Workspace({ children, title, active, destinations, user, region,
             <Ionicons name="close-circle-outline" size={18} color={palette.muted} /></Pressable>}
         </View>}
         {user ? <>
-          <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" onPress={notifications} style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [ui.bell, hovered && ui.hover]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" accessibilityValue={{ text: counts.notifications + ' chưa đọc' }} onPress={notifications} style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [ui.bell, hovered && ui.hover]}>
             <Ionicons name="notifications-outline" size={21} color={palette.navy} />
+            <UnreadBadge count={counts.notifications} />
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Mở tài khoản" onPress={account} style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [ui.identity, hovered && ui.hover]}>
             {user.avatar ? <Image source={{ uri: user.avatar }} style={ui.avatar} /> : <View style={ui.avatar}>

@@ -124,7 +124,7 @@ export function PublishScreen({ onPreview, wide, editing, busy, page, region, sc
         const { label, max } = listingTextFields[key];
         const placeholder = key === 'title' ? (digital ? 'Ví dụ: Đề cương ôn tập Mạng máy tính' : 'Ví dụ: Giáo trình Mạng máy tính') :
           key === 'subject' ? 'Nhập môn học (ví dụ: Mạng máy tính)' : 'Mô tả chi tiết về tài liệu…';
-        return <PublishField key={key} label={aiFields.includes(key) ? label + ' · AI' : label} value={form[key]} onChangeText={formField(key)}
+        return <PublishField key={key} optional={key === 'description'} label={aiFields.includes(key) ? label + ' · AI' : label} value={form[key]} onChangeText={formField(key)}
           placeholder={placeholder} error={errors[key]} maxLength={max} multiline={key === 'description'} />;
       })}
       {!digital && <PublishField label="Tình trạng tài liệu" placeholder="Ví dụ: Mới 95%, không viết vẽ…"
@@ -148,7 +148,7 @@ export function PublishScreen({ onPreview, wide, editing, busy, page, region, sc
       <Text style={publish.hint}>{form.subject} · {digital ? 'Tài liệu số' : category}</Text>
       <Text documentTitle style={styles.heading}>{form.title}</Text>
       <Text style={styles.price}>{type === 'sale' ? money(Number(form.cost)) + ' · Trả trực tiếp' : type === 'points' ? form.cost + ' điểm' : 'Miễn phí'}</Text>
-      <Text style={styles.body}>{form.description}</Text>
+      {!!form.description.trim() && <Text style={styles.body}>{form.description}</Text>}
       {!digital && <Text style={styles.body}>Tình trạng · {form.condition}</Text>}
       <View style={publish.range}>
         <Ionicons name={digital ? 'document-text-outline' : 'location-outline'} color={palette.primaryHover} size={18} />
@@ -195,10 +195,10 @@ function CoverAction({ label, icon, disabled, onPress, standout }: {
   </Pressable>;
 }
 
-function PublishField({ label, error, unit, multiline, ...input }: Pick<TextInputProps,
-  'placeholder' | 'value' | 'onChangeText' | 'keyboardType' | 'maxLength' | 'multiline'> & { label: string; error?: string; unit?: string }) {
+function PublishField({ label, optional, error, unit, multiline, ...input }: Pick<TextInputProps,
+  'placeholder' | 'value' | 'onChangeText' | 'keyboardType' | 'maxLength' | 'multiline'> & { label: string; optional?: boolean; error?: string; unit?: string }) {
   return <View style={publish.field}>
-    <Text style={publish.fieldLabel}>{label} <Text style={publish.required}>*</Text></Text>
+    <Text style={publish.fieldLabel}>{label}{!optional && <Text style={publish.required}> *</Text>}</Text>
     <View style={[publish.inputBox, !!error && publish.inputError]}>
       <TextInput {...input} accessibilityLabel={label} accessibilityHint={error} autoCapitalize="none" multiline={multiline}
         placeholderTextColor={palette.muted} style={[publish.input, multiline && publish.multiline]} />

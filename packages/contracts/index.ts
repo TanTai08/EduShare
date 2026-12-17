@@ -134,7 +134,7 @@ export type CoverSuggestion = Record<ListingTextField, string> & { category?: Pr
 
 export function listingTextError(key: ListingTextField, value: string) {
   const { label, max } = listingTextFields[key];
-  if (!value.trim()) return 'Vui lòng điền ' + label.toLocaleLowerCase('vi') + '.';
+  if (key !== 'description' && !value.trim()) return 'Vui lòng điền ' + label.toLocaleLowerCase('vi') + '.';
   if (value.trim().length > max) return label + ' tối đa ' + max + ' ký tự.';
 }
 

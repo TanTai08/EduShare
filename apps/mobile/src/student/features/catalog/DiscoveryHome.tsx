@@ -1,3 +1,4 @@
+import { UnreadBadge, type Counts } from '../account/Unread';
 import { SeeAll, PriceBadge, SellerRating, type Collection } from './CollectionRows';
 import { ListingTile, MobileShelf, CatalogCategories, RecentViews } from './MobileShelf';
 import { palette } from '../../palette';
@@ -21,7 +22,12 @@ const quickFilters = [
   { id: 'sale', label: 'Mua bán', icon: 'cart-outline' },
   { id: 'digital', label: 'File tài liệu', icon: 'document-text-outline' },
 ] as const;
+const featuredOptions = [
+  ['points', 'Đổi điểm'], ['digital', 'Miễn phí'], ['sale', 'Giá bán'],
+] as const;
 type Props = {
+  counts: Counts;
+  featuredType: CatalogFilter; onFeatured: (type: CatalogFilter) => void;
   onCollection: (list: Collection) => void; viewerName?: string; avatar?: string;
   viewerId?: string; api: Api; width: number; desktop: boolean; q: string; setQ: (query: string) => void;
   filter: CatalogFilter; category: CategoryFilter; scope: Scope; onScope: (scope: Scope) => void;
@@ -32,7 +38,7 @@ type Props = {
   onInbox: () => void; onNotifications: () => void; onRetry: () => void; onOpen: (item: Listing, batch?: string) => void; onRegion: () => void;
 };
 
-export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
+export function DiscoveryHome({ counts, featuredType, onFeatured, onCollection, viewerName, avatar, viewerId, api, width, desktop, q, setQ, filter, scope, category, onScope, onFilter, onCategory, onClear,
   discovery, onDiscovery, onSort, latestOnly, onLatest, catalogState, matches, newest, region, school, viewerRegion,
   saved, onSave, onInbox, onNotifications, onRetry, onOpen, onRegion }: Props) {
   const [recent, setRecent] = useState<string[]>([]);
@@ -58,6 +64,8 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
     setShowRecent(false);
   }
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [featuredOpen, setFeaturedOpen] = useState(false);
+  const featuredLabel = featuredOptions.find(([key]) => key === featuredType)?.[1] || 'Sắp xếp';
   const [sortOpen, setSortOpen] = useState(false);
   const count = Number(!!discovery.schoolRegion);
   const filtered = !!(q.trim() || filter || category || count);
@@ -98,11 +106,13 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
           <Ionicons name="chevron-down" size={11} color={palette.muted} />
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Tin nhắn" style={s.bell} onPress={onInbox}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Tin nhắn" accessibilityValue={{ text: counts.messages + ' chưa đọc' }} style={s.bell} onPress={onInbox}>
         <Ionicons name="chatbubble-ellipses-outline" color={palette.ink} size={21} />
+        <UnreadBadge count={counts.messages} />
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" style={s.bell} onPress={onNotifications}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" accessibilityValue={{ text: counts.notifications + ' chưa đọc' }} style={s.bell} onPress={onNotifications}>
         <Ionicons name="notifications-outline" color={palette.ink} size={22} />
+        <UnreadBadge count={counts.notifications} />
       </Pressable>
     </View>}
 
@@ -195,11 +205,25 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
       {latestOnly ? <Pressable accessibilityRole="button" accessibilityLabel="Quay về tài liệu nổi bật"
         style={s.sort} onPress={onLatest}>
         <Ionicons name="arrow-back-outline" size={13} color={palette.muted} /><Text style={s.sortText}>Nổi bật</Text>
+      </Pressable> : !filtered ? <Pressable accessibilityRole="button" accessibilityLabel="Sắp xếp tài liệu nổi bật"
+        accessibilityState={{ expanded: featuredOpen }} style={s.sort} hitSlop={8}
+        onPress={() => { Keyboard.dismiss(); setFeaturedOpen(open => !open); }}>
+        <Text style={s.sortText}>{featuredLabel}</Text>
+        <Ionicons name={featuredOpen ? 'chevron-up' : 'chevron-down'} size={14} color={palette.muted} />
       </Pressable> : <Pressable accessibilityRole="button" accessibilityLabel={'Sắp xếp theo ' + sortLabel}
         style={s.sort} onPress={() => { Keyboard.dismiss(); setSortOpen(true); }}>
         <Text style={s.sortText}>{sortLabel}</Text><Ionicons name="chevron-down" size={12} color={palette.muted} />
       </Pressable>}
     </View>
+    {featuredOpen && !filtered && !latestOnly && <View style={s.featuredMenu}>
+      {featuredOptions.map(([type,label]) => <Pressable key={type} accessibilityRole="button"
+        accessibilityLabel={label} accessibilityState={{ selected: featuredType === type }}
+        style={[s.featuredRow, featuredType === type && { backgroundColor: palette.selected }]}
+        onPress={() => { onFeatured(featuredType === type ? '' : type); setFeaturedOpen(false); }}>
+        <Text style={s.cardTitle}>{label}</Text>
+        {featuredType === type && <Ionicons name="checkmark" size={16} />}
+      </Pressable>)}
+    </View>}
     {(filtered || scope === 'local') && catalogState === 'ready' && matches.length > 0 && <View style={s.section}>
       <Text style={s.sortText}>{matches.length} tài liệu đã tải{discovery.schoolRegion || scope === 'local' ? ' · ' + (discovery.schoolRegion || region) : ''}</Text>
       <Pressable accessibilityRole="button" onPress={onClear} hitSlop={8}><Text style={s.cost}>Xóa bộ lọc</Text></Pressable>
@@ -304,6 +328,8 @@ const s = StyleSheet.create({
   group: { gap: 9 },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { color: palette.ink, fontSize: 18, fontWeight: '700', flexShrink: 1 },
+  featuredMenu: { alignSelf: 'flex-end', width: 170, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  featuredRow: { minHeight: 42, paddingHorizontal: 12, borderRadius: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sort: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, flexShrink: 1 },
   sortText: { color: palette.muted, fontSize: 12, fontWeight: '600', flexShrink: 1 },
   recentRow: { flexDirection: 'row', gap: 9 },

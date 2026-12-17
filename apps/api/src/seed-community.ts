@@ -15,7 +15,7 @@ const names = ['Minh Anh', 'Lan Phương', 'Bảo Nam', 'Hoàng Linh', 'Gia Huy'
 const subjects = ['Cấu trúc dữ liệu', 'Mạng máy tính', 'Cơ sở dữ liệu', 'Xác suất thống kê', 'Toán rời rạc',
   'Lập trình Python', 'Hệ điều hành', 'Lập trình Java', 'An toàn thông tin', 'Thiết kế giao diện'];
 const topics = ['homework', 'books', 'pdf', 'courses'] as const;
-const reactions = ['like', 'helpful', 'thanks', 'insightful'] as const;
+const reactions = ['like', 'haha', 'angry', 'insightful'] as const;
 const email = (index: number) => 'demo100.' + label(index) + '@edushare.example';
 const documentKinds = ['sale', 'digital', 'points', 'sale'] as const;
 const priceOf = (index: number) => [25000, 0, 15, 30000][index % documentKinds.length];

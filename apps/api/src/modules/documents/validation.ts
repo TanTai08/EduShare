@@ -5,7 +5,7 @@ import {
 } from '../../../../../packages/contracts/index.js';
 import { image, text } from '../../validation.js';
 
-function requiredText(key: ListingTextField) {
+function listingText(key: ListingTextField) {
   const required = listingTextError(key, '');
   return z.string({ required_error: required, invalid_type_error: required }).trim().superRefine((value, ctx) => {
     const message = listingTextError(key, value);
@@ -33,8 +33,8 @@ function matchesFile(data: string, format: ReturnType<typeof documentFileFormat>
 }
 
 export const listingInput = (retainingFile = false) => z.object({
-  title: requiredText('title'), subject: requiredText('subject'),
-  category: z.string().max(70).optional(), description: requiredText('description'),
+  title: listingText('title'), subject: listingText('subject'),
+  category: z.string().max(70).optional(), description: listingText('description').default(''),
   type: z.enum(publishedListingTypes, { errorMap: () => ({ message: 'Chọn File miễn phí, Đổi điểm hoặc Bán VNĐ.' }) }),
   price: z.number({ invalid_type_error: 'Giá bán hoặc số điểm phải là số.' }).default(0),
   cover: image.optional(), condition: text(180).optional(), fileUrl: url.optional(),

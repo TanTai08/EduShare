@@ -12,10 +12,11 @@ import { money } from '../../models';
 import { useAction, useFeature } from './useFeature';
 
 const topics = { homework: '#HỏiBàiTập', books: '#TìmSáchGấp', pdf: '#ChiaSẻPDF', courses: '#HỏiMônHọc' };
-const reactionEmoji = { like: '👍', helpful: '💡', thanks: '🙏', insightful: '❤️' };
+// Preserve the meaning of earlier votes, especially thanks.
+const reactionEmoji = { insightful: '❤️', like: '👍', haha: '😆', angry: '😡', helpful: '💡', thanks: '🙏' };
 const topicKeys = Object.keys(topics) as Topic[];
-const reactionKeys = Object.keys(reactionEmoji) as Reaction[];
-const reactions = { like: 'Thích', helpful: 'Hữu ích', thanks: 'Cảm ơn', insightful: 'Tâm đắc' };
+const reactionKeys: Reaction[] = ['insightful', 'like', 'haha', 'angry'];
+const reactions = { like: 'Thích', helpful: 'Hữu ích', thanks: 'Cảm ơn', insightful: 'Tim', haha: 'HaHa', angry: 'Phẫn nộ' };
 type Topic = keyof typeof topics;
 type Reaction = keyof typeof reactions;
 type Post = { saved: boolean; id: string; body: string; topic: Topic; author?: PublicUser; mine: boolean; best?: string; createdAt?: string; comments: number;
@@ -215,13 +216,14 @@ export function CommunityScreen({ wide, api, region, viewer, openDoc, openProfil
           </Pressable>
         </View>
         {reactionPicker === post.id && <View style={feedStyle.reactions}>
-          {reactionKeys.map(kind => <Pressable key={kind} accessibilityRole="button" accessibilityState={{ selected: current?.kind === kind }}
+          {reactionKeys.map(kind => <Pressable key={kind} accessibilityRole="button" accessibilityLabel={reactions[kind]} accessibilityState={{ selected: current?.kind === kind }}
             disabled={action.busy} style={[feedStyle.reaction, current?.kind === kind && feedStyle.actionActive]}
             onPress={() => void action.run(async () => {
               await api('/community/' + post.id + '/reaction', 'PUT', { kind: current?.kind === kind ? null : kind });
               setReactionPicker(''); feed.refresh();
             })}>
-            <Text style={feedStyle.actionText}>{reactionEmoji[kind]} {reactions[kind]}</Text>
+            <Text style={{ fontSize: 28, lineHeight: 36 }}>{reactionEmoji[kind]}</Text>
+            <Text style={{ fontSize: 12, fontWeight: '500', color: palette.ink }}>{reactions[kind]}</Text>
           </Pressable>)}
         </View>}
         <View style={feedStyle.actions}>
@@ -535,8 +537,8 @@ const feedStyle = StyleSheet.create({
   action: { flex: 1, minHeight: 36, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
   actionActive: { backgroundColor: palette.tint },
   actionText: { color: palette.ink, fontSize: 13, fontWeight: '500' },
-  reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  reaction: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 14, borderWidth: 1, borderColor: palette.line },
+  reactions: { flexDirection: 'row', gap: 3, borderRadius: 22, padding: 4, backgroundColor: '#fff', borderWidth: 1, borderColor: palette.line, maxWidth: 360 },
+  reaction: { flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: 17 },
   thread: { gap: 8 },
   commentList: { gap: 8 },
   commentBranch: { position: 'relative', gap: 4 },

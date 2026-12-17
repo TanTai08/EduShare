@@ -1,24 +1,12 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '../../../components/Typography';
 import { status, type Deal, type ModerationNotice } from '../../models';
 import { styles } from '../../styles';
 import { timeNotice } from '../deals/DealsScreen';
 
-export function Notifications({viewer, notices, deals, onPost, onDeal}: {
-  viewer: string; notices: ModerationNotice[]; deals: Deal[]; onPost: (id:string) => void; onDeal: (id:string) => void;
+export function Notifications({seen, mark, notices, deals, onPost, onDeal}: {
+  seen: string[]; mark: (ids: string[]) => void; notices: ModerationNotice[]; deals: Deal[]; onPost: (id:string) => void; onDeal: (id:string) => void;
 }) {
-  const key = 'edushare:seen:' + viewer;
-  const [seen, setSeen] = useState<string[]>([]);
-  useEffect(() => {
-    let active = true;
-    void AsyncStorage.getItem(key).then(value => {
-      const ids = JSON.parse(value || '[]');
-      if (active && Array.isArray(ids)) setSeen(prev => [...new Set([...ids, ...prev])]);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [key]);
   const rows = [
     ...notices.map(n => ({
       id: n.id, date: n.createdAt, heading: status[n.action] || n.action, title: n.title, note: n.note,
@@ -30,11 +18,6 @@ export function Notifications({viewer, notices, deals, onPost, onDeal}: {
       open: () => onDeal(d._id),
     })),
   ].sort((a,b) => b.date.localeCompare(a.date));
-  function mark(ids: string[]) {
-    const next = [...new Set([...ids,...seen])].slice(0,300);
-    setSeen(next);
-    void AsyncStorage.setItem(key, JSON.stringify(next)).catch(() => {});
-  }
   if (!rows.length) return <Text>Chưa có thông báo.</Text>;
   const unread = rows.filter(row => !seen.includes(row.id));
   return <>

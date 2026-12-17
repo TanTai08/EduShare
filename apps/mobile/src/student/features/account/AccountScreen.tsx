@@ -56,7 +56,7 @@ export function AccountScreen({ wide, api, me, onEdit, onEducation, onSaved, onM
     </View>
     <View style={[account.layout, wide && styles.flex]}>
     <View style={account.links}>
-      <AccountLink icon="mail-outline" label="Hộp thư giao dịch riêng 1-1" onPress={onInbox}
+      <AccountLink icon="mail-outline" label="Hộp thư giao dịch" onPress={onInbox}
         badge={contacts.data?.length ? contacts.data.length + ' hội thoại' : undefined} />
       <AccountLink icon="ribbon-outline" tint="#A46B13" label="Xem hồ sơ uy tín & đánh giá của tôi" onPress={onReputation} />
     </View>

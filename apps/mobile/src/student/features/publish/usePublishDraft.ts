@@ -76,7 +76,7 @@ export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promi
         const price = type === 'sale' && suggestion.suggestedPrice && suggestion.referenceCount
           ? ' Giá tham chiếu ' + suggestion.suggestedPrice.toLocaleString('vi-VN') + ' ₫ từ ' + suggestion.referenceCount + ' sách cùng tên.'
           : '';
-        const missing = listingTextKeys.filter(field => !form[field].trim()).map(field => listingTextFields[field].label.toLocaleLowerCase('vi'));
+        const missing = listingTextKeys.filter(field => field !== 'description' && !form[field].trim()).map(field => listingTextFields[field].label.toLocaleLowerCase('vi'));
         const feedback = applied ? 'AI đã điền ' + applied + '/' + scanFields.length + ' trường. ' +
           (missing.length ? 'Bạn cần bổ sung ' + missing.join(', ') + '.' : 'Bạn có thể kiểm tra và chỉnh sửa.')
           : suggested.length ? 'AI đã đọc ảnh. Thông tin bạn nhập được giữ lại.'

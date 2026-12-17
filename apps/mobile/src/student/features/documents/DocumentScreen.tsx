@@ -58,14 +58,14 @@ export function DocumentScreen({ actions, wide, doc, api, viewerRegion, onProfil
     </View>
     <View style={detail.card}>
       <View style={styles.row}><Ionicons name="clipboard-outline" size={19} color={palette.primary} />
-        <Text style={[styles.bold, styles.flex]}>Tình trạng vật lý &amp; Mô tả người đăng</Text></View>
+        <Text style={[styles.bold, styles.flex]}>{doc.description ? 'Tình trạng vật lý & mô tả người đăng' : 'Tình trạng bản in'}</Text></View>
       <View style={detail.factRow}>
         <View style={detail.fact}><Text style={detail.meta}>Độ mới sách</Text>
           <Text style={detail.factValue}>{doc.condition || 'Chưa có mô tả'}</Text></View>
         <View style={detail.fact}><Text style={detail.meta}>Danh mục bản in</Text>
           <Text style={detail.factValue}>{doc.category}</Text></View>
       </View>
-      <Text style={detail.description}>{doc.description}</Text>
+      {!!doc.description && <Text style={detail.description}>{doc.description}</Text>}
     </View>
     {owner && <Pressable accessibilityRole="button" accessibilityLabel={'Xem hồ sơ ' + owner.name}
       style={[detail.card, detail.seller]} onPress={() => onProfile(owner)}>

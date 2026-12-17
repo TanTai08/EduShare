@@ -1,3 +1,4 @@
+import { useUnread } from './features/account/Unread';
 import { MyPosts, NewPostButton } from './features/account/MyPosts';
 import { CollectionRows, type Collection } from './features/catalog/CollectionRows';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -113,6 +114,7 @@ export default function EduShare() {
   const [region, setRegion] = useState('Đà Nẵng');
   const [scope, setScope] = useState<'national' | 'local'>('national');
   const [regionQuery, setRegionQuery] = useState('');
+  const [featuredType, setFeaturedType] = useState<PublishedListingType | ''>('');
   const [filter, setFilter] = useState<PublishedListingType | ''>('');
   const [category, setCategory] = useState<typeof listingCategories[number] | ''>('');
   const [name, setName] = useState('');
@@ -291,24 +293,27 @@ export default function EduShare() {
     if (discovery.school) params.set('school', discovery.school);
     if (discovery.schoolRegion) params.set('schoolRegion', discovery.schoolRegion);
     if (me?.schoolId) params.set('viewerSchool', me.schoolId);
+    const showNewest = !keyword && !filter && !category && !discovery.schoolRegion && !latestOnly && !latestPage;
+    const featured = showNewest && featuredType;
+    if (featured) params.set('type', featured);
     const path = '/documents?' + params.toString();
     if (catalog.current.path === path && catalog.current.offset && catalog.current.y > 0) return;
     const cursor = catalog.current = { path, offset: 0, loading: false, y: 0 };
     setCatalogState('loading');
     setMore('end');
-    const showNewest = !keyword && !filter && !category && !discovery.schoolRegion && !latestOnly && !latestPage;
     const timeout = setTimeout(() => {
       const results = api<Listing[]>(path + '&limit=24');
       const mostRecent = new URLSearchParams(params);
       mostRecent.set('sort', 'recent');
-      const recentResults = !showNewest ? Promise.resolve([]) : requestedSort === 'recent' ? results :
+      if (featured) mostRecent.delete('type');
+      const recentResults = !showNewest ? Promise.resolve([]) : requestedSort === 'recent' && !featured ? results :
         api<Listing[]>('/documents?' + mostRecent.toString() + '&limit=8').catch(() => []);
       void Promise.all([results, recentResults]).then(([rows, recent]) => {
         if (alive) { cursor.offset = rows.length; setMore(rows.length < 24 ? 'end' : 'ready'); setItems(rows); setNewest(recent.slice(0, 8)); setCatalogState('ready'); }
       }).catch(() => { if (alive) { setItems([]); setNewest([]); setCatalogState('error'); } });
     }, keyword ? 230 : 0);
     return () => { alive = false; clearTimeout(timeout); };
-  }, [page, region, scope, filter, category, catalogRefresh, me?.role, me?.schoolId, api, q, discovery, latestOnly, latestPage, catalogPage]);
+  }, [page, region, scope, filter, featuredType, category, catalogRefresh, me?.role, me?.schoolId, api, q, discovery, latestOnly, latestPage, catalogPage]);
   useEffect(() => {
     if (page !== 'detail' || doc.status !== 'approved' || doc.type === 'digital' || doc.fulfilled || doc.id.startsWith('sample')) return;
     let active = true;
@@ -467,7 +472,9 @@ export default function EduShare() {
     setChatAttachment(current => current === chatAttachment ? undefined : current);
     setMessages(rows => rows.some(row => row._id === sent._id) ? rows : [...rows, sent]);
   }
+  const unread = useUnread(api, me?.role === 'student' ? me.id : undefined, page, peer.id, messages);
   useRealtime(token, event => {
+    unread.refresh();
     if (event === 'chat:changed') {
       const recipient = peer.id;
       if (page === 'chat') void api<Message[]>('/chat/' + recipient).then(rows => {
@@ -533,7 +540,7 @@ export default function EduShare() {
     if (value !== region) setDiscovery(current => ({ ...current, school: '', schoolRegion: current.schoolRegion ? value : '' }));
     setRegion(value);
   }
-  function clearCatalog() { catalog.current.y = 0; setScope('national'); setQ(''); setFilter(''); setCategory(''); setDiscovery(initialDiscoveryFilters); setLatestOnly(false); }
+  function clearCatalog() { setFeaturedType(''); catalog.current.y = 0; setScope('national'); setQ(''); setFilter(''); setCategory(''); setDiscovery(initialDiscoveryFilters); setLatestOnly(false); }
   function submitSearch() {
     catalog.current.y = 0; setFilter(''); setCategory(''); setDiscovery(initialDiscoveryFilters); setLatestOnly(false);
     if (page !== 'home') open('home');
@@ -801,7 +808,7 @@ export default function EduShare() {
       </View> : <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.row}><Ionicons name="arrow-back" size={22} /><Text style={styles.heading}>{heading[page]}</Text></Pressable>)}
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
-      {page === 'home' && <DiscoveryHome onCollection={openCollection} viewerName={me?.name} avatar={me?.avatar}
+      {page === 'home' && <DiscoveryHome counts={unread.counts} featuredType={featuredType} onFeatured={setFeaturedType} onCollection={openCollection} viewerName={me?.name} avatar={me?.avatar}
         viewerId={me?.id} api={api} width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
         discovery={discovery} onDiscovery={value => {
           setDiscovery(value);
@@ -816,7 +823,7 @@ export default function EduShare() {
           if (value === 'national') setDiscovery(current => ({...current, school:'', schoolRegion:''}));
         }} onFilter={value => { if (value && category && (value === 'digital') !== (category === pdfListingCategory)) setCategory('');
           setFilter(value); setLatestOnly(false); }}
-        onCategory={value => { if (!value) setFilter('');
+        onCategory={value => { setFeaturedType(''); if (!value) setFilter('');
           else if (value && filter && (value === pdfListingCategory) !== (filter === 'digital')) setFilter('');
           setCategory(value); setLatestOnly(false); }}
         onClear={clearCatalog} catalogState={catalogState} matches={matches} newest={newest.filter(available)}
@@ -835,7 +842,7 @@ export default function EduShare() {
         <Button alt caption={more === 'loading' ? 'Đang tải…' : more === 'error' ? 'Thử tải lại' : 'Xem thêm tài liệu'} disabled={more === 'loading'} onPress={() => void loadMore()} />}
       {page === 'region' && <RegionScreen desktopWidth={desktop ? width : undefined} profileRegion={me?.region} selected={region} query={regionQuery}
         setQuery={setRegionQuery} choose={value => { chooseCatalogRegion(value); setRegionQuery(''); open('home'); }} />}
-      {page === 'notifications' && me && <Notifications viewer={me.id} notices={moderationNotices} deals={deals} onDeal={openDeal}
+      {page === 'notifications' && me && <Notifications seen={unread.seen} mark={unread.mark} notices={moderationNotices} deals={deals} onDeal={openDeal}
         onPost={id => void run(async () => {
           const mine = await api<Listing[]>('/documents/mine');
           const target = mine.find(row => row.id === id);
@@ -974,7 +981,7 @@ export default function EduShare() {
     </>
   );
   return <SafeAreaView style={[styles.shell, desktop && styles.webShell]}>
-    {desktop ? <Workspace title={page === 'chat' ? 'Tin nhắn' : heading[page] || 'Trang chủ'} active={active} destinations={destinations} user={me} region={region}
+    {desktop ? <Workspace counts={unread.counts} title={page === 'chat' ? 'Tin nhắn' : heading[page] || 'Trang chủ'} active={active} destinations={destinations} user={me} region={region}
       home={destinations[0].open} changeRegion={() => open('region')} notifications={() => showDeals('notifications')}
       account={() => me ? secured('account') : secured('home')} register={() => open('register')}
       search={page === 'home' ? undefined : { value: q, change: setQ, submit: submitSearch }}>
