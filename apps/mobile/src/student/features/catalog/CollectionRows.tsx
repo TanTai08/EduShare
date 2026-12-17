@@ -18,8 +18,8 @@ export function PriceBadge({ item }: { item: Listing }) {
 export function SeeAll({label, onPress}: {label: string; onPress: () => void}) {
   return <Pressable accessibilityRole="button" accessibilityLabel={'Xem tất cả ' + label}
     hitSlop={8} onPress={onPress} style={{flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 32}}>
-    <Text style={{fontSize: 12, fontWeight: '500', color: palette.secondary}}>Xem tất cả</Text>
-    <Ionicons name="chevron-forward" size={13} color={palette.secondary} />
+    <Text style={{fontSize: 12, fontWeight: '500', color: palette.goldInk}}>Xem tất cả</Text>
+    <Ionicons name="chevron-forward" size={13} color={palette.goldInk} />
   </Pressable>;
 }
 

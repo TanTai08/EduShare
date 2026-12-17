@@ -42,9 +42,9 @@ export function AccountScreen({ wide, api, me, onEdit, onEducation, onSaved, onM
         </View>
       </View>
       <View style={account.stats}>
-        <Stat value={reputation.data ? reputation.data.qrDeals + ' lượt' : '—'} label="Giao nhận QR" />
+        <Stat value={reputation.data ? reputation.data.qrDeals + ' lượt' : '—'} label="Giao nhận QR" backgroundColor={palette.cream} />
         <Stat value={reputation.data?.rating ? reputation.data.rating.toFixed(1) + ' ★' : '—'} label="Đánh giá uy tín" color="#99600E" />
-        <Stat value={String(me.saved.length)} label="Đã lưu" color={palette.primary} />
+        <Stat value={String(me.saved.length)} label="Đã lưu" backgroundColor={palette.selected} />
       </View>
     </View>
     {!!(balance.error || contacts.error || reputation.error) && <Pressable accessibilityRole="button" style={styles.panel}
@@ -137,8 +137,8 @@ export function ProfileAvatar({ user, large }: { user: User; large?: boolean }) 
     <View style={[account.avatar, large && account.largeAvatar]}><Text style={account.initials}>{initials}</Text></View>;
 }
 
-function Stat({ value, label, color = palette.ink }: { value: string; label: string; color?: string }) {
-  return <View style={account.stat}>
+function Stat({ value, label, color = palette.ink, backgroundColor = palette.tint }: { value: string; label: string; color?: string; backgroundColor?: string }) {
+  return <View style={[account.stat, { backgroundColor }]}>
     <Text style={[account.statValue, { color }]}>{value}</Text><Text style={account.statLabel}>{label}</Text>
   </View>;
 }
@@ -155,8 +155,8 @@ const account = StyleSheet.create({
   card: { padding: 14, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
   school: { color: palette.primary, fontSize: 12, fontWeight: '600', marginVertical: 3 },
   meta: { color: palette.muted, fontSize: 12, lineHeight: 17 },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: palette.primary, alignItems: 'center', justifyContent: 'center' },
-  initials: { fontSize: 17, fontWeight: '800', color: '#fff' },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: palette.selected, alignItems: 'center', justifyContent: 'center' },
+  initials: { fontSize: 17, fontWeight: '800', color: palette.goldInk },
   avatarEdit: { alignItems: 'center', gap: 8, alignSelf: 'center', paddingVertical: 4 },
   largeAvatar: { width: 106, height: 106, borderRadius: 53, borderWidth: 3, borderColor: palette.accent },
   avatarTitle: { color: palette.ink, fontSize: 14, fontWeight: '600' },
@@ -164,13 +164,13 @@ const account = StyleSheet.create({
   nameField: { gap: 6 },
   nameLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   nameBox: { minHeight: 43, paddingHorizontal: 11, alignItems: 'center', flexDirection: 'row', gap: 8,
-    borderRadius: 12, backgroundColor: palette.tint },
+    borderRadius: 12, backgroundColor: palette.surface },
   nameInput: { flex: 1, minWidth: 0, paddingVertical: 8, color: palette.ink, fontSize: 14 },
   save: { minHeight: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 12, backgroundColor: palette.accent },
   saveDisabled: { opacity: 0.5 },
   saveLabel: { color: palette.onAccent, fontSize: 15, fontWeight: '600' },
   stats: { flexDirection: 'row', gap: 7, borderTopWidth: 1, borderColor: palette.tint, paddingTop: 9 },
-  stat: { flex: 1, minWidth: 0, alignItems: 'center', padding: 7, borderRadius: 13, backgroundColor: palette.search },
+  stat: { flex: 1, minWidth: 0, alignItems: 'center', padding: 7, borderRadius: 13 },
   statValue: { fontWeight: '800', fontSize: 14 },
   statLabel: { color: palette.muted, fontSize: 11, textAlign: 'center' },
   wallet: { padding: 16, gap: 9, borderRadius: 18, overflow: 'hidden', backgroundColor: palette.navy },

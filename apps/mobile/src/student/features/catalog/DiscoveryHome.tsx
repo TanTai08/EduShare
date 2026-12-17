@@ -113,7 +113,7 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
         <Text style={s.heroTitle}>Bạn muốn học gì hôm nay?</Text>
         <Text style={s.heroCaption}>Tìm giáo trình, đề cương và tài liệu từ cộng đồng sinh viên.</Text>
       </>}
-    <View style={[s.search, desktop ? {width: '70%'} : {backgroundColor: palette.search, borderWidth: 0}]}>
+    <View style={[s.search, desktop ? {width: '70%'} : {backgroundColor: palette.surface, borderWidth: 0}]}>
       <Ionicons name="search-outline" color={palette.muted} size={19} />
       <TextInput accessibilityLabel="Tìm tài liệu" placeholder="Tìm tài liệu, giáo trình..." placeholderTextColor={palette.muted}
         value={q} onFocus={() => setShowRecent(true)} onSubmitEditing={remember} onChangeText={setQ} returnKeyType="search" maxLength={100} style={s.input} />
@@ -137,7 +137,7 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
       </Pressable>)}
       <Pressable accessibilityRole="button" style={s.chip} onPress={() => saveRecent([])}><Text style={s.cost}>Xóa lịch sử</Text></Pressable>
     </ScrollView>}
-    {!desktop && !filtered && !latestOnly && <MobileShelf key={viewerId} api={api} viewerId={viewerId}
+    {!desktop && !filtered && !latestOnly && <MobileShelf key={`shelf:${viewerId}`} api={api} viewerId={viewerId}
       suggestion={matches.find(item => item.type === 'digital') ?? matches[0]} onOpen={onOpen} />}
     <CatalogCategories desktop={desktop} category={category} onCategory={onCategory}>
       {desktop && <Pressable accessibilityRole="button" accessibilityLabel="Hình thức chia sẻ và khu vực"
@@ -164,9 +164,9 @@ export function DiscoveryHome({ onCollection, viewerName, avatar, viewerId, api,
     </View>}
 
     {!desktop && !filtered && !latestOnly && scope === 'national' && <RecentViews
-      key={viewerId} viewerId={viewerId} api={api} onOpen={onOpen} onCollection={onCollection} />}
+      key={`recent:${viewerId}`} viewerId={viewerId} api={api} onOpen={onOpen} onCollection={onCollection} />}
     {viewerId && catalogState === 'ready' && !filtered && !latestOnly &&
-      <ForYou onCollection={onCollection} key={[viewerId, scope, region].join(':')} api={api} region={scope === 'local' ? region : ''}
+      <ForYou onCollection={onCollection} key={['for-you', viewerId, scope, region].join(':')} api={api} region={scope === 'local' ? region : ''}
         cardWidth={desktop ? desktopCardWidth : Math.min(315, width - 56)} onOpen={onOpen} cardLocation={cardLocation} />}
 
     {catalogState === 'ready' && showRecentShelf && !filtered && !latestOnly && <View style={s.group}>
@@ -292,15 +292,15 @@ const s = StyleSheet.create({
   heroTitle: {color: palette.ink, fontSize: 27, lineHeight: 35, fontWeight: '700', width: '70%' },
   heroCaption: {color: palette.ink, width: '70%', fontSize: 14, marginBottom: 5 },
   horizontal: { flexGrow: 0 },
-  moreFilters: {flexDirection:'row',gap:6,alignItems:'center',paddingHorizontal:14,borderWidth:1,borderColor:palette.line,borderRadius:12},
-  filterPanel: {padding:10,borderWidth:1,borderColor:palette.line,borderRadius:12},
+  moreFilters: {backgroundColor:palette.surface,flexDirection:'row',gap:6,alignItems:'center',paddingHorizontal:14,borderWidth:1,borderColor:palette.line,borderRadius:12},
+  filterPanel: {backgroundColor:palette.surface,padding:10,borderWidth:1,borderColor:palette.line,borderRadius:12},
   quickFilters: { flexDirection: 'row', gap: 5 },
   chip: { minHeight: 35, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 18 },
   chipText: { fontSize: 12, fontWeight: '700' },
   suggestion: { padding: 10, gap: 8, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff', borderRadius: 15 },
   suggestBody: { flexDirection: 'row', gap: 11, alignItems: 'center', flexGrow: 1 },
   dismiss: { position: 'absolute', top: 0, right: 0, height: 38, width: 38, alignItems: 'center', justifyContent: 'center' },
-  reason: { backgroundColor: palette.selected, color: palette.primaryHover, borderRadius: 8, fontSize: 12, padding: 7, overflow: 'hidden' },
+  reason: { backgroundColor: palette.cream, color: palette.primaryHover, borderRadius: 8, fontSize: 12, padding: 7, overflow: 'hidden' },
   group: { gap: 9 },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { color: palette.ink, fontSize: 18, fontWeight: '700', flexShrink: 1 },

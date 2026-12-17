@@ -139,7 +139,7 @@ const s = StyleSheet.create({
   link: { fontSize: 14, color: palette.ink, fontWeight: '600' },
   tiles: { flexDirection: 'row', gap: 7 },
   wideTile: { flexDirection: 'row', minHeight: 50, paddingTop: 0, gap: 9, borderRadius: 14 },
-  tile: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 78, paddingTop: 11, gap: 5, borderRadius: 19, borderWidth: 1, borderColor: palette.line },
+  tile: { backgroundColor: palette.surface, flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 78, paddingTop: 11, gap: 5, borderRadius: 19, borderWidth: 1, borderColor: palette.line },
   label: { fontSize: 12, color: palette.ink, textAlign: 'center', fontWeight: '500' },
   selected: { backgroundColor: palette.accent, borderColor: palette.accent },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },

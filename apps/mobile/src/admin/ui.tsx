@@ -10,7 +10,7 @@ import { labels, number, type Post, type Stats } from './models';
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 export const colors = {
   ...palette, bg: palette.tint, white: palette.surface, pale: '#FFF1D7',
-  cream:'#FFF7DE', goldInk:'#795600', slate:'#687476',
+  slate: '#687476',
   bannerStart: palette.accent, bannerEnd: palette.accent, bannerText: '#423818',
   alert: '#B73844', red: '#B73844', pink: '#FDE7E8',
   success: '#216244', successTint: '#E4F5EB',
