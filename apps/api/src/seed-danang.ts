@@ -1,3 +1,4 @@
+import { seedDanangAdmin } from './danang-admin.js';
 import { accounts } from './demo-accounts.js';
 import { demoId } from './demo-fixtures.js';
 import { addDemoReviews, cleanDemoComments } from './demo-reviews.js';
@@ -42,6 +43,9 @@ async function seed() {
   const addedReviews = await addDemoReviews(shelves.map(row => row.user))
     + await addDemoReviews(accounts.map(account => ({ ...account, _id: demoId(account.email) })));
   const cleaned = await cleanDemoComments();
+  const addedAdmin = await seedDanangAdmin(shelves, password);
+  console.log('Thêm ' + addedAdmin.restricted + ' tài khoản hạn chế, ' + addedAdmin.locked + ' tài khoản đã khóa và '
+    + (addedAdmin.pending + addedAdmin.reviewing + addedAdmin.resolved) + ' báo cáo vi phạm.');
   console.log('Thêm ' + addedReviews + ' đánh giá. Đã bỏ nhãn ở ' + cleaned + ' nhận xét và bình luận.');
   console.log('Đà Nẵng · Thêm ' + added + ' sách cho ' + shelves.length + ' ngành. Đã thay ' + replaced + ' bìa cũ.');
 }

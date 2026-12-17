@@ -180,6 +180,8 @@ Bảy tài khoản bổ sung dùng email từ `demo04@edushare.example` đến `
 
 Lệnh này cũng thêm nhận xét và điểm sao cho hồ sơ thử nghiệm chưa được đánh giá trong hai bộ Đà Nẵng và demo, đồng thời bỏ nhãn `[Mẫu]` khỏi nhận xét và bình luận cũ của bộ cộng đồng. Các nhận xét bổ sung không tạo giao dịch hay lượt xác minh QR. Chỉ dùng trên cơ sở dữ liệu trình diễn.
 
+Trong trang quản trị, `npm run seed:danang` bổ sung 4 tài khoản hạn chế và 3 tài khoản đã khóa thuộc nhóm email `campus.*@edushare.example`. Lệnh tạo 5 báo cáo đang mở, 2 đang xử lý và 3 đã xử lý cho các sách còn được duyệt. Lọc theo trường của người báo cáo. Chạy lại lệnh sẽ giữ nguyên quyết định xử lý và trạng thái tài khoản đã thay đổi.
+
 Để kiểm tra **Dành cho bạn**, dùng một tài khoản khác ở Đà Nẵng, chọn Đại học Duy Tân và ngành Quản trị khách sạn. Tài khoản mới có thể thấy đủ bốn môn Quản trị khách sạn, Nghiệp vụ lễ tân, Quản trị buồng phòng và Quản trị doanh thu khách sạn. Đổi sang Kế toán tại Đại học Kinh tế để so sánh. Hệ thống loại các bài do chính người xem đăng, đã lưu, vừa xem hoặc đã được đặt.
 
 ### Bộ dữ liệu cộng đồng gồm 150 sinh viên

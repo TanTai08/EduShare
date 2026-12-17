@@ -1,3 +1,5 @@
+import { danangBooks } from '../src/danang-books.js';
+import { seedDanangAdmin } from '../src/danang-admin.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { processNext } from '../src/modules/moderation/worker.js';
 import { config,initial } from '../src/modules/moderation/queue.js';
@@ -564,5 +566,31 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     }));
     assert.deepEqual(statuses.sort(),[201,409]);
     await processNext(good);
+  });
+  await t.test('Da Nang reports and account restrictions survive repeat imports and admin decisions', async () => {
+    const shelves = danangBooks();
+    await models.users.insertMany(shelves.map(row => row.user));
+    await models.docs.insertMany(shelves.map(row => row.books[0]));
+    const overview = () => admin.call('/admin/overview');
+    const before = await overview();
+    const counts = await seedDanangAdmin(shelves);
+    assert.deepEqual(counts, { restricted: 4, locked: 3, pending: 5, reviewing: 2, resolved: 3 });
+    const after = await overview();
+    for (const [key, delta] of Object.entries({ restricted: 4, locked: 3, reports: 5, reviewing: 2, high: 3 })) {
+      assert.equal(after[key] - before[key], delta, key);
+    }
+    const report = (await admin.call('/admin/reports?status=pending&priority=high&school=due')).rows
+      .find((row: { title: string }) => row.title === shelves[0].books[0].title);
+    const detail = await admin.call('/admin/reports/' + report.id);
+    assert.ok(detail.reporter && detail.document && detail.description);
+    assert.doesNotMatch(detail.description, /mẫu/i);
+    const locked = await admin.call('/admin/users?status=locked&q=campus.');
+    assert.equal(locked.total, 3);
+    const id = locked.rows[0].id;
+    await admin.call('/admin/users/' + id + '/status', { status: 'active', reason: 'Đã xác minh' }, 200, 'PATCH');
+    await admin.call('/admin/reports/' + report.id + '/decision', { action: 'dismiss', note: 'Đã kiểm tra' });
+    assert.ok(Object.values(await seedDanangAdmin(shelves)).every(count => count === 0));
+    assert.equal((await admin.call('/admin/users/' + id)).status, 'active');
+    assert.equal((await admin.call('/admin/reports/' + report.id)).status, 'resolved');
   });
 });
