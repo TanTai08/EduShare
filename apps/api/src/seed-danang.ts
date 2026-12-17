@@ -14,6 +14,7 @@ async function seed() {
   await connectDatabase(uri, { strictCatalog: true });
   const shelves = danangBooks();
   let added = 0;
+  let replaced = 0;
   const now = new Date();
   for (const { user, books } of shelves) {
     // Keep a rerun from overwriting profile changes, sold books or moderation decisions.
@@ -25,8 +26,17 @@ async function seed() {
       update: { $setOnInsert: { ...book, createdAt: now, updatedAt: now, approvedAt: now, submittedAt: now } },
     } })));
     added += result.upsertedCount;
+    // Only the original generated covers carry this flag. Preserve manually replaced covers.
+    const upgrades = await models.docs.bulkWrite(books.map(book => ({ updateOne: {
+      filter: { _id: book._id, owner: book.owner, subject: book.subject, title: 'Giáo trình ' + book.subject,
+        coverIllustration: true, coverSource: { $exists: false } },
+      update: { $set: { cover: book.cover, coverSource: book.coverSource, title: book.title },
+        $unset: { coverIllustration: 1, coverHash: 1, coverGrid: 1 } },
+      timestamps: false,
+    } })));
+    replaced += upgrades.modifiedCount;
   }
-  console.log('Đà Nẵng · Thêm ' + added + ' sách cho ' + shelves.length + ' ngành.');
+  console.log('Đà Nẵng · Thêm ' + added + ' sách cho ' + shelves.length + ' ngành. Đã thay ' + replaced + ' bìa cũ.');
 }
 
 try {

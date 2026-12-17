@@ -123,6 +123,8 @@ test('recommendations API isolates students, filters availability and records sc
     const books = shelves.flatMap(row => row.books);
     assert.equal(new Set(books.map(b => b.title)).size, 40);
     assert.ok(books.every(b => !/mẫu/i.test([b.title, b.description, b.condition].join(' ')) && b.cover.startsWith('data:image/jpeg')));
+    assert.equal(new Set(books.map(b => b.cover)).size, 40);
+    assert.ok(books.every(b => new URL(b.coverSource).protocol === 'https:'));
     await models.users.insertMany(shelves.map(row => row.user));
     await models.docs.insertMany(books);
     for (const { user, books: expected } of shelves) {

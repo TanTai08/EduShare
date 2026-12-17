@@ -176,7 +176,7 @@ Bảy tài khoản bổ sung dùng email từ `demo04@edushare.example` đến `
 
 ### Sách theo ngành tại Đà Nẵng
 
-Đặt `MONGODB_URI` trong `apps/api/.env` trỏ tới cơ sở dữ liệu trình diễn. Chạy `npm run seed:danang` từ thư mục gốc để thêm 40 sách in, 20 bán bằng tiền và 20 đổi điểm, cùng 10 hồ sơ đăng sách. Lệnh chỉ thêm dữ liệu còn thiếu. Nếu cần đăng nhập các hồ sơ này, đặt `DEMO_PASSWORD` trước lần chạy đầu tiên. Email có dạng `books.duytan.quan-tri-khach-san@edushare.example`.
+Đặt `MONGODB_URI` trong `apps/api/.env` trỏ tới cơ sở dữ liệu trình diễn. Chạy `npm run seed:danang` từ thư mục gốc để thêm 40 sách in, 20 bán bằng tiền và 20 đổi điểm, cùng 10 hồ sơ đăng sách. Bìa lấy từ trang nhà sách và nhà xuất bản, được lưu trong `apps/api/assets/danang-covers` kèm đường dẫn nguồn `coverSource` trong từng bài. Chạy lại lệnh để thêm các sách còn thiếu và đổi bìa minh họa cũ sang bìa thật cùng tên sách gốc. Bài đã thay ảnh thủ công được giữ nguyên. Nếu cần đăng nhập các hồ sơ này, đặt `DEMO_PASSWORD` trước lần chạy đầu tiên. Email có dạng `books.duytan.quan-tri-khach-san@edushare.example`.
 
 Để kiểm tra **Dành cho bạn**, dùng một tài khoản khác ở Đà Nẵng, chọn Đại học Duy Tân và ngành Quản trị khách sạn. Tài khoản mới có thể thấy đủ bốn môn Quản trị khách sạn, Nghiệp vụ lễ tân, Quản trị buồng phòng và Quản trị doanh thu khách sạn. Đổi sang Kế toán tại Đại học Kinh tế để so sánh. Hệ thống loại các bài do chính người xem đăng, đã lưu, vừa xem hoặc đã được đặt.
 
