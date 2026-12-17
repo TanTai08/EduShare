@@ -1,0 +1,39 @@
+import mongoose from 'mongoose';
+import { connectDatabase } from './config/database.js';
+import { danangBooks } from './danang-books.js';
+import { models } from './models.js';
+import { hashPassword } from './modules/auth/password.js';
+
+async function seed() {
+  const uri = process.env.MONGODB_URI?.trim();
+  if (!uri || !/^mongodb(?:\+srv)?:\/\/[^/?#]+\/[^/?#]+(?:\?|$)/i.test(uri)) {
+    throw new Error('Cần đặt MONGODB_URI có tên database trong apps/api/.env.');
+  }
+  const password = process.env.DEMO_PASSWORD;
+  if (password && (password.length < 8 || password.length > 128)) throw new Error('DEMO_PASSWORD cần 8–128 ký tự.');
+  await connectDatabase(uri, { strictCatalog: true });
+  const shelves = danangBooks();
+  let added = 0;
+  const now = new Date();
+  for (const { user, books } of shelves) {
+    // Keep a rerun from overwriting profile changes, sold books or moderation decisions.
+    await models.users.updateOne({ _id: user._id, email: user.email }, { $setOnInsert: {
+      ...user, password: password ? await hashPassword(password) : undefined, createdAt: now, updatedAt: now,
+    } }, { upsert: true, timestamps: false });
+    const result = await models.docs.bulkWrite(books.map(book => ({ updateOne: {
+      filter: { _id: book._id, owner: book.owner }, upsert: true, timestamps: false,
+      update: { $setOnInsert: { ...book, createdAt: now, updatedAt: now, approvedAt: now, submittedAt: now } },
+    } })));
+    added += result.upsertedCount;
+  }
+  console.log('Đà Nẵng · Thêm ' + added + ' sách cho ' + shelves.length + ' ngành.');
+}
+
+try {
+  await seed();
+} catch (error) {
+  console.error(error instanceof Error && error.name === 'Error' ? error.message : 'Không thể thêm sách. Kiểm tra kết nối và dữ liệu đã có.');
+  process.exitCode = 1;
+} finally {
+  await mongoose.disconnect();
+}

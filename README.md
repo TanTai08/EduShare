@@ -174,6 +174,12 @@ Lệnh chuẩn bị 10 tài khoản sinh viên tại Đà Nẵng và Huế, mỗ
 Bảy tài khoản bổ sung dùng email từ `demo04@edushare.example` đến `demo10@edushare.example`. Dùng mật khẩu bạn đặt khi mỗi tài khoản được tạo lần đầu. Nếu đang đăng nhập tài khoản thật, đăng xuất để đổi sang tài khoản mẫu.
 
 
+### Sách theo ngành tại Đà Nẵng
+
+Đặt `MONGODB_URI` trong `apps/api/.env` trỏ tới cơ sở dữ liệu trình diễn. Chạy `npm run seed:danang` từ thư mục gốc để thêm 40 sách in, 20 bán bằng tiền và 20 đổi điểm, cùng 10 hồ sơ đăng sách. Lệnh chỉ thêm dữ liệu còn thiếu. Nếu cần đăng nhập các hồ sơ này, đặt `DEMO_PASSWORD` trước lần chạy đầu tiên. Email có dạng `books.duytan.quan-tri-khach-san@edushare.example`.
+
+Để kiểm tra **Dành cho bạn**, dùng một tài khoản khác ở Đà Nẵng, chọn Đại học Duy Tân và ngành Quản trị khách sạn. Tài khoản mới có thể thấy đủ bốn môn Quản trị khách sạn, Nghiệp vụ lễ tân, Quản trị buồng phòng và Quản trị doanh thu khách sạn. Đổi sang Kế toán tại Đại học Kinh tế để so sánh. Hệ thống loại các bài do chính người xem đăng, đã lưu, vừa xem hoặc đã được đặt.
+
 ### Bộ dữ liệu cộng đồng gồm 150 sinh viên
 
 Trên database dùng để trình diễn, đặt `MONGODB_URI` và `DEMO_PASSWORD` trong `apps/api/.env`, sau đó chạy từ thư mục gốc:

@@ -23,7 +23,7 @@ const quickFilters = [
   { id: 'digital', label: 'File tài liệu', icon: 'document-text-outline' },
 ] as const;
 const featuredOptions = [
-  ['points', 'Đổi điểm'], ['digital', 'Miễn phí'], ['sale', 'Giá bán'],
+  ['', 'Tất cả'], ['points', 'Đổi điểm'], ['digital', 'Miễn phí'], ['sale', 'Giá bán'],
 ] as const;
 type Props = {
   counts: Counts;
@@ -72,7 +72,9 @@ export function DiscoveryHome({ counts, featuredType, onFeatured, onCollection, 
     Keyboard.dismiss();
     sortButton.current?.measureInWindow((x, y, w, h) => {
       const below = y + h + 4;
-      setAnchor({ left: Math.max(8, x + w - 170), top: below + 150 <= height ? below : Math.max(8, y - 144) });
+      const menuHeight = featuredOptions.length * 42 + 10;
+      setAnchor({ left: Math.max(8, x + w - 170),
+        top: below + menuHeight + 8 <= height ? below : Math.max(8, y - menuHeight - 4) });
     });
   }
   const featuredLabel = featuredOptions.find(([key]) => key === featuredType)?.[1] || 'Sắp xếp';
@@ -231,7 +233,7 @@ export function DiscoveryHome({ counts, featuredType, onFeatured, onCollection, 
         {featuredOptions.map(([type,label]) => <Pressable key={type} accessibilityRole="button"
           accessibilityLabel={label} accessibilityState={{ selected: featuredType === type }}
           style={[s.featuredRow, featuredType === type && { backgroundColor: palette.selected }]}
-          onPress={() => { onFeatured(featuredType === type ? '' : type); setAnchor(undefined); }}>
+          onPress={() => { onFeatured(type); setAnchor(undefined); }}>
           <Text style={[s.sortLink, { fontSize: 14 }]}>{label}</Text>
           {featuredType === type && <Ionicons name="checkmark" color={palette.goldInk} size={16} />}
         </Pressable>)}

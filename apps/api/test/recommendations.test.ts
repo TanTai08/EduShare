@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import mongoose from 'mongoose';
+import { danangBooks } from '../src/danang-books.js';
 import { createApp } from '../src/app.js';
 import { connectDatabase } from '../src/config/database.js';
 import { models } from '../src/models.js';
@@ -117,6 +118,20 @@ test('recommendations API isolates students, filters availability and records sc
   const reception = await book(local.id, 'Nghiệp vụ lễ tân');
   assert.deepEqual((await hotelFeed()).map((item: { id: string }) => item.id), [reception.id]);
 
+  await t.test('Đà Nẵng degree profiles each find their four textbooks', async () => {
+    const shelves = danangBooks();
+    const books = shelves.flatMap(row => row.books);
+    assert.equal(new Set(books.map(b => b.title)).size, 40);
+    assert.ok(books.every(b => !/mẫu/i.test([b.title, b.description, b.condition].join(' ')) && b.cover.startsWith('data:image/jpeg')));
+    await models.users.insertMany(shelves.map(row => row.user));
+    await models.docs.insertMany(books);
+    for (const { user, books: expected } of shelves) {
+      await models.users.updateOne({ _id: student.id }, { schoolId: user.schoolId, majorId: user.majorId });
+      const ids = new Set((await hotelFeed()).map((item: { id: string }) => item.id));
+      assert.ok(expected.every(b => ids.has(String(b._id))), user.majorId);
+      if (user.schoolId === 'duytan') assert.equal(ids.size, 5);
+    }
+  });
 });
 
 test('major and repeated subject interest outweigh school, seller and popularity', () => {
