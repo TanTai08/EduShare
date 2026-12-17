@@ -1,3 +1,5 @@
+import { imageSize } from 'image-size';
+import { loadImage } from '@napi-rs/canvas';
 import { createHash, randomUUID } from 'node:crypto';
 import { documentFileTypes, pdfUploadMaxBytes, pdfUploadMaxMb, type DocumentFileFormat } from '../../../../../packages/contracts/index.js';
 import { convertedPdfMaxBytes, convertedPdfMaxMiB } from '../documents/convert-word.js';
@@ -34,14 +36,43 @@ function deniedUploadReason(message: unknown, credentials: readonly string[]) {
   return safeMessage.replace(/https?:\/\/\S+/gi, '[url]').replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 240) || undefined;
 }
 
+function connectionCode(error: unknown) {
+  if (!(error instanceof Error)) return 'unknown';
+  if (error.name === 'TimeoutError' || error.name === 'AbortError') return 'timeout';
+  const cause = error.cause ?? error;
+  const code = cause && typeof cause === 'object' && 'code' in cause ? cause.code : undefined;
+  return typeof code === 'string' && /^(?:E[A-Z_]+|UND_ERR_[A-Z_]+|CERT_[A-Z_]+)$/.test(code) ? code : 'unknown';
+}
+
+// Cloudinary normally decodes uploads. Validate the original before storing it inline on an outage.
+async function validCover(data: string | Buffer) {
+  if (typeof data !== 'string') return false;
+  const bytes = Buffer.from(data.slice(data.indexOf(',') + 1), 'base64');
+  try {
+    const { type, width, height } = imageSize(bytes);
+    if (!type || !['jpg', 'png', 'webp'].includes(type) || width * height > 16_000_000) return false;
+    await loadImage(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function storeMedia(data: string | Buffer | undefined, kind: 'image' | 'raw', format: DocumentFileFormat = 'pdf') {
   const config = configuration();
   if (!data || !config) return undefined;
   const privateAsset = kind === 'raw';
-  const uploadFailure = (message: string, category: string, status?: number, reason?: string) => {
-    console.warn('Cloudinary upload failed', { kind, ...(privateAsset && { format }), category, status,
-      ...(reason && { reason }), ...(privateAsset && { fallback: 'MongoDB' }) });
-    if (!privateAsset) return fail(502, message);
+  const uploadFailure = async (message: string, category: string, status?: number, reason?: string) => {
+    const transient = category === 'connection' || status === 408 || status === 429 || (status ?? 0) >= 500;
+    if (!privateAsset && transient && !await validCover(data)) {
+      return fail(422, 'Không đọc được ảnh bìa. Hãy chọn ảnh JPG, PNG hoặc WebP hợp lệ, tối đa 16 triệu pixel.');
+    }
+    const fallback = privateAsset || transient;
+    console.warn('Cloudinary upload failed', { kind, ...(privateAsset && { format }), category,
+      ...(status !== undefined && { status }), ...(reason && { reason }), ...(fallback && { fallback: 'MongoDB' }) });
+    if (!fallback) return fail(502, message);
+    // The document routes retain the original cover or file when no URL is returned.
+    return undefined;
   };
   const publicId = 'edushare/' + randomUUID() + (privateAsset ? '.' + format : '');
   const parameters: Record<string, string> = { public_id: publicId, timestamp: String(Math.floor(Date.now() / 1000)) };
@@ -53,10 +84,14 @@ export async function storeMedia(data: string | Buffer | undefined, kind: 'image
   body.append('api_key', config.key);
   const signature = sign(parameters, config.secret);
   body.append('signature', signature);
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${config.cloud}/${kind}/upload`, {
-    method: 'POST', body, signal: AbortSignal.timeout(60000),
-  }).catch(() => undefined);
-  if (!response) return uploadFailure('Không thể kết nối kho lưu trữ.', 'connection');
+  let response: Response;
+  try {
+    response = await fetch(`https://api.cloudinary.com/v1_1/${config.cloud}/${kind}/upload`, {
+      method: 'POST', body, signal: AbortSignal.timeout(privateAsset ? 60000 : 15000),
+    });
+  } catch (error) {
+    return uploadFailure('Không thể kết nối kho lưu trữ.', 'connection', undefined, connectionCode(error));
+  }
   const result = await response.json().catch(() => undefined) as
     { secure_url?: unknown; public_id?: unknown; resource_type?: unknown; type?: unknown; error?: { message?: unknown } } | undefined;
   if (!response.ok) {

@@ -514,6 +514,48 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     assert.equal(await models.points.countDocuments({key:'document:'+doc.id}),0);
     assert.equal((await models.moderationJobs.findById(doc.id))?.auto,false);
   });
+  await t.test('cover outages preserve new and revised listings, moderation and duplicate checks', async t => {
+    const author = await member('cover-outage');
+    const settings = { CLOUDINARY_CLOUD_NAME: 'test', CLOUDINARY_API_KEY: 'test-key', CLOUDINARY_API_SECRET: 'test-secret' };
+    const previous = { ...process.env };
+    Object.assign(process.env, settings);
+    t.after(() => {
+      for (const key of Object.keys(settings)) {
+        if (previous[key] === undefined) delete process.env[key];
+        else process.env[key] = previous[key];
+      }
+    });
+    const request = globalThis.fetch;
+    let attempts = 0;
+    t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+      if (!String(url).startsWith('https://api.cloudinary.com/')) return request(url, options);
+      if (++attempts === 1) throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
+      return new Response('temporarily unavailable', { status: 503 });
+    });
+    const warn = t.mock.method(console, 'warn', () => {});
+    const canvas = createCanvas(240, 320);
+    const input = { type: 'sale', category: 'Sách', title: 'Kinh tế học', subject: 'Kinh tế',
+      condition: 'Còn mới', price: 20000, description: '', cover: canvas.toDataURL('image/png') };
+    const first = await author.call('/documents', input, 201);
+    assert.equal(first.cover, input.cover);
+    assert.equal(first.status, 'pending');
+    assert.equal((await models.moderationJobs.findById(first.id))?.state, 'queued');
+    await author.call('/documents', input, 409);
+    assert.equal(attempts, 1);
+    await models.docs.updateOne({ _id: first.id }, { status: 'revision' });
+    const cover = canvas.toDataURL('image/jpeg');
+    const edited = await author.call('/documents/' + first.id, { ...input, cover }, 200, 'PATCH');
+    assert.equal(edited.status, 'pending');
+    assert.equal((await models.docs.findById(first.id))?.cover, cover);
+    assert.deepEqual(warn.mock.calls[0]?.arguments[1], {
+      kind: 'image', category: 'connection', reason: 'ECONNRESET', fallback: 'MongoDB',
+    });
+    assert.equal(warn.mock.calls[1]?.arguments[1].status, 503);
+    await author.call('/documents', { ...input, title: 'Đại số', cover: 'data:image/png;base64,AAAA' }, 422);
+    assert.equal(await models.docs.countDocuments({ owner: author.id }), 1);
+    await models.moderationJobs.deleteOne({ _id: first.id });
+  });
+
   await t.test('reused cover cannot bypass moderation with a different title or price', async () => {
     await models.moderationConfigs.updateOne({_id:'policy'},{settings:{...initial,mode:'auto'}});
     const author = await member('cover-owner');
