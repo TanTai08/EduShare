@@ -1,3 +1,4 @@
+import { visibleFeedback } from '../moderation/feedback.js';
 import type { InferSchemaType, PipelineStage, Types } from 'mongoose';
 import { bookCategoryAliases, bookListingCategory, listingCategory, listingTypes, pdfListingCategory, photoListingCategory, publishedListingTypes, type ListingType } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
@@ -49,7 +50,7 @@ async function serialize(item: Document, state?: string) {
   const type = item.type;
   const category = listingTypes.some(value => value === type) ? listingCategory(type as ListingType, data.category) : data.category;
   const studyAvailable = type === 'digital' && !!item.fileName && !item.fileUrl;
-  return { ...data, category, studyAvailable,
+  return { ...data, feedback: visibleFeedback(data.feedback), category, studyAvailable,
     ...(studyAvailable && isWordFormat(item.fileFormat) && { fileFormat: 'pdf', fileName: readingFileName(item), sourceFileFormat: item.fileFormat }), id: item.id, owner: user ? publicUser(user) : null,
     fulfilled: state === 'completed',
     reservation: user?.status === 'locked' || user?.status === 'restricted' ? 'unavailable' :

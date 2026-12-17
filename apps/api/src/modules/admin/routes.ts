@@ -1,3 +1,4 @@
+import { visibleFeedback } from '../moderation/feedback.js';
 import { dateWindow } from './dateWindow.js';
 import { adminScope, filterOptions, activity } from './scope.js';
 import { schoolRoutes } from './schools.js';
@@ -170,7 +171,8 @@ export function createAdminRouter() {
     const doc = await models.docs.findById(objectId.parse(req.params.id)).select('+pdfThumbnail') || fail(404, 'Không tìm thấy bài đăng.');
     if (doc.pdfThumbnail?.length) doc.cover = 'data:image/png;base64,' + doc.pdfThumbnail.toString('base64');
     const history = await models.moderationLog.find({ target: doc.id, $or: [{ kind: 'post' }, { kind: 'report', action: 'remove' }] })
-      .sort({ createdAt: -1 }).limit(20).select('action note createdAt');
+      .sort({ createdAt: -1 }).limit(20).select('action note createdAt').lean();
+    for (const entry of history) entry.note = visibleFeedback(entry.note);
     const job = await models.moderationJobs.findById(doc.id).select('-token');
     if (doc.status === 'pending' && job && typeof job.result?.score === 'number') {
       job.priority = riskTier(job.result.score, job.priority !== 0);

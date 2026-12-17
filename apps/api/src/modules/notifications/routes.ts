@@ -1,3 +1,4 @@
+import { visibleFeedback } from '../moderation/feedback.js';
 import { Router } from 'express';
 import { models } from '../../models.js';
 import { activeStates } from '../deals/service.js';
@@ -10,7 +11,7 @@ async function moderation(userId: string) {
   const byId = new Map(documents.map(doc => [doc.id, doc.title]));
   const entries = await models.moderationLog.find({ target: { $in: [...byId.keys()] }, $or: [{ kind: 'post' }, { kind: 'report', action: 'remove' }] })
     .sort({ createdAt: -1 }).limit(30).select('action target note createdAt');
-  return entries.map(entry => ({ id: entry.id, documentId: entry.target, title: byId.get(entry.target!), action: entry.action, note: entry.note, createdAt: entry.createdAt }));
+  return entries.map(entry => ({ id: entry.id, documentId: entry.target, title: byId.get(entry.target!), action: entry.action, note: visibleFeedback(entry.note), createdAt: entry.createdAt }));
 }
 
 router.get('/notifications/moderation', async (req, res) => {

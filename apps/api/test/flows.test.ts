@@ -283,7 +283,22 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     assert.equal(await processNext(good),false);
     assert.equal(await models.moderationJobs.countDocuments({auto:true}),1);
     assert.equal(await models.moderationLog.countDocuments({actor:'AI',action:'approved'}),1);
+    const approved = await models.moderationLog.findOne({actor:'AI',action:'approved'});
+    assert.ok(!(await models.docs.findById(approved!.target))?.feedback);
+    assert.doesNotMatch(approved?.note || '', /Tự duyệt theo cấu hình/);
     assert.equal(await models.moderationJobs.countDocuments({'result.error':true}),1);
+  });
+  await t.test('legacy AI approvals hide policy labels and retain PDF rewards', async () => {
+    const owner = await member('legacy-feedback');
+    const doc = await book(owner.id);
+    const feedback = 'Tự duyệt theo cấu hình v5';
+    const reward = 'Thưởng PDF 5 EduPoints.';
+    await models.docs.updateOne({_id:doc.id}, {feedback});
+    const log = await models.moderationLog.create({actor:'AI', target:doc.id, kind:'post', action:'approved', note:feedback+' '+reward});
+    assert.equal((await owner.call('/documents/mine'))[0].feedback, '');
+    assert.equal((await owner.call('/notifications/moderation'))[0].note, reward);
+    assert.equal((await admin.call('/admin/posts/'+doc.id)).history[0].note, reward);
+    assert.equal((await models.moderationLog.findById(log.id))?.note, feedback+' '+reward);
   });
   await t.test('a PDF is approved once and a renamed copy is held without a second reward',async()=>{
     const pdf=await readFile(new URL('../../../docs/recommendations/EduShare.pdf',import.meta.url));

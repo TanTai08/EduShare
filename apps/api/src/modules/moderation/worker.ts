@@ -126,7 +126,7 @@ export async function processNext(ask?: typeof gemini) {
       );
       if (!saved.matchedCount) throw Error('expired');
       if (!reviewOnly) await recordRun(session, started, version, result, auto, settings.similar);
-      if (auto) await decidePost('AI', id, 'approved', 'Tự duyệt theo cấu hình v' + version, session, inspection);
+      if (auto) await decidePost('AI', id, 'approved', '', session, inspection);
       else
         await models.moderationLog.create(
           [{ actor: 'AI', target: id, kind: 'screen', action: 'review', note: result.reasons.join(' ').slice(0, 500) }],
