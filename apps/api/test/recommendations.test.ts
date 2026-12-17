@@ -8,6 +8,7 @@ import { createApp } from '../src/app.js';
 import { connectDatabase } from '../src/config/database.js';
 import { models } from '../src/models.js';
 import { createSession } from '../src/modules/auth/session.js';
+import { recommend } from '../src/modules/recommendations/relevance.js';
 import { rank, type Signal } from '../src/modules/recommendations/rank.js';
 
 const docs = [
@@ -82,4 +83,41 @@ test('recommendations API isolates students, filters availability and records sc
   assert.equal((await call(token, '/events', { ...event, kind: 'deal' })).status, 400);
   await call(token, '/events', { doc: math.id, kind: 'read' });
   assert.deepEqual((await (await call(token)).json()).items, []);
+  await models.users.updateMany({}, { customMajor: 'Luật', customSchool: 'VKU' });
+  const cpp = await book(local.id, 'Giáo trình C++');
+  await models.docs.updateOne({ _id: cpp.id }, { downloadCount: 50000 });
+  const source = await book(local.id, 'Luật dân sự');
+  const related = await book(local.id, 'Luat dan su');
+  await book(other.id, 'Luật dân sự');
+  const pending = await book(local.id, 'Luật dân sự', 'pending');
+  const homepage = await (await call(token)).json();
+  assert.deepEqual(new Set(homepage.items.map((d: { id: string }) => d.id)), new Set([source.id, related.id]));
+  const similar = '?similar=' + source.id;
+  const detail = await (await call(token, similar)).json();
+  assert.deepEqual(detail.items.map((d: { id: string }) => d.id), [related.id]);
+  assert.equal((await call(token, '?similar=' + pending.id)).status, 404);
+  assert.equal((await call(token, '?similar=invalid')).status, 400);
+  await call(token, '/events', { doc: related.id, kind: 'hide' });
+  assert.deepEqual((await (await call(token, similar)).json()).items, []);
+
+});
+
+test('major and repeated subject interest outweigh school, seller and popularity', () => {
+  const student = { major: 'Luật kinh tế', school: 'VKU' };
+  const law = { id: 'law', title: 'Bài tập tình huống', subject: 'Luat dan su' };
+  const cpp = { id: 'cpp', title: 'Giáo trình C++', subject: 'Lập trình', downloads: 99999, ...student };
+  const other = { id: 'cpp2', title: 'Java', subject: 'Lap trinh' };
+  const python = { id: 'py', title: 'Python', subject: 'Lập trình' };
+  const pool = [law, cpp, other, python];
+  const ids = new Set([law.id, cpp.id]);
+  const seen: Signal = { id: other.id, kind: 'view', at: now };
+  const suggest = (events: Signal[]) => recommend(pool, ids, events, student, undefined, undefined, now).map(row => row.id);
+  assert.deepEqual(suggest([]), ['law']);
+  assert.deepEqual(suggest([seen, seen]), ['law']);
+  assert.deepEqual(suggest([seen, { ...seen, id: 'py' }]), ['cpp', 'law']);
+  assert.deepEqual(suggest([{ ...seen, kind: 'save' }]), ['cpp', 'law']);
+  assert.deepEqual(suggest([{ ...seen, kind: 'save', at: now - 91 * 86400000 }]), ['law']);
+  assert.deepEqual(suggest([seen, { ...seen, id: 'py' }, { ...seen, kind: 'hide' }]), ['law']);
+  assert.deepEqual(recommend(pool, new Set(['cpp']), [], student), []);
+  assert.equal(recommend(pool, ids, [], { major: 'Công nghệ thông tin' })[0].id, 'cpp');
 });

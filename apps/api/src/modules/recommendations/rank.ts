@@ -8,7 +8,7 @@ type Vector = Map<string, number>;
 export const baseline = [.4, .25, .15, .1, .1];
 type Model = { coefficients: number[]; intercept: number };
 
-function normalize(text: string) {
+export function normalize(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
     .replace(/[^a-z0-9+#]+/g, ' ').trim();
 }

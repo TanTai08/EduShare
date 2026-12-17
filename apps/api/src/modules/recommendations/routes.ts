@@ -11,7 +11,8 @@ import { schoolIdsInRegion } from '../academic/catalog.js';
 import { discoveryOwnerRatings } from '../documents/discovery.js';
 import { serializeDoc } from '../documents/service.js';
 import { privateUser, type User } from '../users/profile.js';
-import { rank, type Signal } from './rank.js';
+import { recommend } from './relevance.js';
+import { type Signal } from './rank.js';
 
 const router = Router();
 function loadModel() {
@@ -42,7 +43,9 @@ async function signals(user: User) {
 
 router.get('/recommendations', async (req, res) => {
   const user = await requireStudent(req);
-  const { region } = z.object({ region: z.string().refine(r => academicRegions.some(a => a.name === r)).optional() }).parse(req.query);
+  const { region, similar } = z.object({ similar: objectId.optional(), region: z.string().refine(r => academicRegions.some(a => a.name === r)).optional() }).parse(req.query);
+  const source = similar && await models.docs.findOne({ _id: similar, status: 'approved' }).select('title subject').lean();
+  if (similar && !source) return fail(404, 'Tài liệu không khả dụng.');
   const home = privateUser(user).region;
   const area = region || home;
   const local = area ? await models.users.distinct('_id', { $or: [{ region: area },
@@ -73,19 +76,21 @@ router.get('/recommendations', async (req, res) => {
   }
   const docs = [...pool, ...extra];
   const owners = await models.users.find({ _id: { $in: [...new Set(docs.map(d => d.owner).filter(id => id && Types.ObjectId.isValid(id)))] } })
-    .select('schoolId customSchool majorId customMajor status');
+    .select('schoolId customSchool status');
   const profiles = new Map(owners.filter(u => u.status !== 'locked' && u.status !== 'restricted').map(u => [String(u.id), privateUser(u)]));
   const items = docs.map(d => {
     const owner = profiles.get(d.owner || '');
     if (!owner) ids.delete(String(d._id));
     return { id: String(d._id), title: d.title || '', subject: d.subject || '', description: d.description,
-      downloads: d.downloadCount, school: owner?.school, major: owner?.major };
+      downloads: d.downloadCount, school: owner?.school };
   });
-  const top = rank(items, ids, history, privateUser(user), model).slice(0, 10);
+  const top = recommend(items, ids, history, privateUser(user), model, source ? {
+    id: String(source._id), title: source.title || '', subject: source.subject || '',
+  } : undefined).slice(0, source ? 5 : 10);
   const records = await models.docs.find({ status: 'approved', _id: { $in: top.map(t => t.id) } });
   const ratings = await discoveryOwnerRatings(records.flatMap(d => d.owner ? [d.owner] : []));
   const rows = top.filter(t => records.some(d => d.id === t.id));
-  const batch = rows.length ? await models.suggestions.create({ user: user.id, rows: rows.map(t => ({ doc: t.id, x: t.x })) }) : null;
+  const batch = !source && rows.length ? await models.suggestions.create({ user: user.id, rows: rows.map(t => ({ doc: t.id, x: t.x })) }) : null;
   res.set('Cache-Control', 'private, no-store').json({ batch: batch?.id, items: await Promise.all(rows.map(async t => {
     const d = records.find(doc => doc.id === t.id)!;
     return { ...await serializeDoc(d), ownerRating: ratings.get(d.owner!), reason: t.reason };

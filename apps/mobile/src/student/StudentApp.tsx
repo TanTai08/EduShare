@@ -37,7 +37,7 @@ import { ChatScreen, InboxScreen } from './features/messages/MessagingScreen';
 import type { ChatDraftAttachment } from './features/messages/chatAttachments';
 import { StudyAssistant } from './features/assistant/StudyAssistant';
 import { StudentLibrary } from './features/catalog/LibraryHome';
-import { ListingTile } from './features/catalog/MobileShelf';
+import { SimilarDocuments } from './features/catalog/SimilarDocuments';
 import { WebFooter } from './WebFooter';
 import { Workspace,palette,type Destination } from './Workspace';
 
@@ -731,8 +731,6 @@ export default function EduShare() {
     chatListing.status === 'approved' && chatListing.owner.region === viewerRegion;
 
   const wideDetail = desktop && width >= 1080 && page === 'detail' && !digital;
-  const related = wideDetail ? matches.filter(item => item.id !== doc.id &&
-    (item.subject === doc.subject || item.category === doc.category)).slice(0,width >= 1360 ? 5 : width >= 1120 ? 4 : 3) : [];
   const tradeActions = page === 'detail' && (doc.type === 'sale' || doc.type === 'points') && doc.owner && doc.owner.id !== me?.id && doc.status === 'approved' && <DocumentActions inline={wideDetail}>
       <DocumentAction label="Chat riêng 1-1" icon="chatbubble-outline" outline onPress={() => startChat(doc.owner, doc)} />
       <DocumentAction label={detailDocument.fulfilled ? 'Đã giao nhận' : detailDocument.reservation ? price(detailDocument) : outsideRegion ? 'Đặt hẹn chỉ trong nội vùng' :
@@ -844,16 +842,15 @@ export default function EduShare() {
           if (!target) throw new Error('Bài đăng không còn khả dụng.');
           setList([target, ...mine.filter(row => row.id !== id)]); open('mine');
         })} />}
-      {page === 'detail' && <DocumentScreen wide={wideDetail} actions={wideDetail ? tradeActions : null} doc={detailDocument} api={api} viewerRegion={viewerRegion} saved={!!me?.saved.includes(doc.id)} busy={busy} onSave={() => saveListing(doc)} onProfile={showPeer} />}
-      {!!related.length && <>
-        <Text accessibilityRole="header" style={{fontSize:20,fontWeight:'700'}}>Tài liệu liên quan</Text>
-        <View style={{flexDirection:'row',columnGap:'1.3%'}}>{related.map(item =>
-          <ListingTile key={item.id} item={item} desktopWidth={width} saved={!!me?.saved.includes(item.id)} busy={busy}
-            outside={item.type !== 'digital' && !!item.owner?.region && item.owner.region !== viewerRegion}
-            onOpen={() => {showListing(item); scroll.current?.scrollTo({y:0,animated:false});}}
-            onSave={() => saveListing(item)} />)}
-        </View>
-      </>}
+      {page === 'detail' && <DocumentScreen key={doc.id} wide={wideDetail} actions={wideDetail ? tradeActions : null} doc={detailDocument} api={api} viewerRegion={viewerRegion} saved={!!me?.saved.includes(doc.id)} busy={busy} onSave={() => saveListing(doc)} onProfile={showPeer} />}
+      {page === 'detail' && doc.status === 'approved' && <SimilarDocuments
+        key={doc.id + ':' + me?.id} api={api} doc={doc} viewerId={me?.id} catalog={matches}
+        desktopWidth={desktop ? width : undefined} saved={me?.saved} busy={busy} onSave={saveListing}
+        onOpen={(item, batch) => {
+          history.current.push({ page: 'detail', listing: doc });
+          showListing(item, batch);
+          scroll.current?.scrollTo({ y: 0, animated: false });
+        }} />}
       {page === 'appointment' && <AppointmentForm doc={doc} place={place} appointment={appointment}
         onPlace={value => { setPlace(value); setNotice(''); }}
         onTime={value => { setAppointment(value); setNotice(''); }} />}
