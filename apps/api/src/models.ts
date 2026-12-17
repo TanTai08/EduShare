@@ -33,7 +33,7 @@ export const models = {
   })),
   docs: mongoose.model('Document', new Schema({
     title: String, subject: String, category: String, description: String, type: String,
-    price: Number, cover: String, coverSource: String, coverIllustration: Boolean, condition: String,
+    price: Number, cover: String, coverHash: { type: String, select: false }, coverGrid: { type: String, select: false }, coverSource: String, coverIllustration: Boolean, condition: String,
     sourceFileFormat: { type: String, enum: ['doc', 'docx'] as const },
     fileUrl: String, fileName: String, fileFormat: { type: String, enum: ['pdf', 'doc', 'docx'] as const }, storedPdfUrl: { type: String, select: false },
     obsoleteWordUrl: { type: String, select: false },

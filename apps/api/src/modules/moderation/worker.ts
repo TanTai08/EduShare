@@ -73,7 +73,7 @@ export async function processNext(ask?: typeof gemini) {
     guard = { _id: id, token, state: 'running' };
   const unchanged = { _id: id, status: 'pending', updatedAt: job.revision };
   try {
-    const doc = await models.docs.findOne(unchanged).select('+pdf +storedPdfUrl');
+    const doc = await models.docs.findOne(unchanged).select('+pdf +storedPdfUrl +coverHash');
     if (!doc) {
       await models.moderationJobs.updateOne(guard, { state: 'obsolete' });
       return true;

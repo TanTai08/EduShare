@@ -1,5 +1,5 @@
 import { enqueue } from '../moderation/queue.js';
-import { ensureAvailable } from '../moderation/physical.js';
+import { coverFingerprint, ensureAvailable } from '../moderation/physical.js';
 import { Router } from 'express';
 import mongoose, { Types } from 'mongoose';
 import { z } from 'zod';
@@ -155,15 +155,16 @@ router.post('/documents', async (req, res) => {
   const { pdf, file, ...input } = listing.parse(req.body);
   if (input.type === 'digital' && !pdf && !file) return fail(400, 'Hãy tải tệp PDF, DOC hoặc DOCX để đăng tài liệu mới.');
   if (input.type !== 'digital' && (!input.cover || !input.condition)) return fail(400, 'Sách in cần ảnh bìa thực tế và mô tả tình trạng.');
-  await ensureAvailable(user.id, input);
+  const coverHash = input.type === 'digital' ? undefined : coverFingerprint(input.cover);
+  await ensureAvailable(user.id, { ...input, coverHash });
   const upload = await digitalUpload(pdf, file, input.fileName);
   const [storedPdfUrl, coverUrl, preview] = await Promise.all([
     storeMedia(upload?.bytes, 'raw', 'pdf'), storeMedia(input.type === 'digital' ? undefined : input.cover, 'image'),
     upload ? buildPdfCover(upload.bytes) : undefined,
   ]);
   const doc = await mongoose.connection.transaction(async session => {
-    await ensureAvailable(user.id, input, undefined, session);
-    const [created] = await models.docs.create([{ ...input, ...preview, fileUrl: undefined, cover: input.type === 'digital' ? undefined : coverUrl || input.cover, storedPdfUrl,
+    await ensureAvailable(user.id, { ...input, coverHash }, undefined, session);
+    const [created] = await models.docs.create([{ ...input, ...preview, coverHash, fileUrl: undefined, cover: input.type === 'digital' ? undefined : coverUrl || input.cover, storedPdfUrl,
     fileFormat: upload ? 'pdf' : undefined, sourceFileFormat: upload?.sourceFileFormat, fileName: upload?.name, pdf: !storedPdfUrl ? upload?.bytes : undefined,
     owner: user.id, status: 'pending', submittedAt: new Date() }], { session });
     await enqueue(created,session);
@@ -179,7 +180,7 @@ router.patch('/documents/:id', async (req, res) => {
     { status: 'revision' },
     { status: { $in: ['approved', 'pending'] }, type: { $in: ['gift', 'barter'] } },
   ] };
-  const previous = await models.docs.findOne(editable).select('+pdf +storedPdfUrl')
+  const previous = await models.docs.findOne(editable).select('+pdf +storedPdfUrl +coverHash')
     || fail(404, 'Chỉ sửa được bài cần bổ sung hoặc bài đang dùng hình thức cũ.');
   const usesOldMode = previous.type === 'gift' || previous.type === 'barter';
   if (usesOldMode && req.body?.type === 'digital') {
@@ -198,6 +199,7 @@ router.patch('/documents/:id', async (req, res) => {
   ]);
   const nextCover = uploadedCover || input.cover || (keepCover ? previous.cover : undefined);
   if (input.type !== 'digital' && (!nextCover || !input.condition)) return fail(400, 'Sách in cần ảnh bìa thực tế và mô tả tình trạng.');
+  const coverHash = keepCover ? previous.coverHash ?? coverFingerprint(previous.cover ?? undefined) : coverFingerprint(input.cover);
   const nextFile = {
     fileUrl: upload ? undefined : input.fileUrl,
     storedPdfUrl: uploadedFile,
@@ -208,7 +210,7 @@ router.patch('/documents/:id', async (req, res) => {
   const fileUpdates = keepFile ? {} : Object.fromEntries(Object.entries(nextFile).filter(([, value]) => value != null));
   const fileRemovals = keepFile ? {} : Object.fromEntries(Object.entries(nextFile).filter(([, value]) => value == null).map(([key]) => [key, 1]));
   const doc = await mongoose.connection.transaction(async session => {
-    await ensureAvailable(user.id, input, id, session);
+    await ensureAvailable(user.id, { ...input, coverHash }, id, session);
     if (usesOldMode) {
       if (await models.deals.exists({ doc: id, status: { $in: ['requested', 'scheduled', 'waiting', 'completed'] } }).session(session) ||
         await models.swapOffers.exists({ 'books.doc': id, status: { $in: ['proposed', 'agreed'] } }).session(session)) {
@@ -217,10 +219,10 @@ router.patch('/documents/:id', async (req, res) => {
     }
     const revised = await models.docs.findOneAndUpdate({ ...editable, updatedAt: previous.updatedAt }, { $set: {
         ...preview, title: input.title, subject: input.subject, category: input.category, description: input.description, type: input.type, price: input.price,
-        ...(input.condition && { condition: input.condition }), ...(nextCover && { cover: nextCover }), ...fileUpdates,
+        ...(input.condition && { condition: input.condition }), ...(nextCover && { cover: nextCover }), ...(coverHash && { coverHash }), ...fileUpdates,
         status: 'pending', submittedAt: new Date(), feedback: '',
-      }, $unset: { ...(!input.condition && { condition: 1 }), ...(!nextCover && { cover: 1 }),
-        ...(!keepCover && { coverSource: 1, coverIllustration: 1 }), ...fileRemovals,
+      }, $unset: { ...(!input.condition && { condition: 1 }), ...(!nextCover && { cover: 1 }), ...(!coverHash && { coverHash: 1 }),
+        ...(!keepCover && { coverSource: 1, coverIllustration: 1, coverGrid: 1 }), ...fileRemovals,
         ...(!keepFile && !preview?.pdfThumbnail && { pdfThumbnail: 1 }),
         ...(!keepFile && preview?.hasPdfThumbnail === undefined && { hasPdfThumbnail: 1 }),
         ...(!keepFile && !preview?.pdfPageCount && { pdfPageCount: 1 }),

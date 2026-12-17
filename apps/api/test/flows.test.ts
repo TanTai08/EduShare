@@ -1,3 +1,4 @@
+import { createCanvas } from '@napi-rs/canvas';
 import { processNext } from '../src/modules/moderation/worker.js';
 import { config,initial } from '../src/modules/moderation/queue.js';
 import assert from 'node:assert/strict';
@@ -31,7 +32,7 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
   async function member(name: string, role = 'student') {
     const user = await models.users.create({ name, email: name + '@example.org', points: 50, region: 'Đà Nẵng', role });
     const { token } = await createSession(user);
-    return { id: user.id, async call(path: string, data?: unknown, status = 200, method = data ? 'POST' : 'GET') {
+    return { id: user.id, token, async call(path: string, data?: unknown, status = 200, method = data ? 'POST' : 'GET') {
       const response = await fetch(url + path, { method, body: JSON.stringify(data),
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
       const result = await response.json().catch(() => null);
@@ -331,11 +332,11 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     assert.equal(await processNext(async()=>{throw Error('should reuse analysis')}),true);
     assert.equal((await models.docs.findById(doc.id))?.status,'approved');
     assert.equal(await processNext(good),false);
-    const next=await models.docs.create({owner:other.id,title:'Số học',type:'sale',status:'pending',cover:'data:image/png;base64,AQ=='});
+    const next=await models.docs.create({owner:other.id,title:'Số học',type:'sale',status:'pending',cover:'data:image/png;base64,Ag=='});
     await admin.call(url,{ids:[next.id]});
     await processNext(good);
     assert.equal((await models.docs.findById(next.id))?.status,'approved');
-    const flag=await models.docs.create({owner:other.id,title:'Hình học',type:'sale',status:'pending',cover:'data:image/png;base64,AQ=='});
+    const flag=await models.docs.create({owner:other.id,title:'Hình học',type:'sale',status:'pending',cover:'data:image/png;base64,Aw=='});
     await admin.call('/admin/screening/'+flag.id+'/retry',{});
     await processNext(async()=>({...await good(),issues:[{page:null,reason:'Ảnh mờ'}]}));
     assert.equal((await models.docs.findById(flag.id))?.status,'pending');
@@ -476,5 +477,58 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     assert.equal((await models.docs.findById(doc.id))?.status,'pending');
     assert.equal(await models.points.countDocuments({key:'document:'+doc.id}),0);
     assert.equal((await models.moderationJobs.findById(doc.id))?.auto,false);
+  });
+  await t.test('reused cover cannot bypass moderation with a different title or price', async () => {
+    await models.moderationConfigs.updateOne({_id:'policy'},{settings:{...initial,mode:'auto'}});
+    const author = await member('cover-owner');
+    const canvas = createCanvas(240,320);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffca28';
+    ctx.fillRect(0,0,240,320);
+    ctx.fillStyle = '#1c1c1c';
+    ctx.fillRect(30,40,170,90);
+    ctx.fillRect(45,160,140,20);
+    ctx.fillRect(45,200,110,20);
+    const data = { type:'sale', category:'Sách', price:25000, title:'Lập trình Java', subject:'Tin học',
+      description:'Bài tập có đáp án', condition:'Còn mới', cover:canvas.toDataURL('image/png') };
+    const renamed = { ...data, title:'Bài tập thực hành', type:'points', price:20 };
+    const good = async () => ({content:0,quality:0,mismatch:0,issues:[],complete:true});
+    const first = await author.call('/documents', data, 201);
+    assert.ok(!('coverHash' in first));
+    await author.call('/documents',renamed,409);
+    await processNext(good);
+    assert.equal((await models.docs.findById(first.id))?.status,'approved');
+    const compressed = await author.call('/documents',{...renamed,title:'Sổ tay lập trình',cover:canvas.toDataURL('image/jpeg',0.8)},201);
+    await processNext(good);
+    assert.equal((await models.docs.findById(compressed.id))?.status,'pending');
+    const held = await models.moderationJobs.findById(compressed.id);
+    assert.equal(held?.auto,false);
+    assert.equal(held?.result.match,first.id);
+    assert.match(held?.result.reasons[0],/gần giống/);
+    // Older jobs may already be queued without an upload fingerprint.
+    const legacy = await models.docs.create({...renamed, owner:author.id, status:'pending'});
+    await admin.call('/admin/screening/'+legacy.id+'/retry',{});
+    await processNext(good);
+    assert.equal((await models.docs.findById(legacy.id))?.status,'pending');
+    const job = await models.moderationJobs.findById(legacy.id);
+    assert.equal(job?.auto,false);
+    assert.equal(job?.result.match,first.id);
+    assert.equal(job?.result.duplicate,100);
+    assert.match(job?.result.reasons[0],/ảnh bìa/i);
+    await admin.call('/admin/posts/'+legacy.id+'/decision',{decision:'revision',feedback:'Cần ảnh khác'});
+    await author.call('/documents/'+legacy.id,renamed,409,'PATCH');
+    await author.call('/documents/'+legacy.id,{...renamed,cover:'data:image/png;base64,QkNE'},200,'PATCH');
+    await processNext(good);
+    assert.equal((await models.docs.findById(legacy.id))?.status,'approved');
+    await author.call('/documents',{...renamed,title:'Đổi tên khác'},409);
+    await author.call('/documents',{...data,title:'Ảnh bìa mới',cover:'data:image/png;base64,QkNE'},409);
+    const fresh = {...data,cover:'data:image/jpeg;base64,YW5vdGhlcg=='};
+    const statuses = await Promise.all(['Kỹ thuật số','Mạng máy tính'].map(async title => {
+      const response = await fetch(url+'/documents', {method:'POST', body:JSON.stringify({...fresh,title}),
+        headers:{Authorization:'Bearer '+author.token,'Content-Type':'application/json'}});
+      return response.status;
+    }));
+    assert.deepEqual(statuses.sort(),[201,409]);
+    await processNext(good);
   });
 });
