@@ -16,7 +16,7 @@ const fields = [
   'ngon ngu han|tieng han|topik',
   'ngon ngu trung|tieng trung|hsk',
   'toan hoc|giai tich|dai so|xac suat|thong ke|hinh hoc|toan cao cap',
-  'du lich|khach san|lu hanh|nha hang',
+  'du lich|khach san|lu hanh|nha hang|le tan|nghiep vu buong|buong phong|quan tri luu tru|kinh doanh luu tru|dich vu luu tru|quan tri am thuc|quan tri khu nghi duong|hospitality|hotel management|front office|housekeeping',
   'truyen thong da phuong tien|bao chi|quan he cong chung',
   'tieng phap|ngon ngu phap',
   'tam ly|tam ly hoc',
@@ -57,31 +57,47 @@ export function recommend(items: Item[], candidates: Set<string>, history: Signa
   const major = normalize(student.major || '');
   const areas = domains(major);
   const anchor = source && describe(source);
-  const views = new Map<string, Set<string>>();
+  const interacted = new Map<string, Set<string>>();
   const engaged = new Set<string>();
   const hidden = new Set(history.filter(s => s.kind === 'hide').map(s => s.id));
   for (const event of history) {
     const subject = topics.get(event.id)?.subject;
     if (!subject || hidden.has(event.id) || now - event.at > 90 * 86400000) continue;
     if (['read', 'save', 'download', 'deal'].includes(event.kind)) engaged.add(subject);
-    if (event.kind === 'view' || event.kind === 'search') {
-      const seen = views.get(subject) || new Set<string>();
-      seen.add(event.id);
-      views.set(subject, seen);
-      if (seen.size >= 2) engaged.add(subject);
-    }
+    const distinct = interacted.get(subject) || new Set<string>();
+    distinct.add(event.id);
+    interacted.set(subject, distinct);
+    if (distinct.size >= 2) engaged.add(subject);
   }
   const results = rank(items, candidates, history, student, model, now);
   const byId = new Map(items.map(item => [item.id, item]));
-  return results.flatMap(row => {
+  const ranked = results.flatMap(row => {
     const topic = topics.get(row.id)!;
     const match = anchor ? similar(anchor, topic) : 0;
     if (anchor && (!match || row.id === source?.id)) return [];
     const relevant = contains(topic.text, major) || [...topic.areas].some(area => areas.has(area));
     const familiar = engaged.has(topic.subject);
-    if (!anchor && major && !relevant && !familiar) return [];
+    // History can promote an elective with no known discipline, but it cannot
+    // turn an unrelated discipline into a match for the student's degree.
+    const recurringElective = !topic.areas.size && (interacted.get(topic.subject)?.size ?? 0) >= 2;
+    if (!anchor && major && !relevant && !recurringElective) return [];
     const reason = source ? (match === 2 ? 'Cùng môn ' + source.subject : 'Cùng chủ đề với tài liệu đang xem')
       : familiar ? 'Bạn quan tâm đến ' + byId.get(row.id)!.subject : relevant ? 'Phù hợp với ngành ' + student.major : row.reason;
-    return [{ ...row, reason, priority: match * 4 + Number(relevant) + 2 * Number(familiar) }];
+    return [{ ...row, reason, priority: match * 4 + 2 * Number(relevant) + Number(familiar) }];
   }).sort((a,b) => b.priority - a.priority || b.score - a.score);
+  if (anchor) return ranked;
+
+  // Deduplicate the homepage only. Separate listings remain searchable.
+  const titles = new Set<string>();
+  const perSubject = new Map<string, number>();
+  return ranked.filter(row => {
+    const topic = topics.get(row.id)!;
+    const title = normalize(byId.get(row.id)!.title);
+    const key = topic.subject + '|' + title;
+    const count = perSubject.get(topic.subject) || 0;
+    if (titles.has(key) || (topic.subject && count >= 2)) return false;
+    titles.add(key);
+    perSubject.set(topic.subject, count + 1);
+    return true;
+  });
 }

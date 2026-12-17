@@ -88,6 +88,7 @@ test('recommendations API isolates students, filters availability and records sc
   await models.docs.updateOne({ _id: cpp.id }, { downloadCount: 50000 });
   const source = await book(local.id, 'Luật dân sự');
   const related = await book(local.id, 'Luat dan su');
+  await models.docs.updateOne({ _id: related.id }, { title: 'Bài tập Luat dan su' });
   await book(other.id, 'Luật dân sự');
   const pending = await book(local.id, 'Luật dân sự', 'pending');
   const homepage = await (await call(token)).json();
@@ -99,6 +100,22 @@ test('recommendations API isolates students, filters availability and records sc
   assert.equal((await call(token, '?similar=invalid')).status, 400);
   await call(token, '/events', { doc: related.id, kind: 'hide' });
   assert.deepEqual((await (await call(token, similar)).json()).items, []);
+
+  // Duy Tân profile, no custom major. A saved networking PDF must not override the degree.
+  const student = await member('hotel-student');
+  const hotelToken = (await createSession(student)).token;
+  const network = await book(local.id, 'Mạng máy tính');
+  await models.users.updateOne({ _id: student.id }, {
+    schoolId: 'duytan', majorId: 'quan-tri-khach-san', saved: [network.id],
+  });
+  for (const name of ['Giáo trình', 'Đề cương PDF', 'Đề cương PDF', 'Đề cương PDF']) {
+    await models.docs.create({ owner: local.id, title: name + ' Mạng máy tính', subject: 'Mạng máy tính',
+      status: 'approved', type: 'digital', downloadCount: 1000 });
+  }
+  const hotelFeed = async () => (await (await call(hotelToken)).json()).items;
+  assert.deepEqual(await hotelFeed(), []);
+  const reception = await book(local.id, 'Nghiệp vụ lễ tân');
+  assert.deepEqual((await hotelFeed()).map((item: { id: string }) => item.id), [reception.id]);
 
 });
 
@@ -114,10 +131,23 @@ test('major and repeated subject interest outweigh school, seller and popularity
   const suggest = (events: Signal[]) => recommend(pool, ids, events, student, undefined, undefined, now).map(row => row.id);
   assert.deepEqual(suggest([]), ['law']);
   assert.deepEqual(suggest([seen, seen]), ['law']);
-  assert.deepEqual(suggest([seen, { ...seen, id: 'py' }]), ['cpp', 'law']);
-  assert.deepEqual(suggest([{ ...seen, kind: 'save' }]), ['cpp', 'law']);
+  assert.deepEqual(suggest([seen, { ...seen, id: 'py' }]), ['law']);
+  assert.deepEqual(suggest([{ ...seen, kind: 'save' }]), ['law']);
   assert.deepEqual(suggest([{ ...seen, kind: 'save', at: now - 91 * 86400000 }]), ['law']);
   assert.deepEqual(suggest([seen, { ...seen, id: 'py' }, { ...seen, kind: 'hide' }]), ['law']);
   assert.deepEqual(recommend(pool, new Set(['cpp']), [], student), []);
   assert.equal(recommend(pool, ids, [], { major: 'Công nghệ thông tin' })[0].id, 'cpp');
+});
+
+test('hotel management prioritizes familiar courses within the degree and limits repeated suggestions', () => {
+  const items = ['Slide', 'Đề cương', 'ĐỀ CƯƠNG', 'Bài tập', 'Ôn tập', 'Mạng máy tính', 'TCP/IP', 'Mạng LAN', 'Toán A', 'Toán B', 'Toán C']
+    .map((title, i) => ({ id: String(i), title, subject: i === 4 ? 'Nghiệp vụ buồng' :
+      i < 4 ? 'Lễ tân' : i < 8 ? 'Mạng máy tính' : 'Toán cơ bản' }));
+  const events: Signal[] = ['5','6','8','9','0'].map(id => ({ id, kind: 'view', at: now }));
+  events.push({ id: '0', kind: 'download', at: now });
+  const ids = new Set(['1','2','3','4','7','10']);
+  const rows = recommend(items, ids, events, { major: 'Quản trị khách sạn' }, undefined, undefined, now);
+  assert.deepEqual(rows.map(r => items[Number(r.id)].subject), ['Lễ tân','Lễ tân','Nghiệp vụ buồng','Toán cơ bản']);
+  assert.ok(rows.some(r => r.id === '3'));
+  assert.ok(recommend(items, ids, events, { major: 'CNTT' }).some(r => r.id === '7'));
 });
