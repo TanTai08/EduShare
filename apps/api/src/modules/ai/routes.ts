@@ -18,19 +18,11 @@ const normalize = normalizeAssistantText;
 const tokens = (value: string) => new Set(normalize(value).match(/[a-z0-9]+/g) ?? []);
 
 router.post('/ai/cover', async (req, res) => {
-  const user = await auth(req);
+  await auth(req);
   const { cover, type } = z.object({ cover: image, type: z.enum(listingTypes).default('sale') }).parse(req.body);
   const scanned = await scanCover(cover);
   const result = type === 'digital' ? { ...scanned, category: pdfListingCategory } : scanned;
-  const region = userRegion(user);
-  const title = normalize(result.title);
-  if (type !== 'sale' || !title || !region) { res.json(result); return; }
-  const owners = await models.users.find({ $or: [{ region }, { region: { $exists: false }, schoolId: { $in: schoolIdsInRegion(region) } }] }).distinct('_id');
-  const candidates = await findAvailableDocuments({ status: 'approved', type: 'sale', owner: { $in: owners.map(String) } },
-    100, { title: 1, price: 1 });
-  const prices = candidates.filter(item => item.title && normalize(item.title.trim()) === title)
-    .flatMap(item => typeof item.price === 'number' && item.price > 0 ? [item.price] : []).sort((a, b) => a - b);
-  res.json({ ...result, ...(prices.length && { suggestedPrice: prices[Math.floor(prices.length / 2)], referenceCount: prices.length }) });
+  res.json(result);
 });
 router.post('/ai/chat', async (req, res) => {
   const user = await auth(req);

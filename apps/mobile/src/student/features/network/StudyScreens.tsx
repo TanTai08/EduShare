@@ -109,14 +109,30 @@ export function StudyScreen({ readerId, api, doc, signedIn, onSignIn, onProfile,
         </View>}
         {!!study.error && <View style={studyStyles.summaryCard}>
           <Text accessibilityRole="alert" style={styles.notice}>{study.error}</Text>
-          <Button caption="Thử lại" alt onPress={study.refresh} />
+          <Button caption="Thử lại" alt onPress={study.retry} />
         </View>}
         {study.data && <View style={studyStyles.summaryCard}>
           <Text accessibilityRole="header" style={styles.heading}>{study.data.mode === 'gemini' ? 'Tóm tắt tài liệu' : 'Trích đoạn tài liệu'}</Text>
-          {study.data.summary.map((line, index) => <View key={index} style={studyStyles.summaryLine}>
-            <Text style={studyStyles.summaryBullet}>•</Text>
-            <Text style={[styles.body, styles.flex]}>{line}</Text>
-          </View>)}
+          {study.data.mode === 'extract' && <>
+            <Text style={styles.small}>Chưa tạo được bản tóm tắt AI. Dưới đây là trích đoạn từ tài liệu.</Text>
+            <Button caption="Thử tóm tắt lại" alt onPress={study.retry} />
+          </>}
+          {study.data.summary.map((line, index) => {
+            const source = /^Trang ([1-9]\d{0,2}) · /.exec(line);
+            const page = Number(source?.[1]);
+            const linked = source && page <= 150 && page <= (pageCount ?? 0);
+            return <View key={index} style={studyStyles.summaryLine}>
+              <Text style={studyStyles.summaryBullet}>{index + 1}.</Text>
+              <View style={styles.flex}>
+                <Text style={styles.body}>{linked ? line.slice(source[0].length) : line}</Text>
+                {linked && <Pressable accessibilityRole="button" disabled={!ready} style={studyStyles.source}
+                  onPress={() => { currentPage.current = page; onFullReader(true); }}>
+                  <Ionicons name="book-outline" size={16} color={palette.primaryHover} />
+                  <Text style={studyStyles.tabText}>Xem trang {page}</Text>
+                </Pressable>}
+              </View>
+            </View>;
+          })}
         </View>}
       </ScrollView>}
 
@@ -160,7 +176,8 @@ const studyStyles = StyleSheet.create({
   summary: { paddingBottom: 12 },
   summaryCard: { gap: 12, borderRadius: 14, padding: 15, borderColor: palette.line, borderWidth: 1, backgroundColor: '#fff' },
   summaryLine: { flexDirection: 'row', gap: 8 },
-  summaryBullet: { color: palette.primary, fontSize: 15, lineHeight: 23 },
+  source: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  summaryBullet: { color: palette.primaryHover, fontSize: 15, lineHeight: 23 },
   close: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   fullReader: { flex: 1, backgroundColor: palette.search },
   fullHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: '#fff' },

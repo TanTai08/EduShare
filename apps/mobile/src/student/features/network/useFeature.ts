@@ -18,7 +18,7 @@ export function useFeature<T>(api: Api, path: string) {
   function update(transform: (data: T) => T) {
     setState(prev => prev?.path === path && prev.data !== undefined ? { path, data: transform(prev.data) } : prev);
   }
-  return { update, data: current?.data, error: current?.error, loading: !!path && !current, refresh: () => refresh(count => count + 1) };
+  return { update, data: current?.data, error: current?.error, loading: !!path && !current, retry: () => { setState(undefined); refresh(count => count + 1); }, refresh: () => refresh(count => count + 1) };
 }
 
 export function useAction() {

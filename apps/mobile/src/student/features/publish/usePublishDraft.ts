@@ -73,15 +73,12 @@ export function usePublishDraft(api: Api, pickImage: (camera?: boolean) => Promi
           if (!aiFields.includes(field)) aiFields.push(field);
           applied++;
         }
-        const price = type === 'sale' && suggestion.suggestedPrice && suggestion.referenceCount
-          ? ' Giá tham chiếu ' + suggestion.suggestedPrice.toLocaleString('vi-VN') + ' ₫ từ ' + suggestion.referenceCount + ' sách cùng tên.'
-          : '';
         const missing = listingTextKeys.filter(field => field !== 'description' && !form[field].trim()).map(field => listingTextFields[field].label.toLocaleLowerCase('vi'));
         const feedback = applied ? 'AI đã điền ' + applied + '/' + scanFields.length + ' trường. ' +
           (missing.length ? 'Bạn cần bổ sung ' + missing.join(', ') + '.' : 'Bạn có thể kiểm tra và chỉnh sửa.')
           : suggested.length ? 'AI đã đọc ảnh. Thông tin bạn nhập được giữ lại.'
             : 'AI chưa đọc rõ thông tin. Bạn có thể chọn ảnh khác hoặc tự nhập.';
-        return { ...current, form, aiFields, phase: 'complete', feedback: feedback + price };
+        return { ...current, form, aiFields, phase: 'complete', feedback };
       });
     } catch (error) {
       if (inFlight.current === request) setState(current => ({

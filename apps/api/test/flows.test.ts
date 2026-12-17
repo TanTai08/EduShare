@@ -249,6 +249,32 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     assert.equal((await fetch(file)).status, 404);
   });
 
+  await t.test('study links validated sources, retries after failure and caches only AI summaries', async t => {
+    const doc = await models.docs.create({ owner: seller.id, type: 'digital', status: 'approved', fileName: 'study.pdf', fileFormat: 'pdf', pdf: Buffer.from('%PDF-1.4') });
+    const pages = Array.from({length: 20}, (_, i) => ({ page: i + 1, text: 'Nội dung ' + (i + 1) }));
+    await models.study.create({ doc: doc.id, pageCount: pages.length, pages });
+    const path = '/study/' + doc.id;
+    const fallback = await buyer.call(path);
+    assert.equal(fallback.mode, 'extract');
+    assert.equal(fallback.summary.at(-1), 'Trang 20 · Nội dung 20');
+    process.env.GEMINI_API_KEY = 'test-only';
+    t.after(() => { delete process.env.GEMINI_API_KEY; });
+    const request = globalThis.fetch;
+    let calls = 0;
+    t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+      if (!String(url).startsWith('https://generativelanguage.googleapis.com/')) return request(url, options);
+      if (++calls === 1) return new Response('{}', { status: 503 });
+      const text = JSON.stringify({ summary: [{page: calls === 2 ? 19 : 20, text: 'Kết luận'}] });
+      return Response.json({ candidates: [{content: {parts: [{text}]}}] });
+    });
+    assert.equal((await buyer.call(path)).mode, 'extract');
+    // Page 19 exists, but was not part of the 18 pages sent to Gemini.
+    assert.equal((await buyer.call(path)).mode, 'extract');
+    const result = await buyer.call(path);
+    assert.deepEqual(result, {mode: 'gemini', summary: ['Trang 20 · Kết luận'], pageCount: 20});
+    assert.deepEqual(await buyer.call(path), result);
+    assert.equal(calls, 3);
+  });
   await t.test('digital reporting and cached summary remain, retired routes give no points', async () => {
     const doc = await models.docs.create({ owner: seller.id, type: 'digital', status: 'approved', fileName: 'notes.pdf', fileFormat: 'pdf', pdf: Buffer.from('%PDF-1.4') });
     await models.study.create({ doc: doc.id, summary: ['Tóm tắt'], pageCount: 1, pages: [{ page: 1, text: 'Học liệu' }] });
