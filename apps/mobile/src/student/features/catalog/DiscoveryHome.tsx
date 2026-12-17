@@ -4,8 +4,8 @@ import { ListingTile, MobileShelf, CatalogCategories, RecentViews } from './Mobi
 import { palette } from '../../palette';
 import { useFeature } from '../network/useFeature';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, Image, Keyboard, Modal, useWindowDimensions, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { discoverySorts, listingCategories,
@@ -64,7 +64,17 @@ export function DiscoveryHome({ counts, featuredType, onFeatured, onCollection, 
     setShowRecent(false);
   }
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [featuredOpen, setFeaturedOpen] = useState(false);
+  const sortButton = useRef<ComponentRef<typeof Pressable>>(null);
+  const { height } = useWindowDimensions();
+  const [anchor, setAnchor] = useState<{ left: number; top: number }>();
+  useEffect(() => setAnchor(undefined), [height, width]);
+  function showFeatured() {
+    Keyboard.dismiss();
+    sortButton.current?.measureInWindow((x, y, w, h) => {
+      const below = y + h + 4;
+      setAnchor({ left: Math.max(8, x + w - 170), top: below + 150 <= height ? below : Math.max(8, y - 144) });
+    });
+  }
   const featuredLabel = featuredOptions.find(([key]) => key === featuredType)?.[1] || 'Sắp xếp';
   const [sortOpen, setSortOpen] = useState(false);
   const count = Number(!!discovery.schoolRegion);
@@ -206,24 +216,27 @@ export function DiscoveryHome({ counts, featuredType, onFeatured, onCollection, 
         style={s.sort} onPress={onLatest}>
         <Ionicons name="arrow-back-outline" size={13} color={palette.muted} /><Text style={s.sortText}>Nổi bật</Text>
       </Pressable> : !filtered ? <Pressable accessibilityRole="button" accessibilityLabel="Sắp xếp tài liệu nổi bật"
-        accessibilityState={{ expanded: featuredOpen }} style={s.sort} hitSlop={8}
-        onPress={() => { Keyboard.dismiss(); setFeaturedOpen(open => !open); }}>
-        <Text style={s.sortText}>{featuredLabel}</Text>
-        <Ionicons name={featuredOpen ? 'chevron-up' : 'chevron-down'} size={14} color={palette.muted} />
+        accessibilityState={{ expanded: !!anchor }} style={s.sort} hitSlop={8}
+        ref={sortButton} onPress={showFeatured}>
+        <Text style={s.sortLink}>{featuredLabel}</Text>
+        <Ionicons name={anchor ? 'chevron-up' : 'chevron-down'} size={14} color={palette.goldInk} />
       </Pressable> : <Pressable accessibilityRole="button" accessibilityLabel={'Sắp xếp theo ' + sortLabel}
         style={s.sort} onPress={() => { Keyboard.dismiss(); setSortOpen(true); }}>
-        <Text style={s.sortText}>{sortLabel}</Text><Ionicons name="chevron-down" size={12} color={palette.muted} />
+        <Text style={s.sortLink}>{sortLabel}</Text><Ionicons name="chevron-down" size={12} color={palette.goldInk} />
       </Pressable>}
     </View>
-    {featuredOpen && !filtered && !latestOnly && <View style={s.featuredMenu}>
-      {featuredOptions.map(([type,label]) => <Pressable key={type} accessibilityRole="button"
-        accessibilityLabel={label} accessibilityState={{ selected: featuredType === type }}
-        style={[s.featuredRow, featuredType === type && { backgroundColor: palette.selected }]}
-        onPress={() => { onFeatured(featuredType === type ? '' : type); setFeaturedOpen(false); }}>
-        <Text style={s.cardTitle}>{label}</Text>
-        {featuredType === type && <Ionicons name="checkmark" size={16} />}
-      </Pressable>)}
-    </View>}
+    {anchor && !filtered && !latestOnly && <Modal transparent visible onRequestClose={() => setAnchor(undefined)}>
+      <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Đóng sắp xếp" onPress={() => setAnchor(undefined)} />
+      <View style={[s.featuredMenu, anchor]}>
+        {featuredOptions.map(([type,label]) => <Pressable key={type} accessibilityRole="button"
+          accessibilityLabel={label} accessibilityState={{ selected: featuredType === type }}
+          style={[s.featuredRow, featuredType === type && { backgroundColor: palette.selected }]}
+          onPress={() => { onFeatured(featuredType === type ? '' : type); setAnchor(undefined); }}>
+          <Text style={[s.sortLink, { fontSize: 14 }]}>{label}</Text>
+          {featuredType === type && <Ionicons name="checkmark" color={palette.goldInk} size={16} />}
+        </Pressable>)}
+      </View>
+    </Modal>}
     {(filtered || scope === 'local') && catalogState === 'ready' && matches.length > 0 && <View style={s.section}>
       <Text style={s.sortText}>{matches.length} tài liệu đã tải{discovery.schoolRegion || scope === 'local' ? ' · ' + (discovery.schoolRegion || region) : ''}</Text>
       <Pressable accessibilityRole="button" onPress={onClear} hitSlop={8}><Text style={s.cost}>Xóa bộ lọc</Text></Pressable>
@@ -328,7 +341,8 @@ const s = StyleSheet.create({
   group: { gap: 9 },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { color: palette.ink, fontSize: 18, fontWeight: '700', flexShrink: 1 },
-  featuredMenu: { alignSelf: 'flex-end', width: 170, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
+  sortLink: { color: palette.goldInk, fontSize: 12, fontWeight: '500', flexShrink: 1 },
+  featuredMenu: { position: 'absolute', elevation: 6, shadowColor: '#000', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.12, shadowRadius: 10, width: 170, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: palette.line, backgroundColor: '#fff' },
   featuredRow: { minHeight: 42, paddingHorizontal: 12, borderRadius: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sort: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, flexShrink: 1 },
   sortText: { color: palette.muted, fontSize: 12, fontWeight: '600', flexShrink: 1 },

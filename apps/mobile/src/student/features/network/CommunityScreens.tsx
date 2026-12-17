@@ -24,12 +24,41 @@ type Post = { saved: boolean; id: string; body: string; topic: Topic; author?: P
 type Attachment = Pick<Listing, 'id' | 'title' | 'type' | 'subject' | 'category' | 'price' | 'hasPdfThumbnail' | 'pdfPageCount' | 'cover'>;
 type Comment = { id: string; author?: PublicUser; parent?: string; body: string; createdAt?: string; mine?: boolean; best?: boolean; doc?: Attachment };
 
+function withVote(rows: Post['reactions'], kind: Reaction | null) {
+  const votes = rows.map(row => ({ ...row, mine: false, count: row.count - Number(row.mine) }));
+  if (kind) {
+    const vote = votes.find(item => item.kind === kind);
+    if (vote) { vote.mine = true; vote.count++; }
+    else votes.push({ kind, count: 1, mine: true });
+  }
+  return votes.filter(item => item.count > 0);
+}
+
 export function CommunityScreen({ wide, api, region, viewer, openDoc, openProfile, inbox, scrollToTop }: {
   api: Api; region: string; viewer: PublicUser; openDoc: (id: string) => void; openProfile: (user: PublicUser) => void; inbox: () => void;
   wide?: boolean; scrollToTop: (offset?: number) => void;
 }) {
   const [scope, setScope] = useState<'local' | 'national'>('local');
   const [postScope, setPostScope] = useState(scope);
+  const [pendingVotes, setPendingVotes] = useState<Record<string, Reaction | null>>({});
+  const [voteErrors, setVoteErrors] = useState<Record<string, string>>({});
+  async function reactToPost(id: string, kind: Reaction | null) {
+    if (id in pendingVotes) return;
+    setReactionPicker('');
+    setVoteErrors(prev => ({ ...prev, [id]: '' }));
+    setPendingVotes(prev => ({ ...prev, [id]: kind }));
+    try {
+      await api('/community/' + id + '/reaction', 'PUT', { kind });
+      feed.update(rows => rows.map(row => row.id === id ? { ...row, reactions: withVote(row.reactions, kind) } : row));
+      feed.refresh();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Vui lòng thử lại.';
+      setVoteErrors(prev => ({ ...prev, [id]: 'Chưa lưu được cảm xúc. ' + reason }));
+      setReactionPicker(id);
+    } finally {
+      setPendingVotes(prev => { const next = { ...prev }; delete next[id]; return next; });
+    }
+  }
   const [reactionPicker, setReactionPicker] = useState('');
   const [filter, setFilter] = useState<Topic | ''>('');
   const [topic, setTopic] = useState<Topic>('homework');
@@ -173,8 +202,10 @@ export function CommunityScreen({ wide, api, region, viewer, openDoc, openProfil
         <Button caption="Viết bài đầu tiên" onPress={startPost} />}
     </View>}
     {feed.data?.map(post => {
-      const current = post.reactions.find(item => item.mine);
-      const count = post.reactions.reduce((total, item) => total + item.count, 0);
+      const pending = post.id in pendingVotes;
+      const votes = pending ? withVote(post.reactions, pendingVotes[post.id]) : post.reactions;
+      const current = votes.find(item => item.mine);
+      const count = votes.reduce((total, item) => total + item.count, 0);
       const expanded = selected === post.id;
       const toggle = () => choose(expanded ? '' : post.id);
       const time = post.createdAt && new Date(post.createdAt).toLocaleDateString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'});
@@ -208,27 +239,25 @@ export function CommunityScreen({ wide, api, region, viewer, openDoc, openProfil
         <Text style={feedStyle.body}>{post.body}</Text>
         <View style={feedStyle.summary}>
           <View style={feedStyle.fact}><Ionicons name="thumbs-up-outline" size={15} color={palette.muted} />
-            <Text style={feedStyle.meta}>{count} {post.reactions.some(item => item.kind !== 'like') ? 'cảm xúc' : 'lượt thích'}</Text>
+            <Text style={feedStyle.meta}>{count} {votes.some(item => item.kind !== 'like') ? 'cảm xúc' : 'lượt thích'}</Text>
           </View>
           <Pressable accessibilityRole="button" style={feedStyle.fact} onPress={toggle}>
             <Ionicons name="chatbubble-outline" size={15} color={palette.muted} />
             <Text style={feedStyle.meta}>{post.comments} bình luận</Text>
           </Pressable>
         </View>
+        {!!voteErrors[post.id] && <Text accessibilityRole="alert" style={{ color: '#B42318' }}>{voteErrors[post.id]}</Text>}
         {reactionPicker === post.id && <View style={feedStyle.reactions}>
           {reactionKeys.map(kind => <Pressable key={kind} accessibilityRole="button" accessibilityLabel={reactions[kind]} accessibilityState={{ selected: current?.kind === kind }}
-            disabled={action.busy} style={[feedStyle.reaction, current?.kind === kind && feedStyle.actionActive]}
-            onPress={() => void action.run(async () => {
-              await api('/community/' + post.id + '/reaction', 'PUT', { kind: current?.kind === kind ? null : kind });
-              setReactionPicker(''); feed.refresh();
-            })}>
+            disabled={pending} style={({ pressed }) => [feedStyle.reaction, (pressed || current?.kind === kind) && feedStyle.actionActive]}
+            onPress={() => void reactToPost(post.id, current?.kind === kind ? null : kind)}>
             <Text style={{ fontSize: 28, lineHeight: 36 }}>{reactionEmoji[kind]}</Text>
             <Text style={{ fontSize: 12, fontWeight: '500', color: palette.ink }}>{reactions[kind]}</Text>
           </Pressable>)}
         </View>}
         <View style={feedStyle.actions}>
           <Pressable accessibilityRole="button" accessibilityLabel={current ? reactions[current.kind] : 'Thích'}
-            accessibilityState={{ expanded: reactionPicker === post.id }} aria-expanded={reactionPicker === post.id}
+            disabled={pending} accessibilityState={{ busy: pending, expanded: reactionPicker === post.id }} aria-expanded={reactionPicker === post.id}
             onPress={() => setReactionPicker(reactionPicker === post.id ? '' : post.id)}
             style={[feedStyle.action, !!current && feedStyle.actionActive]}>
             {current ? <Text>{reactionEmoji[current.kind]}</Text> : <Ionicons name="thumbs-up-outline" size={17} color={palette.muted} />}

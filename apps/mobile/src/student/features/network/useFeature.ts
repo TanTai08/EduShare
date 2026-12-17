@@ -15,7 +15,10 @@ export function useFeature<T>(api: Api, path: string) {
     return () => { active = false; };
   }, [api, path, version]);
   const current = state?.path === path ? state : undefined;
-  return { data: current?.data, error: current?.error, loading: !!path && !current, refresh: () => refresh(count => count + 1) };
+  function update(transform: (data: T) => T) {
+    setState(prev => prev?.path === path && prev.data !== undefined ? { path, data: transform(prev.data) } : prev);
+  }
+  return { update, data: current?.data, error: current?.error, loading: !!path && !current, refresh: () => refresh(count => count + 1) };
 }
 
 export function useAction() {

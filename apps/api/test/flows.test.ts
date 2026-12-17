@@ -202,6 +202,8 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
     const deal = await models.deals.create({ buyer: recipient.id, seller: seller.id, status: 'requested', doc: doc.id });
     const { ids } = await recipient.call('/notifications/summary');
     assert.deepEqual(ids, [log.id, deal.id + ':' + deal.updatedAt.toISOString()]);
+    await models.deals.collection.updateOne({ _id: deal._id }, { $unset: { updatedAt: 1 } });
+    assert.deepEqual(await recipient.call('/notifications/summary'), { messages: 1, ids: [log.id, deal.id + ':'] });
   });
 
   await t.test('community allows switching and clearing the four reactions', async () => {
@@ -210,6 +212,9 @@ test('Student and admin flows on an isolated replica set', { skip: !port }, asyn
       await buyer.call('/community/' + post.id + '/reaction', { kind }, 204, 'PUT');
       const votes = await models.communityReactions.find({ post: post.id, user: buyer.id });
       assert.deepEqual(votes.map(vote => vote.kind), kind ? [kind] : []);
+      const feed = await buyer.call('/community?scope=national');
+      const item = feed.find((row: { id: string }) => row.id === post.id);
+      assert.deepEqual(item.reactions, kind ? [{ kind, count: 1, mine: true }] : []);
     }
   });
 

@@ -472,8 +472,7 @@ export default function EduShare() {
     setChatAttachment(current => current === chatAttachment ? undefined : current);
     setMessages(rows => rows.some(row => row._id === sent._id) ? rows : [...rows, sent]);
   }
-  const unread = useUnread(api, me?.role === 'student' ? me.id : undefined, page, peer.id, messages);
-  useRealtime(token, event => {
+  const connected = useRealtime(token, event => {
     unread.refresh();
     if (event === 'chat:changed') {
       const recipient = peer.id;
@@ -487,6 +486,7 @@ export default function EduShare() {
       if (currentToken.current === token) setDeals(rows);
     }).catch(() => {});
   });
+  const unread = useUnread(api, me?.role === 'student' ? me.id : undefined, page, peer.id, messages, connected);
   useEffect(() => {
     if (page !== 'chat' || chatDocument) return;
     const id = [...messages].reverse().find(item => item.doc)?.doc;
@@ -739,7 +739,7 @@ export default function EduShare() {
 
   const wideDetail = desktop && width >= 1080 && page === 'detail' && !digital;
   const tradeActions = page === 'detail' && (doc.type === 'sale' || doc.type === 'points') && doc.owner && doc.owner.id !== me?.id && doc.status === 'approved' && <DocumentActions inline={wideDetail}>
-      <DocumentAction label="Chat riêng 1-1" icon="chatbubble-outline" outline onPress={() => startChat(doc.owner, doc)} />
+      <DocumentAction label="Chat" icon="chatbubble-outline" outline onPress={() => startChat(doc.owner, doc)} />
       <DocumentAction label={detailDocument.fulfilled ? 'Đã giao nhận' : detailDocument.reservation ? price(detailDocument) : outsideRegion ? 'Đặt hẹn chỉ trong nội vùng' :
         doc.type === 'sale' ? 'Đặt mua & giao nhận' : 'Dùng EduPoints & hẹn nhận'}
         wide icon="calendar-outline" onPress={() => bookListing()} disabled={!!detailDocument.fulfilled || !!detailDocument.reservation || outsideRegion || busy} />
@@ -808,6 +808,9 @@ export default function EduShare() {
       </View> : <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={goBack} style={styles.row}><Ionicons name="arrow-back" size={22} /><Text style={styles.heading}>{heading[page]}</Text></Pressable>)}
       {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
       {busy && <Text aria-live="polite" style={styles.small}>Đang xử lý…</Text>}
+      {page === 'home' && !!unread.error && <Pressable accessibilityRole="button" onPress={unread.refresh}>
+        <Text accessibilityLiveRegion="polite" style={styles.notice}>{unread.error} Thử lại</Text>
+      </Pressable>}
       {page === 'home' && <DiscoveryHome counts={unread.counts} featuredType={featuredType} onFeatured={setFeaturedType} onCollection={openCollection} viewerName={me?.name} avatar={me?.avatar}
         viewerId={me?.id} api={api} width={width} desktop={desktop} q={q} setQ={setQ} filter={filter} scope={scope} category={category}
         discovery={discovery} onDiscovery={value => {

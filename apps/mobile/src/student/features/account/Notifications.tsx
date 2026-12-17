@@ -13,7 +13,7 @@ export function Notifications({seen, mark, notices, deals, onPost, onDeal}: {
       open: () => n.documentId && onPost(n.documentId),
     })),
     ...deals.map(d => ({
-      id: d._id + ':' + d.updatedAt, date: d.updatedAt || '', heading: d.cancellationReason || timeNotice(d) || status[d.status],
+      id: d._id + ':' + (d.updatedAt ?? ''), date: d.updatedAt || '', heading: d.cancellationReason || timeNotice(d) || status[d.status],
       title: d.document?.title || 'Tài liệu', note: [d.counterparty?.name, d.time].filter(Boolean).join(' · '),
       open: () => onDeal(d._id),
     })),

@@ -76,7 +76,7 @@ export function InboxScreen({ desktop, selected, onBrowse, contactQuery, setCont
       }) : <View style={styles.emptyState}>
         <Ionicons name="mail-open-outline" size={28} color={palette.primary} />
         <Text style={styles.bold}>{contactQuery.trim() ? 'Không tìm thấy cuộc trò chuyện' : 'Chưa có tin nhắn'}</Text>
-        {!contactQuery.trim() && <Text style={[styles.small,{textAlign:'center'}]}>Mở một cuốn sách hoặc tài liệu photo và chọn “Chat riêng 1-1” để liên hệ người đăng.</Text>}
+        {!contactQuery.trim() && <Text style={[styles.small,{textAlign:'center'}]}>Mở một cuốn sách hoặc tài liệu photo và chọn “Chat” để liên hệ người đăng.</Text>}
         {contactQuery.trim() ? <Button caption="Xóa từ khóa" alt onPress={() => setContactQuery('')} /> :
           !desktop && <Button caption="Khám phá tài liệu" alt onPress={onBrowse} />}
       </View>}

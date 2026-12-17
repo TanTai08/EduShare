@@ -29,7 +29,7 @@ router.get('/notifications/summary', async (req, res) => {
     models.deals.find({ ...participant, status: { $in: ['cancelled', 'completed'] } })
       .sort({ updatedAt: -1, _id: -1 }).limit(75).select('updatedAt').lean(),
   ]);
-  const ids = [...notices.map(n => n.id), ...active.concat(closed).map(d => String(d._id) + ':' + d.updatedAt.toISOString())];
+  const ids = [...notices.map(n => n.id), ...active.concat(closed).map(d => String(d._id) + ':' + (d.updatedAt?.toISOString() ?? ''))];
   res.set('Cache-Control', 'private, no-store').json({ messages, ids });
 });
 
