@@ -1,3 +1,4 @@
+import { gemini } from '../src/modules/ai/gemini.js';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
@@ -63,6 +64,37 @@ test('cover scanning sends a validated image to Gemini and keeps unreadable fiel
   assert.equal(provider.mock.callCount(), 1);
   provider.mock.mockImplementationOnce(async () => Response.json({ error: { status: 'RESOURCE_EXHAUSTED' } }, { status: 429 }));
   await assert.rejects(scanCover(image), /Gemini đã hết hạn mức/);
+});
+
+test('moderation retries a temporary Gemini error once, respecting quota and Retry-After', async t => {
+  const original = { ...process.env };
+  t.after(() => {
+    for (const name of ['GEMINI_MODEL', 'GEMINI_API_KEY']) {
+      if (original[name] === undefined) delete process.env[name];
+      else process.env[name] = original[name];
+    }
+  });
+  process.env.GEMINI_API_KEY = 'test-key';
+  process.env.GEMINI_MODEL = 'models/gemini-2.5-flash';
+  const responses = [
+    new Response('', { status: 503 }),
+    Response.json({ candidates: [{ content: { parts: [{ text: '{"complete":true}' }] } }] }),
+    new Response('', { status: 502 }), new Response('', { status: 504 }),
+    new Response('', { status: 429 }),
+    new Response('', { status: 503, headers: { 'Retry-After': '60' } }),
+  ];
+  const provider = t.mock.method(globalThis, 'fetch', async (url: string) => {
+    assert.match(url, /models\/gemini-2\.5-flash:generateContent$/);
+    return responses.shift()!;
+  });
+  const scan = () => gemini('scan', {}, undefined, { retryTransient: true });
+  assert.deepEqual(await scan(), { complete: true });
+  assert.equal(provider.mock.callCount(), 2);
+  await assert.rejects(scan(), /HTTP 504/);
+  assert.equal(provider.mock.callCount(), 4);
+  await assert.rejects(scan(), /hạn mức/);
+  await assert.rejects(scan(), /HTTP 503/);
+  assert.equal(provider.mock.callCount(), 6);
 });
 
 test('school endpoints return matching schools and their majors for every supported region', async () => {

@@ -120,7 +120,7 @@ export async function analyze(doc:Doc,cfg:Config,ask=gemini,cached?:unknown) {
   try {
     const media=bytes?{mimeType:'application/pdf',data:bytes.toString('base64')}:cover;
     if (!media) throw Error('cover');
-    ai=cached ? reply.parse(cached) : reply.parse(await ask(prompt,{title:doc.title,subject:doc.subject,category:doc.category,description:doc.description},media));
+    ai=cached ? reply.parse(cached) : reply.parse(await ask(prompt,{title:doc.title,subject:doc.subject,category:doc.category,description:doc.description},media, { retryTransient: true }));
   } catch (err) {
     reasons.push(err instanceof HttpError ? err.message : ask===gemini && !process.env.GEMINI_API_KEY?.trim()
       ? 'Máy chủ thiếu GEMINI_API_KEY. Admin cần kiểm tra.'
