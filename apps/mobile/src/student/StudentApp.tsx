@@ -1,6 +1,11 @@
-import { useUnread } from './features/account/Unread';
+import { useAuthForm } from './features/account/useAuthForm';
+import { useLibrary } from './features/account/useLibrary';
+import { useCatalog } from './features/catalog/useCatalog';
+import { useStudentSync } from './features/network/useStudentSync';
+import { useAssistant } from './features/network/useAssistant';
+import { useDealHistory } from './features/network/useDealHistory';
 import { MyPosts, NewPostButton } from './features/account/MyPosts';
-import { CollectionRows, type Collection } from './features/catalog/CollectionRows';
+import { CollectionRows } from './features/catalog/CollectionRows';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect,useRef,useState } from 'react';
 import { BackHandler,Image,Linking,Platform,Pressable,ScrollView,useWindowDimensions,View, type ScrollViewInstance, } from 'react-native';
@@ -9,12 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { academicRegions,documentFileTypes,isPublishedListingType,listingCategories,pdfListingCategory,listingCategory,type DiscoveryFilters as DiscoveryOptions,type Listing,type PublishedListingType,type PublicUser } from '../../../../packages/contracts';
+import { academicRegions,documentFileTypes,isPublishedListingType,pdfListingCategory,listingCategory,type Listing,type PublishedListingType,type PublicUser } from '../../../../packages/contracts';
 import AdminConsole from '../admin/AdminConsole';
 import { sample } from '../sample';
 import { styles } from './styles';
 import { Button,Field,Cover,Nav } from './ui';
-import { blank,emptyLibrary,price,searchable,status,type AiTurn,type LibraryData,type Conversation,type Deal,type Message,type ModerationNotice,type Page,type Point,type User } from './models';
+import { blank,price,searchable,status,type Conversation,type Deal,type Message,type ModerationNotice,type Page,type Point,type User } from './models';
 import { emptyEducation, type EducationDraft } from './features/academic/EducationFields';
 import { WalletHistory } from './features/account/WalletHistory';
 import { AccountScreen, EditProfileScreen, ProfileSaveButton, WalletCard } from './features/account/AccountScreen';
@@ -46,7 +51,6 @@ import { useAuth } from '../context/AuthContext';
 import { DealQr } from './features/network/DealQr';
 import { CommunityScreen, PreviousSwapOffers } from './features/network/CommunityScreens';
 import { StudyScreen } from './features/network/StudyScreens';
-import { useRealtime } from './features/network/useRealtime';
 import { endpoint } from '../services/api';
 
 export default function EduShare() {
@@ -57,72 +61,28 @@ export default function EduShare() {
   const scroll = useRef<ScrollViewInstance>(null);
   const pendingSave = useRef<string | undefined>(undefined);
   const afterLogin = useRef<Page>('home');
-  const { token, user: me, restoredUser, api, signIn, signOut, updateUser } = useAuth();
+  const { token, user: me, restoredUser, api, signOut, updateUser } = useAuth();
   const previousToken = useRef('');
   const currentToken = useRef(token);
   currentToken.current = token;
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const catalog = useRef({ path: '', offset: 0, loading: false, y: 0 });
-  const [more, setMore] = useState<'ready'|'loading'|'end'|'error'>('end');
-  async function loadMore() {
-    const cursor = catalog.current;
-    if (!cursor.path || cursor.loading || more === 'end') return;
-    cursor.loading = true;
-    setMore('loading');
-    try {
-      const rows = await api<Listing[]>(cursor.path + '&limit=24&offset=' + cursor.offset);
-      if (catalog.current !== cursor) return;
-      cursor.offset += rows.length;
-      setItems(previous => {
-        const seen = new Set(previous.map(d => d.id));
-        return [...previous, ...rows.filter(d => !seen.has(d.id))];
-      });
-      setMore(rows.length < 24 ? 'end' : 'ready');
-    } catch {
-      if (catalog.current === cursor) setMore('error');
-    } finally { cursor.loading = false; }
-  }
-  const [items, setItems] = useState<Listing[]>([]);
-  const [newest, setNewest] = useState<Listing[]>([]);
-  const [discovery, setDiscovery] = useState<DiscoveryOptions>(initialDiscoveryFilters);
-  const [latestOnly, setLatestOnly] = useState(false);
-  const [collection, setCollection] = useState<Collection>();
-  const latestPage = page === 'collection' && collection?.title === 'Tài liệu mới';
-  const catalogPage = page === 'home' || latestPage;
-  function openCollection(list: Collection) {
-    setCollection(list);
-    if (list.title === 'Tài liệu mới') {
-      catalog.current.y = 0;
-      setCatalogState('loading');
-    }
-    open('collection');
-  }
-  const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [catalogRefresh, setCatalogRefresh] = useState(0);
+  const {
+    catalog, catalogPage, catalogState, setCatalogRefresh, more, loadMore, items, newest,
+    collection, setCollection, openCollection, latestOnly, setLatestOnly, latestPage,
+    discovery, setDiscovery, q, setQ, region, setRegion, scope, setScope, regionQuery, setRegionQuery,
+    featuredType, setFeaturedType, filter, setFilter, category, setCategory,
+  } = useCatalog(api, page, me, open);
   const [moderationNotices, setModerationNotices] = useState<ModerationNotice[]>([]);
-  const libraryDirty = useRef(false);
+  const { library, libraryFilter, setLibraryFilter, libraryQuery, setLibraryQuery,
+    resetLibrary, loadLibrary, updateSaved, invalidateLibrary } = useLibrary(api, token, page, setNotice);
   const activeChat = useRef('');
   const [dealFilter, setDealFilter] = useState('');
   const [contactQuery, setContactQuery] = useState('');
-  const [library, setLibrary] = useState(emptyLibrary);
-  const [libraryFilter, setLibraryFilter] = useState('');
-  const [libraryQuery, setLibraryQuery] = useState('');
   const [list, setList] = useState<Listing[]>([]);
   const [doc, setDoc] = useState<Listing>(sample[0]);
-  const [q, setQ] = useState('');
-  const [region, setRegion] = useState('Đà Nẵng');
-  const [scope, setScope] = useState<'national' | 'local'>('national');
-  const [regionQuery, setRegionQuery] = useState('');
-  const [featuredType, setFeaturedType] = useState<PublishedListingType | ''>('');
-  const [filter, setFilter] = useState<PublishedListingType | ''>('');
-  const [category, setCategory] = useState<typeof listingCategories[number] | ''>('');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmation, setConfirmation] = useState('');
-  const [registrationStep, setRegistrationStep] = useState<1 | 2>(1);
-  const [registration, setRegistration] = useState<EducationDraft>(emptyEducation);
+  const { name, setName, email, setEmail, password, setPassword, confirmation, setConfirmation,
+    registration, setRegistration, registrationStep, setRegistrationStep, clearSecrets, submitAuth } = useAuthForm();
   const [education, setEducation] = useState<EducationDraft>(emptyEducation);
   const [type, setType] = useState<PublishedListingType>('digital');
   const [changingLegacyMode, setChangingLegacyMode] = useState(false);
@@ -142,32 +102,15 @@ export default function EduShare() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [chatDocument, setChatDocument] = useState<Listing | null>(null);
   const [profilePerson, setProfilePerson] = useState<PublicUser>();
-  const [recentDeals, setDeals] = useState<Deal[]>([]);
-  const [olderDeals, setOlderDeals] = useState<Deal[]>([]);
-  const [endHistory, setEndHistory] = useState(false);
-  const recentIds = new Set(recentDeals.map(row => row._id));
-  const deals = [...recentDeals, ...olderDeals.filter(row => !recentIds.has(row._id))];
-  const closedDeals = deals.filter(row => row.status === 'completed' || row.status === 'cancelled');
-  function loadOlderDeals() {
-    const cursor = closedDeals[closedDeals.length - 1]?._id;
-    if (!cursor || busy) return;
-    void run(async () => {
-      const rows = await api<Deal[]>('/deals?before=' + cursor);
-      if (currentToken.current !== token) return;
-      setOlderDeals(current => [...new Map([...current, ...rows].map(row => [row._id, row])).values()]);
-      setEndHistory(rows.length < 75);
-    });
-  }
+  const { deals, closedDeals, endHistory, loadOlderDeals, setDeals, setOlderDeals, setEndHistory } =
+    useDealHistory(api, token, currentToken, busy, run);
   const [selectedDeal, setSelectedDeal] = useState('');
   const [points, setPoints] = useState<{ balance: number; held?: number; entries: Point[] }>({ balance: 0, entries: [] });
   const [message, setMessage] = useState('');
-  const [threads, setThreads] = useState<AiTurn[][]>([[]]);
-  const [threadIndex, setThreadIndex] = useState(0);
-  const turns = threads[threadIndex];
-  const [assistantPending, setAssistantPending] = useState('');
-  const [assistantBalance, setAssistantBalance] = useState<number>();
+  const { threads, setThreads, threadIndex, setThreadIndex, turns, assistantPending,
+    assistantBalance, question, setQuestion, askAssistant, resetAssistant } =
+    useAssistant(api, token, page, currentToken, busy, run);
   const [fullReader, setFullReader] = useState(false);
-  const [question, setQuestion] = useState('');
   const [reason, setReason] = useState('');
   const [evidence, setEvidence] = useState('');
   const [rating, setRating] = useState(0);
@@ -182,9 +125,6 @@ export default function EduShare() {
     try { await task(); }
     catch (error) { setNotice(error instanceof Error ? error.message : 'Có lỗi xảy ra.'); }
     finally { taskLock.current = false; setBusy(false); }
-  }
-  function clearSecrets() {
-    setPassword(''); setConfirmation('');
   }
   function open(next: Page) {
     if (page !== next && (page === 'login' || page === 'register')) clearSecrets();
@@ -229,36 +169,6 @@ export default function EduShare() {
     secured('assistant');
   }
   useEffect(() => {
-    if (page !== 'assistant' || !token) return;
-    let active = true;
-    void api<{ balance: number }>('/points').then(({ balance }) => {
-      if (active) setAssistantBalance(balance);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [page, token, api]);
-  function askAssistant(value: string) {
-    const input = value.trim();
-    if (!input || busy || assistantPending) return;
-    setAssistantPending(input);
-    setQuestion('');
-    const session = token;
-    void run(async () => {
-      try {
-        const reply = await api<Omit<AiTurn, 'question'> & { balance?: number }>('/ai/chat', 'POST', {
-          question: input, history: turns.slice(-4).map(({ question, answer }) => ({ question, answer })),
-        });
-        if (currentToken.current !== session) return;
-        setThreads(current => current.map((thread,i) => i === threadIndex ? [...thread, { question: input, ...reply }] : thread));
-        if (reply.balance !== undefined) setAssistantBalance(reply.balance);
-      } catch (error) {
-        if (currentToken.current === session) setQuestion(input);
-        throw error;
-      } finally {
-        if (currentToken.current === session) setAssistantPending('');
-      }
-    });
-  }
-  useEffect(() => {
     if (Platform.OS === 'web') return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', back);
     return () => subscription.remove();
@@ -273,49 +183,14 @@ export default function EduShare() {
     const previous = previousToken.current;
     previousToken.current = token;
     if (!previous || token) return;
-    setThreads([[]]); setThreadIndex(0); setAssistantPending(''); setAssistantBalance(undefined); setQuestion(''); setDeals([]); setOlderDeals([]); setEndHistory(false); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
+    resetAssistant(); setDeals([]); setOlderDeals([]); setEndHistory(false); setSelectedDeal(''); setList([]); setContacts([]); setContactQuery(''); setDealFilter(''); setMessages([]);
     setMessage(''); setChatAttachment(undefined); setChatDocument(null); setProfilePerson(undefined); setPoints({ balance: 0, entries: [] }); publishDraft.reset(); setPublishChecked(false); setEditing('');
     setProfileName(''); setAvatar(''); setEducation(emptyEducation); setEvidence(''); setReason(''); setRating(0); setPlace(''); setAppointment(null);
-    drafts.current.clear(); setCollection(undefined); clearCatalog(); catalog.current.path = ''; activeChat.current = ''; libraryDirty.current = false; setLibrary(emptyLibrary); setLibraryFilter(''); setLibraryQuery(''); setModerationNotices([]);
+    drafts.current.clear(); setCollection(undefined); clearCatalog(); catalog.current.path = ''; activeChat.current = ''; resetLibrary(); setModerationNotices([]);
     afterLogin.current = 'home'; history.current = []; go(desktop ? 'home' : 'welcome');
   }, [token, desktop]);
   useEffect(() => {
-    if (!catalogPage || me?.role === 'admin') return;
-    let alive = true;
-    const requestedSort = latestOnly || latestPage ? 'recent' : discovery.sort;
-    const params = new URLSearchParams({
-      region, scope: scope === 'national' ? 'network' : 'local', sort: requestedSort,
-    });
-    const keyword = q.trim();
-    if (keyword) params.set('q', keyword);
-    if (filter) params.set('type', filter);
-    if (category) params.set('category', category);
-    if (discovery.school) params.set('school', discovery.school);
-    if (discovery.schoolRegion) params.set('schoolRegion', discovery.schoolRegion);
-    if (me?.schoolId) params.set('viewerSchool', me.schoolId);
-    const showNewest = !keyword && !filter && !category && !discovery.schoolRegion && !latestOnly && !latestPage;
-    const featured = showNewest && featuredType;
-    if (featured) params.set('type', featured);
-    const path = '/documents?' + params.toString();
-    if (catalog.current.path === path && catalog.current.offset && catalog.current.y > 0) return;
-    const cursor = catalog.current = { path, offset: 0, loading: false, y: 0 };
-    setCatalogState('loading');
-    setMore('end');
-    const timeout = setTimeout(() => {
-      const results = api<Listing[]>(path + '&limit=24');
-      const mostRecent = new URLSearchParams(params);
-      mostRecent.set('sort', 'recent');
-      if (featured) mostRecent.delete('type');
-      const recentResults = !showNewest ? Promise.resolve([]) : requestedSort === 'recent' && !featured ? results :
-        api<Listing[]>('/documents?' + mostRecent.toString() + '&limit=8').catch(() => []);
-      void Promise.all([results, recentResults]).then(([rows, recent]) => {
-        if (alive) { cursor.offset = rows.length; setMore(rows.length < 24 ? 'end' : 'ready'); setItems(rows); setNewest(recent.slice(0, 8)); setCatalogState('ready'); }
-      }).catch(() => { if (alive) { setItems([]); setNewest([]); setCatalogState('error'); } });
-    }, keyword ? 230 : 0);
-    return () => { alive = false; clearTimeout(timeout); };
-  }, [page, region, scope, filter, featuredType, category, catalogRefresh, me?.role, me?.schoolId, api, q, discovery, latestOnly, latestPage, catalogPage]);
-  useEffect(() => {
-    if (page !== 'detail' || doc.status !== 'approved' || doc.type === 'digital' || doc.fulfilled || doc.id.startsWith('sample')) return;
+    if (page !== 'detail' || doc.status !== 'approved' || doc.fulfilled || doc.id.startsWith('sample')) return;
     let active = true;
     void api<Listing>('/documents/' + encodeURIComponent(doc.id)).then(latest => {
       if (active) setDoc(current => current.id === latest.id ? latest : current);
@@ -338,31 +213,10 @@ export default function EduShare() {
     if (!token || page !== 'chat') return;
     setMessage(drafts.current.get(peer.id) || '');
   }, [token, page, peer.id]);
-  useEffect(() => {
-    if (!token || page !== 'chat') return;
-    let alive = true;
-    activeChat.current = peer.id;
-    let fetching = false;
-    const refresh = async () => {
-      if (fetching) return;
-      fetching = true;
-      try {
-        const rows = await api<Message[]>('/chat/' + peer.id);
-        if (alive) { mergeMessages(rows); setChatState('ready'); }
-      } catch { if (alive) setChatState('error'); }
-      finally { fetching = false; }
-    };
-    refresh();
-    const interval = setInterval(refresh, 3000);
-    return () => { alive = false; clearInterval(interval); };
-  }, [token, page, peer.id, chatRetry, api]);
   const authenticate = () => run(async () => {
-    if (page === 'register' && password !== confirmation) throw new Error('Mật khẩu xác nhận chưa khớp.');
-    if (page === 'register' && !registration.schoolId) throw new Error('Vui lòng chọn khu vực và trường.');
-    const response = page === 'register'
-      ? await signIn('register', { name, email, password, ...registration })
-      : await signIn('login', { email, password });
-    setRegistration(emptyEducation); setRegion(response.user.region); setDiscovery(initialDiscoveryFilters); setPassword(''); setConfirmation('');
+    const response = await submitAuth(page === 'register');
+    setRegion(response.user.region);
+    setDiscovery(initialDiscoveryFilters);
     const toSave = pendingSave.current;
     pendingSave.current = undefined;
     const destination = afterLogin.current;
@@ -375,7 +229,7 @@ export default function EduShare() {
     if (toSave && response.user.role === 'student' && !response.user.saved.includes(toSave)) {
       await api('/documents/' + toSave + '/save','POST',{saved:true},response.token);
       updateUser({...response.user,saved:[...response.user.saved,toSave]});
-      libraryDirty.current = true;
+      invalidateLibrary();
       setNotice('Đã lưu vào thư viện.');
     }
   });
@@ -395,11 +249,7 @@ export default function EduShare() {
   function loadList(path: string, next: Page) { void run(async () => { setList(await api<Listing[]>(path)); open(next); }); }
   const logout = () => void run(signOut);
   async function loadWorkspaceData(destination: Page, session = token) {
-    if (destination === 'saved') {
-      const data = await api<LibraryData>('/documents/library', 'GET', undefined, session);
-      libraryDirty.current = false;
-      setLibrary(data);
-    }
+    if (destination === 'saved') await loadLibrary(session);
     if (destination === 'inbox') setContacts(await api<Conversation[]>('/chat', 'GET', undefined, session));
     if (destination === 'wallet') setPoints(await api<typeof points>('/points', 'GET', undefined, session));
     if (destination === 'deals' || destination === 'notifications') {
@@ -472,21 +322,10 @@ export default function EduShare() {
     setChatAttachment(current => current === chatAttachment ? undefined : current);
     setMessages(rows => rows.some(row => row._id === sent._id) ? rows : [...rows, sent]);
   }
-  const connected = useRealtime(token, event => {
-    unread.refresh();
-    if (event === 'chat:changed') {
-      const recipient = peer.id;
-      if (page === 'chat') void api<Message[]>('/chat/' + recipient).then(rows => {
-        if (currentToken.current === token && activeChat.current === recipient) mergeMessages(rows);
-      }).catch(() => {});
-      if (page === 'inbox' || page === 'chat') void api<Conversation[]>('/chat').then(rows => {
-        if (currentToken.current === token) setContacts(rows);
-      }).catch(() => {});
-    } else void api<Deal[]>('/deals').then(rows => {
-      if (currentToken.current === token) setDeals(rows);
-    }).catch(() => {});
+  const unread = useStudentSync({
+    api, token, viewer: me?.role === 'student' ? me.id : undefined, page, peer: peer.id,
+    messages, chatRetry, mergeMessages, setChatState, setContacts, setDeals,
   });
-  const unread = useUnread(api, me?.role === 'student' ? me.id : undefined, page, peer.id, messages, connected);
   useEffect(() => {
     if (page !== 'chat' || chatDocument) return;
     const id = [...messages].reverse().find(item => item.doc)?.doc;
@@ -512,14 +351,9 @@ export default function EduShare() {
     if (!me) { pendingSave.current = listing.id; secured(page === 'home' ? 'home' : 'detail'); return; }
     void run(async () => {
       const { saved } = await api<{ saved: boolean }>('/documents/' + listing.id + '/save', 'POST', { saved: !me.saved.includes(listing.id) });
-      libraryDirty.current = true;
       const ids = saved ? [...me.saved, listing.id] : me.saved.filter(id => id !== listing.id);
       updateUser({ ...me, saved: ids });
-      if (page === 'saved') setLibrary(current => ({
-        ...current, saved: ids,
-        rows: saved || current.acquired.includes(listing.id) || current.recent.includes(listing.id)
-          ? current.rows : current.rows.filter(row => row.id !== listing.id),
-      }));
+      updateSaved(listing.id, saved, ids);
     });
   }
   function reportListing() { setReason(''); setEvidence(''); secured('report'); }
@@ -555,7 +389,7 @@ export default function EduShare() {
           await api<{ url?: string; path?: string }>('/documents/' + doc.id + '/open', 'POST', { download });
         const url = target.url || (target.path && endpoint + target.path);
         if (!url) throw new Error('Chưa có tệp tài liệu.');
-        if (me) libraryDirty.current = true;
+        if (me) invalidateLibrary();
         if (download) {
           const format = doc.fileFormat || 'pdf';
           const filename = doc.fileName?.split(/[\\/]/).pop() || 'tai-lieu.' + format;
@@ -568,14 +402,6 @@ export default function EduShare() {
       }
     });
   }
-  useEffect(() => {
-    if (!token || !['deals', 'notifications', 'dealProgress', 'handoff', 'review'].includes(page)) return;
-    let alive = true;
-    const refresh = () => void api<Deal[]>('/deals').then(rows => { if (alive) setDeals(rows); }).catch(() => {});
-    refresh();
-    const timer = setInterval(refresh, 4000);
-    return () => { alive = false; clearInterval(timer); };
-  }, [token, page]);
   useEffect(() => {
     if (page === 'handoff' && currentDeal && currentDeal.status !== 'scheduled') {
       if (!back()) go('dealProgress');
@@ -590,23 +416,6 @@ export default function EduShare() {
     if (page === 'chat' && peer.id === user.id) return;
     setChatState('loading'); activeChat.current = user.id; setChatEnd(false); setPeer(user); setChatDocument(listing); setMessages([]); setMessage(''); setChatAttachment(undefined); secured('chat');
   }
-  useEffect(() => {
-    if (!token || page !== 'chat') return;
-    let alive = true;
-    void api<Conversation[]>('/chat').then(rows => { if (alive) setContacts(rows); }).catch(() => {});
-    void api<Deal[]>('/deals').then(rows => { if (alive) setDeals(rows); }).catch(() => {});
-    return () => { alive = false; };
-  }, [token, page, api]);
-  useEffect(() => {
-    if (!token || page !== 'saved' || !libraryDirty.current) return;
-    let alive = true;
-    void api<LibraryData>('/documents/library').then(data => {
-      if (!alive) return;
-      libraryDirty.current = false;
-      setLibrary(data);
-    }).catch(error => { if (alive) setNotice(error instanceof Error ? error.message : 'Chưa tải được thư viện.'); });
-    return () => { alive = false; };
-  }, [token, page, api]);
   function editListing(item: Listing) {
     const legacy = !isPublishedListingType(item.type);
     setEditing(item.id); setChangingLegacyMode(legacy); setPublishChecked(false);
@@ -883,7 +692,7 @@ export default function EduShare() {
         <DealSummary deal={currentDeal} />
         <DealQr key={currentDeal._id} api={api} deal={currentDeal} seller={currentDeal.seller === me.id}
           update={result => {
-            libraryDirty.current = true;
+            invalidateLibrary();
             setDeals(current => current.map(deal => deal._id === result._id ? { ...deal, ...result } : deal));
           }} />
       </>}
@@ -1014,7 +823,7 @@ export default function EduShare() {
   async function act(id: string, action: string) {
     await run(async () => {
       const result = await api<Deal>('/deals/' + id + '/action', 'POST', { action });
-      if (result.status === 'completed') libraryDirty.current = true;
+      if (result.status === 'completed') invalidateLibrary();
       setDeals(current => current.map(deal => deal._id === id ? { ...deal, ...result } : deal));
     });
   }

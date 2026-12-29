@@ -69,5 +69,18 @@ test('history cursors isolate accounts and paginate ties, document pages and wal
     for (const doc of data) ids.add(doc.id);
   }
   assert.equal(ids.size,102);
+  const lookups: string[] = [];
+  const before = mongoose.get('debug');
+  try {
+    mongoose.set('debug', (collection: string, method: string) => {
+      if (collection === 'users' && ['find', 'findOne'].includes(method)) lookups.push(method);
+    });
+    const cards = await (await get('/documents?preview=1&limit=60')).json();
+    assert.equal(cards.length, 60);
+    assert.ok(cards.every((row: { owner: { id: string } }) => row.owner.id === peer.id));
+    assert.deepEqual(lookups, ['find']);
+  } finally {
+    mongoose.set('debug', before ?? false);
+  }
   assert.equal((await get('/documents?limit=1000')).status,400);
 });

@@ -18,7 +18,7 @@ import { findSchool } from '../academic/catalog.js';
 import { hashToken } from '../auth/session.js';
 import { awardPdfApproval, preparePdfReview, reviewPdf } from '../documents/approval-reward.js';
 import { isWordFormat, readingPdfBytes } from '../documents/reading-pdf.js';
-import { listingCategoryExpression, serializeDoc } from '../documents/service.js';
+import { listingCategoryExpression, serializeBatch, serializeDoc } from '../documents/service.js';
 import { sendDocumentFile } from '../documents/download.js';
 import { cancelRemovedListing } from '../deals/service.js';
 import { notify, disconnectRealtime } from '../realtime/socket.js';
@@ -108,7 +108,7 @@ export function createAdminRouter() {
 
   router.get('/moderation', async (req, res) => {
     await requireAdmin(req);
-    res.json(await Promise.all((await models.docs.find({ status: 'pending' }).limit(50)).map(serializeDoc)));
+    res.json(await serializeBatch(await models.docs.find({ status: 'pending' }).limit(50)));
   });
   router.post('/moderation/:id', (req, res) => decide(req, res, true));
   router.post('/admin/posts/bulk-approve', async (req, res) => {
@@ -148,23 +148,26 @@ export function createAdminRouter() {
     ]);
     if (req.query.cards === '1' && rows.length) {
       const ids = rows.map(row => row.id);
-      const [covers, jobs] = await Promise.all([
+      const [listings, covers, jobs] = await Promise.all([
+        serializeBatch(rows),
         models.docs.find({ _id: { $in: ids } }).select('_id +pdfThumbnail'),
         models.moderationJobs.find({ _id: { $in: ids } }).select('priority result.score'),
       ]);
-      const cards = await Promise.all(rows.map(async row => {
-        const cover = covers.find(d => d.id === row.id)?.pdfThumbnail;
-        const job = jobs.find(j => j.id === row.id);
+      const coverById = new Map(covers.map(doc => [doc.id, doc.pdfThumbnail]));
+      const jobById = new Map(jobs.map(job => [job.id, job]));
+      const cards = listings.map(row => {
+        const cover = coverById.get(row.id);
+        const job = jobById.get(row.id);
         const score = job?.result?.score;
         return {
-          ...await serializeDoc(row),
+          ...row,
           ...(cover?.length && { cover: 'data:image/png;base64,' + cover.toString('base64') }),
           ...(typeof score === 'number' && { risk: { score, tier: riskTier(score, job?.priority !== 0) } }),
         };
-      }));
+      });
       return res.json({ rows: cards, total });
     }
-    res.json({ rows: await Promise.all(rows.map(serializeDoc)), total });
+    res.json({ rows: await serializeBatch(rows), total });
   });
   router.get('/admin/posts/:id', async (req, res) => {
     await requireAdmin(req);

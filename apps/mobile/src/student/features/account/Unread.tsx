@@ -1,5 +1,6 @@
+import { coalesce, pollingDelay } from '../network/syncPolicy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Typography';
 import { ApiError, type Api } from '../../../services/api';
@@ -35,10 +36,10 @@ export function useUnread(api: Api, viewer: string | undefined, page: string, pe
     setRead({ key, ids: next });
     void AsyncStorage.setItem(key, JSON.stringify(next)).catch(() => {});
   }
-  const refresh = useCallback(() => {
+  const refresh = useMemo(() => coalesce(async () => {
     if (!viewer || !active) return;
     const current = ++version.current;
-    void api<Summary>('/notifications/summary').then(data => {
+    await api<Summary>('/notifications/summary').then(data => {
       // A slower response is still useful until a newer one has actually arrived.
       if (current <= applied.current) return;
       applied.current = current;
@@ -51,12 +52,12 @@ export function useUnread(api: Api, viewer: string | undefined, page: string, pe
         : 'Chưa đồng bộ được số tin nhắn và thông báo.';
       setFailure({ key, message });
     });
-  }, [api, viewer, active, key]);
+  }), [api, viewer, active, key]);
   useEffect(() => {
     if (!viewer || !active) return;
     refresh();
     // Refresh immediately on reconnect and poll faster while live events are unavailable.
-    const interval = setInterval(refresh, connected ? 30000 : 5000);
+    const interval = setInterval(refresh, pollingDelay(connected, 'summary'));
     return () => { applied.current = ++version.current; clearInterval(interval); };
   }, [refresh, viewer, active, page, connected]);
 
@@ -75,7 +76,7 @@ export function useUnread(api: Api, viewer: string | undefined, page: string, pe
   const counts = summary?.key === key ? {
     messages: summary.messages, notifications: summary.ids.filter(id => !seen.includes(id)).length,
   } : { messages: 0, notifications: 0 };
-  return { counts, seen, mark, refresh, error: failure?.key === key ? failure.message : undefined };
+  return { active, counts, seen, mark, refresh, error: failure?.key === key ? failure.message : undefined };
 }
 
 export function UnreadBadge({ count, rail = false }: { count: number; rail?: boolean }) {

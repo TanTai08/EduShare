@@ -2,7 +2,8 @@ import { visibleFeedback } from '../moderation/feedback.js';
 import type { InferSchemaType, PipelineStage, Types } from 'mongoose';
 import { bookCategoryAliases, bookListingCategory, listingCategory, listingTypes, pdfListingCategory, photoListingCategory, publishedListingTypes, type ListingType } from '../../../../../packages/contracts/index.js';
 import { models } from '../../models.js';
-import { publicUser } from '../users/profile.js';
+import { thumbnail } from './thumbnail.js';
+import { publicUser, type User } from '../users/profile.js';
 import { isWordFormat, readingFileName } from './reading-pdf.js';
 
 type Document = InstanceType<typeof models.docs>;
@@ -44,8 +45,7 @@ export async function findAvailableDocuments(match: Record<string, unknown>, lim
   ]);
 }
 
-async function serialize(item: Document, state?: string) {
-  const user = await models.users.findById(item.owner);
+function serialize(item: Document, user: User | null, state?: string) {
   const { pdf: _pdf, coverHash: _coverHash, coverGrid: _coverGrid, storedPdfUrl: _storedPdfUrl, obsoleteWordUrl: _obsoleteWordUrl, pdfThumbnail: _pdfThumbnail, ...data } = item.toObject();
   const type = item.type;
   const category = listingTypes.some(value => value === type) ? listingCategory(type as ListingType, data.category) : data.category;
@@ -57,8 +57,22 @@ async function serialize(item: Document, state?: string) {
       state === 'requested' ? 'requested' : state === 'scheduled' || state === 'waiting' ? 'scheduled' : undefined };
 }
 
-export function serializeDoc(item: Document) {
-  return serialize(item);
+const ownerFields = 'name schoolId customSchool region avatar status';
+
+export async function serializeDoc(item: Document) {
+  return serialize(item, await models.users.findById(item.owner).select(ownerFields));
+}
+
+// Catalog queries already exclude claimed documents. Library and detail need claim states.
+export async function serializeBatch(items: Document[], previews = false, states = new Map<string, string | undefined>()) {
+  const ids = [...new Set(items.flatMap(item => item.owner ? [item.owner] : []))];
+  const owners = ids.length ? await models.users.find({ _id: { $in: ids } }).select(ownerFields) : [];
+  const byId = new Map(owners.map(user => [user.id, user]));
+  return Promise.all(items.map(async item => {
+    const row = serialize(item, byId.get(item.owner) ?? null, states.get(item.id));
+    if (previews && row.cover) row.cover = await thumbnail(row.cover);
+    return row;
+  }));
 }
 
 export async function serializeDocuments(items: Document[]) {
@@ -66,6 +80,6 @@ export async function serializeDocuments(items: Document[]) {
   const claims = physicalIds.length ? await models.deals.find({
     doc: { $in: physicalIds }, status: { $in: ['requested', 'scheduled', 'waiting', 'completed'] },
   }).select('doc status').lean() : [];
-  const states = new Map(claims.map(c => [c.doc, c.status]));
-  return Promise.all(items.map(item => serialize(item, states.get(item.id) || undefined)));
+  const states = new Map(claims.map(c => [c.doc!, c.status ?? undefined]));
+  return serializeBatch(items, false, states);
 }

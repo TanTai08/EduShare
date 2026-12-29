@@ -5,7 +5,7 @@ import { auth } from '../../middlewares/auth.js';
 import { fail } from '../../middlewares/errors.js';
 import { image, objectId, text } from '../../validation.js';
 import { educationSchema, validateEducation } from '../academic/selection.js';
-import { findAvailableDocuments, serializeDoc } from '../documents/service.js';
+import { findAvailableDocuments, serializeBatch } from '../documents/service.js';
 import { privateUser, publicUser } from './profile.js';
 
 const router = Router();
@@ -56,7 +56,7 @@ router.get('/users/:id', async (req, res) => {
   const [deals, authors, books] = await Promise.all([
     models.deals.find({ _id: { $in: reviews.map(item => item.deal) } }).select('doc qrVerifiedAt'),
     models.users.find({ _id: { $in: reviews.map(item => item.from) } }).select('name schoolId customSchool'),
-    Promise.all(available.slice(0, 30).map(item => serializeDoc(models.docs.hydrate(item)))),
+    serializeBatch(available.slice(0, 30).map(item => models.docs.hydrate(item))),
   ]);
   const docs = await models.docs.find({ _id: { $in: deals.map(item => item.doc) } }).select('title');
   const titles = new Map(docs.map(item => [item.id, item.title]));

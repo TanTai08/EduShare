@@ -267,7 +267,7 @@ function ForYou({ api, region, cardWidth, onOpen, cardLocation, onCollection }: 
   api: Api; region: string; cardWidth: number; onOpen: (item: Listing, batch?: string) => void; cardLocation: (item: Listing) => string;
 }) {
   const { data } = useFeature<{ batch: string; items: Suggested[] }>(api,
-    '/recommendations' + (region ? '?region=' + encodeURIComponent(region) : ''));
+    '/recommendations?preview=1' + (region ? '&region=' + encodeURIComponent(region) : ''));
 
   const [hidden, setHidden] = useState<string[]>([]);
   const [error, setError] = useState('');

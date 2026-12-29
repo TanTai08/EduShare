@@ -9,7 +9,7 @@ import { models } from '../../models.js';
 import { objectId } from '../../validation.js';
 import { schoolIdsInRegion } from '../academic/catalog.js';
 import { discoveryOwnerRatings } from '../documents/discovery.js';
-import { serializeDoc } from '../documents/service.js';
+import { serializeBatch } from '../documents/service.js';
 import { privateUser, type User } from '../users/profile.js';
 import { recommend } from './relevance.js';
 import { type Signal } from './rank.js';
@@ -88,13 +88,18 @@ router.get('/recommendations', async (req, res) => {
     id: String(source._id), title: source.title || '', subject: source.subject || '',
   } : undefined).slice(0, source ? 5 : 10);
   const records = await models.docs.find({ status: 'approved', _id: { $in: top.map(t => t.id) } });
-  const ratings = await discoveryOwnerRatings(records.flatMap(d => d.owner ? [d.owner] : []));
-  const rows = top.filter(t => records.some(d => d.id === t.id));
+  const [ratings, listings] = await Promise.all([
+    discoveryOwnerRatings(records.flatMap(d => d.owner ? [d.owner] : [])),
+    serializeBatch(records, req.query.preview === '1'),
+  ]);
+  const byId = new Map(listings.map(row => [row.id, row]));
+  const rows = top.filter(t => byId.has(t.id));
   const batch = !source && rows.length ? await models.suggestions.create({ user: user.id, rows: rows.map(t => ({ doc: t.id, x: t.x })) }) : null;
-  res.set('Cache-Control', 'private, no-store').json({ batch: batch?.id, items: await Promise.all(rows.map(async t => {
-    const d = records.find(doc => doc.id === t.id)!;
-    return { ...await serializeDoc(d), ownerRating: ratings.get(d.owner!), reason: t.reason };
-  })) });
+  const itemsWithReasons = rows.map(t => {
+    const listing = byId.get(t.id)!;
+    return { ...listing, ownerRating: ratings.get(listing.owner?.id ?? ''), reason: t.reason };
+  });
+  res.set('Cache-Control', 'private, no-store').json({ batch: batch?.id, items: itemsWithReasons });
 });
 
 router.post('/recommendations/events', async (req, res) => {

@@ -10,7 +10,7 @@ import { academicRegions, documentFileFormat, listingCategories, listingTypes } 
 import { objectId } from '../../validation.js';
 import { schoolIdsInRegion } from '../academic/catalog.js';
 import type { User } from '../users/profile.js';
-import { findAvailableDocuments, listingCategoryExpression, serializeDoc, serializeDocuments } from './service.js';
+import { findAvailableDocuments, listingCategoryExpression, serializeDoc, serializeBatch, serializeDocuments } from './service.js';
 import { storeMedia } from '../media/storage.js';
 import { listing, listingInput } from './validation.js';
 import { sendDocumentFile } from './download.js';
@@ -60,14 +60,17 @@ router.get('/documents', async (req, res) => {
     match.$and = [...scopeFilters, ...filters];
   }
   const documents = await findAvailableDocuments(match, query.limit, undefined, await discoveryRanking(query), query.offset);
-  const ratings = query.sort && query.sort !== 'reputation'
-    ? await discoveryOwnerRatings(documents.flatMap(doc => doc.owner ? [doc.owner] : []))
-    : undefined;
-  res.json(await Promise.all(documents.map(async doc => {
+  const [rows, ratings] = await Promise.all([
+    serializeBatch(documents.map(doc => models.docs.hydrate(doc)), req.query.preview === '1'),
+    query.sort && query.sort !== 'reputation'
+      ? discoveryOwnerRatings(documents.flatMap(doc => doc.owner ? [doc.owner] : []))
+      : undefined,
+  ]);
+  res.json(rows.map((row, index) => {
+    const doc = documents[index];
     const rating = doc.ownerRating ?? (doc.owner ? ratings?.get(doc.owner) : undefined);
-    const listing = await serializeDoc(models.docs.hydrate(doc));
-    return typeof rating === 'number' ? { ...listing, ownerRating: rating } : listing;
-  })));
+    return typeof rating === 'number' ? { ...row, ownerRating: rating } : row;
+  }));
 });
 // Resolve the device's recent IDs in one request, keeping the most recently viewed first.
 router.get('/documents/viewed', async (req, res) => {

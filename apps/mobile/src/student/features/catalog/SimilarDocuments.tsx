@@ -11,7 +11,7 @@ export function SimilarDocuments({ api, doc, viewerId, catalog, desktopWidth, sa
 }) {
   const personal = viewerId && !doc.id.startsWith('sample');
   const { data } = useFeature<{ batch?: string; items: Listing[] }>(api,
-    personal ? '/recommendations?similar=' + encodeURIComponent(doc.id) : '');
+    personal ? '/recommendations?preview=1&similar=' + encodeURIComponent(doc.id) : '');
   const subject = doc.subject.trim().toLowerCase();
   const items = personal ? data?.items : catalog.filter(item => item.id !== doc.id && subject &&
     item.subject.trim().toLowerCase() === subject && !item.fulfilled && !item.reservation);

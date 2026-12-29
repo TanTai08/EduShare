@@ -290,3 +290,23 @@ test('automatic review uses inclusive bands and holds warnings for admin',()=>{
   assert.equal(riskTier(19,true),1);
   assert.equal(riskTier(NaN,false),1);
 });
+
+test('cover previews are bounded and preserve remote, small and malformed covers', async () => {
+  const { thumbnail } = await import('../src/modules/documents/thumbnail.js');
+  const { createCanvas, loadImage } = await import('@napi-rs/canvas');
+  const canvas = createCanvas(600, 800);
+  const ctx = canvas.getContext('2d');
+  for (let i = 0; i < 800; i++) {
+    ctx.fillStyle = i % 2 ? '#383838' : '#dddddd';
+    ctx.fillRect(0, i, 600, 1);
+  }
+  const original = canvas.toDataURL('image/jpeg');
+  const [a,b] = await Promise.all([thumbnail(original), thumbnail(original)]);
+  assert.equal(a, b);
+  assert.ok(a.length < original.length);
+  const image = await loadImage(Buffer.from(a.split(',')[1], 'base64'));
+  assert.deepEqual([image.width, image.height], [300, 400]);
+  for (const value of ['https://example.org/cover.jpg', 'data:image/png;base64,AA==', 'data:image/jpeg;base64,' + 'A'.repeat(9000)]) {
+    assert.equal(await thumbnail(value), value);
+  }
+});

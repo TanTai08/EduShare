@@ -64,9 +64,6 @@ export const models = {
     doc: { type: String, unique: true }, pages: [{ _id: false, page: Number, text: String }],
     pageCount: Number, paginationVersion: Number, summary: [String],
   }, { timestamps: true })),
-  swapPreferences: mongoose.model('SwapPreference', new Schema({
-    user: { type: String, unique: true }, have: String, want: String, wants: [String],
-  }, { timestamps: true })),
   swapOffers: mongoose.model('SwapOffer', new Schema({
     region: String, members: [String], accepted: [String], verified: [String], status: String, qrMode: Boolean,
     handoffCodes: { type: [{ _id: false, owner: String, hash: String, expires: Date }], select: false },
