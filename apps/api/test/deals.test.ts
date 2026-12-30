@@ -1,3 +1,4 @@
+// Kiểm thử đặt lịch, giao nhận và các trạng thái giao dịch.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { formatAppointment, nextAppointment, pastAppointmentMessage } from '../../../packages/contracts/appointment.js';

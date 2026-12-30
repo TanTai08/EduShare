@@ -1,3 +1,4 @@
+// Tổng hợp thông báo kiểm duyệt, tin nhắn và giao dịch của người dùng.
 import { visibleFeedback } from '../moderation/feedback.js';
 import { Router } from 'express';
 import { models } from '../../models.js';

@@ -1,3 +1,4 @@
+// Phân tích câu hỏi, tìm từ khóa tài liệu và hướng dẫn sử dụng EduShare.
 import { handoffDailyRewardLimit, pdfDailyRewardLimit, pdfRewardBands, pdfUploadMaxMb, pointsShareReward,
   standardHandoffReward, type AssistantSource } from '../../../../../packages/contracts/index.js';
 

@@ -1,3 +1,4 @@
+// Hiển thị bộ lọc khu vực, trường và thời gian cho quản trị viên.
 import {RangeCalendar} from './PeriodSelect';
 import {periods,timeLabel} from './dateSelection';
 import { listingLabels } from '../../../../packages/contracts';

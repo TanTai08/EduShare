@@ -1,3 +1,4 @@
+// Kết nối Socket.IO và gửi sự kiện thời gian thực đến người dùng.
 import type { Server } from 'node:http';
 import type { Request } from 'express';
 import { Server as SocketServer } from 'socket.io';

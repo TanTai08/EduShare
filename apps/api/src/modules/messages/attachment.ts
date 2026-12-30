@@ -1,3 +1,4 @@
+// Kiểm tra và chuẩn bị tệp đính kèm tin nhắn.
 import { imageSize } from 'image-size';
 import { z } from 'zod';
 import { chatAttachmentMaxBytes, type ChatAttachment } from '../../../../../packages/contracts/index.js';

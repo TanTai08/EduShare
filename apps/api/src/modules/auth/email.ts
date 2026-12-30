@@ -1,3 +1,4 @@
+// Kiểm tra tên miền email và gửi mã đặt lại mật khẩu qua Gmail.
 import { Resolver } from 'node:dns/promises';
 import { createTransport } from 'nodemailer';
 import { fail } from '../../middlewares/errors.js';

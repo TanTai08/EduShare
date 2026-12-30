@@ -1,3 +1,4 @@
+// Tải và cập nhật tài liệu trong thư viện cá nhân.
 import { useEffect, useRef, useState } from 'react';
 import type { Api } from '../../../services/api';
 import { emptyLibrary, type LibraryData, type Page } from '../../models';

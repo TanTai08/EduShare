@@ -1,3 +1,4 @@
+// Hiển thị thống kê thành viên và tài liệu theo trường.
 import { ListEnd, useFeed } from './InfiniteList';
 import {PeriodSelect} from './PeriodSelect';
 import {type Period,periodQuery,timeLabel} from './dateSelection';

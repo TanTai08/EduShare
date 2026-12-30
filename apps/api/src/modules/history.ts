@@ -1,3 +1,4 @@
+// Phân trang lịch sử bằng mốc thời gian và mã bản ghi trước đó.
 import { objectId } from '../validation.js';
 import { fail } from '../middlewares/errors.js';
 

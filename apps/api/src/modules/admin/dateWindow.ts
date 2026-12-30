@@ -1,3 +1,4 @@
+// Xác định khoảng thời gian lọc dữ liệu quản trị theo giờ Việt Nam.
 import { z } from 'zod';
 
 const day = 86400000;

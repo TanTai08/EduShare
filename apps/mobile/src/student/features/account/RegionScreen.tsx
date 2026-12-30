@@ -1,3 +1,4 @@
+// Chọn khu vực để tìm tài liệu và giao nhận.
 import { palette } from '../../palette';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';

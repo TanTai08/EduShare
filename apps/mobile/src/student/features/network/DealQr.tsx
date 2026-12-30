@@ -1,3 +1,4 @@
+// Hiển thị mã QR để người nhận xác nhận giao dịch.
 import { palette } from '../../palette';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';

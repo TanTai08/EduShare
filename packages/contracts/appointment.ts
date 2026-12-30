@@ -1,3 +1,4 @@
+// Chia sẻ quy tắc thời gian đặt lịch giữa ứng dụng và máy chủ.
 export type Appointment = { year: number; month: number; day: number; hour: number; minute: number };
 
 export const minuteMs = 60_000;

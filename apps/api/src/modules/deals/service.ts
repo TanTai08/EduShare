@@ -1,3 +1,4 @@
+// Chốt hoặc hủy lịch, xác minh QR và xử lý EduPoints khi giao nhận.
 import { parseAppointment, appointmentTimestamp } from '../../../../../packages/contracts/appointment.js';
 import { createHash, randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';

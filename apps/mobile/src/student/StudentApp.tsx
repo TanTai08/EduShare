@@ -1,3 +1,4 @@
+// Điều phối màn hình sinh viên và mở giao diện quản trị theo quyền tài khoản.
 import { useAuthForm } from './features/account/useAuthForm';
 import { useLibrary } from './features/account/useLibrary';
 import { useCatalog } from './features/catalog/useCatalog';

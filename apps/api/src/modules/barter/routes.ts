@@ -1,3 +1,4 @@
+// Xử lý đề nghị đổi sách cũ và hướng dẫn dùng EduPoints cho giao dịch mới.
 import { Router } from 'express';
 import { barterListingTypes } from '../../../../../packages/contracts/index.js';
 import mongoose from 'mongoose';

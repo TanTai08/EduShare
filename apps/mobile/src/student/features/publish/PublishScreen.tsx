@@ -1,3 +1,4 @@
+// Hiển thị biểu mẫu đăng mới hoặc chỉnh sửa tài liệu.
 import { palette } from '../../palette';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, View, type TextInputProps } from 'react-native';

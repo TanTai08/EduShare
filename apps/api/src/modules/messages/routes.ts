@@ -1,3 +1,4 @@
+// Quản lý hội thoại, gửi tin nhắn, đánh dấu đã đọc và thông báo thay đổi.
 import { Router } from 'express';
 import { z } from 'zod';
 import { models } from '../../models.js';

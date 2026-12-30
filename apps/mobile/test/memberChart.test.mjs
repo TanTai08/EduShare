@@ -1,3 +1,4 @@
+// Kiểm thử dữ liệu biểu đồ thành viên.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { memberChart } from '../src/admin/memberChart.ts';

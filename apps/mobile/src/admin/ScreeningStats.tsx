@@ -1,3 +1,4 @@
+// Hiển thị các chỉ số đánh giá kiểm duyệt AI.
 import { View } from 'react-native';
 import { Text } from '../components/Typography';
 import { useData } from './data';

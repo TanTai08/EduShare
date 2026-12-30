@@ -1,3 +1,4 @@
+// Xử lý lựa chọn ngày và khoảng thời gian trên trang quản trị.
 export type Period = { period?: string; from?: string; to?: string };
 export const periods = [
   { id: '', name: 'Toàn thời gian' },

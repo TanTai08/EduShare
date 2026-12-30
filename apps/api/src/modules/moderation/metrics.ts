@@ -1,3 +1,4 @@
+// Tổng hợp chỉ số đánh giá chất lượng kiểm duyệt.
 import type { ClientSession } from 'mongoose';
 import { models } from '../../models.js';
 import { dateWindow } from '../admin/dateWindow.js';

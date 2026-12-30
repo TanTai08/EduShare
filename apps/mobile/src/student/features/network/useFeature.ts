@@ -1,3 +1,4 @@
+// Quản lý trạng thái tải dữ liệu, thực hiện thao tác và báo lỗi API.
 import { useEffect, useState } from 'react';
 import type { Api } from '../../../services/api';
 

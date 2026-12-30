@@ -1,3 +1,4 @@
+// Thiết lập bố cục gốc cho các màn hình Expo Router.
 import { useFonts } from 'expo-font';
 import { fonts } from '../src/components/Typography';
 import { Stack } from 'expo-router';

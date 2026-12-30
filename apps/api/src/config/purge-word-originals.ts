@@ -1,3 +1,4 @@
+// Dọn các tệp Word gốc sau khi chuyển đổi tài liệu.
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { parseArgs } from 'node:util';

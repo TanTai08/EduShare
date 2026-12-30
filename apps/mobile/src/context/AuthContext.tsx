@@ -1,3 +1,4 @@
+// Quản lý phiên đăng nhập và chia sẻ trạng thái xác thực giữa các màn hình.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { EducationSelection, SessionUser } from '../../../../packages/contracts';

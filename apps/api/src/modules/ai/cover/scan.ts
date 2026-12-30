@@ -1,3 +1,4 @@
+// Dùng Gemini đọc ảnh bìa để gợi ý tên tài liệu, môn học, mô tả và phân loại.
 import { imageSize } from 'image-size';
 import { z } from 'zod';
 import { bookListingCategory, listingTextFields, photoListingCategory, type CoverSuggestion } from '../../../../../../packages/contracts/index.js';

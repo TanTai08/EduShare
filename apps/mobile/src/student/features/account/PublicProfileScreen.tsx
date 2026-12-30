@@ -1,3 +1,4 @@
+// Xem hồ sơ công khai và đánh giá của người đăng.
 import { palette } from '../../palette';
 import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Typography';

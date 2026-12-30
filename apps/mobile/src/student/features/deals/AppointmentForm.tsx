@@ -1,3 +1,4 @@
+// Nhập địa điểm và thời gian hẹn giao nhận tài liệu.
 import { palette } from '../../palette';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/Typography';

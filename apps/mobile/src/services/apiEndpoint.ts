@@ -1,3 +1,4 @@
+// Xác định địa chỉ máy chủ API theo môi trường chạy ứng dụng.
 type EndpointOptions = {
   configured?: string;
   platform: string;

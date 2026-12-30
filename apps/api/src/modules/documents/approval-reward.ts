@@ -1,3 +1,4 @@
+// Xét thưởng EduPoints cho tài liệu PDF được duyệt.
 import { createHash } from 'node:crypto';
 import type mongoose from 'mongoose';
 import { PDFParse } from 'pdf-parse';

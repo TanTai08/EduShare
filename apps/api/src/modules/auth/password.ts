@@ -1,3 +1,4 @@
+// Băm mật khẩu bằng scrypt và kiểm tra mật khẩu khi đăng nhập.
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 

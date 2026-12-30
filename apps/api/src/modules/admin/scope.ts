@@ -1,3 +1,4 @@
+// Xác định phạm vi dữ liệu quản trị theo các bộ lọc.
 import { Types } from 'mongoose';
 import { z } from 'zod';
 import { models } from '../../models.js';

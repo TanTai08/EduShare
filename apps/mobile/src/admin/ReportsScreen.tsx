@@ -1,3 +1,4 @@
+// Xem minh chứng và xử lý báo cáo vi phạm.
 import { ListEnd, type Feed } from './InfiniteList';
 import type { ReactNode } from 'react';
 import { Image,Pressable,View } from 'react-native';

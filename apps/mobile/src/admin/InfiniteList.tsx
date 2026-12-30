@@ -1,3 +1,4 @@
+// Tải thêm dữ liệu khi cuộn danh sách quản trị.
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View, useWindowDimensions } from 'react-native';
 import type { Api, Page } from './models';

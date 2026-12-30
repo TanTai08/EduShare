@@ -1,3 +1,4 @@
+// Hiển thị thông tin và thao tác trên từng bài trong danh sách duyệt.
 import { Pressable, View } from 'react-native';
 import { Text } from '../components/Typography';
 import { type Post, date, dateTime, price } from './models';

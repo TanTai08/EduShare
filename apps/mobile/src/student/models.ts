@@ -1,3 +1,4 @@
+// Khai báo kiểu dữ liệu dùng chung cho giao diện sinh viên.
 import type { AssistantSource, ChatAttachment, Listing, PublicUser, SessionUser } from '../../../../packages/contracts';
 
 export type LibraryData = { rows: Listing[]; saved: string[]; recent: string[]; acquired: string[] };

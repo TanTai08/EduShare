@@ -1,3 +1,4 @@
+// Khai báo kiểu dữ liệu cho các màn hình quản trị.
 import type { Listing, PublicUser } from '../../../../packages/contracts';
 
 export type { Api } from '../services/api';

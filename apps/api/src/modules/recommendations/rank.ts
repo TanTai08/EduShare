@@ -1,3 +1,4 @@
+// Xếp hạng tài liệu bằng TF-IDF, độ tương đồng và trọng số hành vi.
 export type Item = {
   id: string; title: string; subject: string; description?: string | null;
   school?: string | null; major?: string | null; downloads?: number | null;

@@ -1,3 +1,4 @@
+// Khai báo các mục điều hướng của trang quản trị.
 import type { IconName } from './ui';
 
 type Tab = 'overview' | 'posts' | 'users' | 'reports' | 'stats' | 'screen' | 'policy' | 'ledger' | 'transactions';

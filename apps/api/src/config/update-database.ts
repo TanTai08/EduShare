@@ -1,3 +1,4 @@
+// Cập nhật cơ sở dữ liệu và danh mục học thuật theo cấu hình hiện tại.
 import mongoose from 'mongoose';
 import { parseArgs } from 'node:util';
 import { connectDatabase } from './database.js';

@@ -1,3 +1,4 @@
+// Tải và cập nhật lịch sử giao dịch của sinh viên.
 import { useState } from 'react';
 import type { Deal } from '../../models';
 import type { Api } from '../../../services/api';

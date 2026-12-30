@@ -1,3 +1,4 @@
+// Tra cứu lịch sử EduPoints theo loại biến động và khoảng thời gian.
 import { Router } from 'express';
 import { models } from '../../models.js';
 import { auth } from '../../middlewares/auth.js';

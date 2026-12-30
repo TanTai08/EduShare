@@ -1,3 +1,4 @@
+// Khai báo bảng màu dùng cho giao diện sinh viên.
 import { palette as workspace } from '../components/workspacePalette';
 
 export const palette = {

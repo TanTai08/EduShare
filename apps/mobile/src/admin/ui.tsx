@@ -1,3 +1,4 @@
+// Cung cấp các thành phần giao diện dùng chung trong trang quản trị.
 import { PanelGradient } from '../student/ui';
 import { palette } from '../components/workspacePalette';
 import type { ComponentProps, ReactNode } from 'react';

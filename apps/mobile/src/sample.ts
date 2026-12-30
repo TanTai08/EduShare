@@ -1,3 +1,4 @@
+// Khai báo danh sách tài liệu minh họa cho giao diện.
 import type { Listing } from '../../../packages/contracts';
 
 export const sample: Listing[] = [

@@ -1,3 +1,4 @@
+// Tính độ tương đồng, phát hiện trang lặp và chấm điểm rủi ro.
 import { createHash } from 'node:crypto';
 import { pdfPageFingerprint } from '../documents/approval-reward.js';
 

@@ -1,3 +1,4 @@
+// Quản lý bản nháp bài đăng và điền thông tin từ ảnh bìa bằng AI.
 import { useRef, useState } from 'react';
 import { listingTextFields, listingTextKeys, type CoverSuggestion, type ListingTextField, type ListingType } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';

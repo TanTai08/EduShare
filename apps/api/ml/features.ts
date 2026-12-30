@@ -1,3 +1,4 @@
+// Tính đặc trưng xếp hạng cho từng phiên mô phỏng bằng thuật toán của ứng dụng.
 // Reuse the app's exact feature definitions. The labels update history only after scoring.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { baseline, rank, type Item, type Signal } from '../src/modules/recommendations/rank.js';

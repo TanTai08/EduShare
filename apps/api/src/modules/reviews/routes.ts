@@ -1,3 +1,4 @@
+// Ghi nhận đánh giá từ 1 đến 5 sao sau khi hoàn tất giao dịch.
 import { Router } from 'express';
 import { z } from 'zod';
 import { models } from '../../models.js';

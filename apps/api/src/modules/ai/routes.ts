@@ -1,3 +1,4 @@
+// Tiếp nhận yêu cầu quét bìa và trả lời câu hỏi dựa trên danh mục tài liệu.
 import { Router } from 'express';
 import { z } from 'zod';
 import { isPublishedListingType, listingTypes, pdfListingCategory, type AssistantSource } from '../../../../../packages/contracts/index.js';

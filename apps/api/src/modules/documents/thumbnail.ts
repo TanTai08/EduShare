@@ -1,3 +1,4 @@
+// Tạo và lưu tạm ảnh thu nhỏ cho danh sách tài liệu.
 import { createHash } from 'node:crypto';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { imageSize } from 'image-size';

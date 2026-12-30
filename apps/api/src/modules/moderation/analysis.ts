@@ -1,3 +1,4 @@
+// Phân tích PDF, ảnh bìa và nội dung bài đăng để phát hiện trùng lặp và rủi ro.
 import { coverGrid, similarCover } from './cover.js';
 import { PDFParse } from 'pdf-parse';
 import { z } from 'zod';

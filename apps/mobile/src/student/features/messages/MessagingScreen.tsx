@@ -1,3 +1,4 @@
+// Hiển thị hội thoại và gửi tin nhắn giữa sinh viên.
 import { palette } from '../../palette';
 import { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';

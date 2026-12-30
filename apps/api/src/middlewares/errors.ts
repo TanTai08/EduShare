@@ -1,3 +1,4 @@
+// Xử lý ngoại lệ và trả mã lỗi HTTP cho ứng dụng.
 import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
 

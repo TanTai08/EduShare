@@ -1,3 +1,4 @@
+// Theo dõi các tài liệu sinh viên đã xem gần đây.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const key = (user?: string) => 'edushare:viewed:' + (user || 'guest');

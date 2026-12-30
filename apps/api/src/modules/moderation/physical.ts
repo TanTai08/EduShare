@@ -1,3 +1,4 @@
+// Chặn bài đăng bản in trùng ảnh hoặc trùng tên và loại của cùng người đăng.
 import type { ClientSession } from 'mongoose';
 import { listingCategory, type ListingType } from '../../../../../packages/contracts/index.js';
 import { fail } from '../../middlewares/errors.js';

@@ -1,3 +1,4 @@
+// Xử lý hàng đợi kiểm duyệt nền và xét điều kiện tự động duyệt bài.
 import { recordRun } from './metrics.js';
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';

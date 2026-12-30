@@ -1,3 +1,4 @@
+// Khai báo các tài khoản dùng để thử nghiệm EduShare.
 export const accounts = [
   { email: 'demo.danang@edushare.example', name: 'Nguyễn Minh Anh', schoolId: 'vku' },
   { email: 'demo.buyer@edushare.example', name: 'Trần Lan Phương', schoolId: 'dut' },

@@ -1,3 +1,4 @@
+// Đọc tệp tài liệu được chọn để chuẩn bị đăng bài.
 import { documentFileFormat, hasPdfHeader, pdfHeaderSearchBytes, pdfUploadMaxBase64, pdfUploadMaxBytes, pdfUploadMaxMb } from '../../../../../../packages/contracts';
 import { Platform } from 'react-native';
 import { File } from 'expo-file-system';

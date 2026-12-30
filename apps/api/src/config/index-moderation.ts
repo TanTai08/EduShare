@@ -1,3 +1,4 @@
+// Lập chỉ mục PDF đã duyệt để phát hiện nội dung trùng lặp.
 import mongoose from 'mongoose';
 import { connectDatabase } from './database.js';
 import { models } from '../models.js';

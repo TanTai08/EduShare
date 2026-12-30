@@ -1,3 +1,4 @@
+// Cung cấp API xem và cập nhật thông tin người dùng.
 import { Router } from 'express';
 import { z } from 'zod';
 import { models } from '../../models.js';

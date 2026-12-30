@@ -1,3 +1,4 @@
+# Kiểm thử quy trình thực nghiệm và đánh giá gợi ý.
 import unittest
 from generate_dataset import generate
 from train import split

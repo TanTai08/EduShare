@@ -1,3 +1,4 @@
+// Hiển thị kết quả kiểm duyệt AI, cấu hình chính sách và yêu cầu quét lại.
 import { ListEnd, useFeed } from './InfiniteList';
 import type { Confirm } from './navigation';
 import { useState } from 'react';

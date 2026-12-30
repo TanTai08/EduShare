@@ -1,3 +1,4 @@
+// Quản lý dữ liệu và trạng thái tìm kiếm trong danh mục tài liệu.
 import { useEffect, useRef, useState } from 'react';
 import type { DiscoveryFilters, Listing, PublishedListingType, SessionUser, listingCategories } from '../../../../../../packages/contracts';
 import type { Api } from '../../../services/api';

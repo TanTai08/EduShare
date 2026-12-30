@@ -1,3 +1,4 @@
+// Định nghĩa schema, model và chỉ mục MongoDB bằng Mongoose.
 import mongoose, { Schema } from 'mongoose';
 
 export const models = {

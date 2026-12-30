@@ -1,3 +1,4 @@
+// Dùng camera quét mã QR để xác nhận giao nhận tài liệu.
 import { useState } from 'react';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Button } from '../../ui';

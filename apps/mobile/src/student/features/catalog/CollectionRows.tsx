@@ -1,3 +1,4 @@
+// Hiển thị các hàng tài liệu trong bộ sưu tập.
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { Listing } from '../../../../../../packages/contracts';

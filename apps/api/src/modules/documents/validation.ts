@@ -1,3 +1,4 @@
+// Kiểm tra các trường thông tin khi đăng hoặc chỉnh sửa tài liệu.
 import { z } from 'zod';
 import {
   documentFileFormat, isListingPdfUrl, listingCategory, listingPriceError, listingTextError,

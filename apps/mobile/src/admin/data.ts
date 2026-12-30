@@ -1,3 +1,4 @@
+// Tải và làm mới dữ liệu dùng chung cho các màn hình quản trị.
 import { useEffect, useState } from 'react';
 import type { Api } from './models';
 import type { Resource } from './screenParts';

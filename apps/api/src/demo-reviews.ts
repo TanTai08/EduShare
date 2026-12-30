@@ -1,3 +1,4 @@
+// Bổ sung đánh giá giao dịch và chuẩn hóa bình luận thử nghiệm.
 import { communityDemoId, communityDemoRegions, demoId } from './demo-fixtures.js';
 import { models } from './models.js';
 

@@ -1,3 +1,4 @@
+// Quản lý yêu cầu đặt lịch, giao nhận và đánh giá giao dịch.
 import { palette } from '../../palette';
 import { useState } from 'react';
 import { type Appointment, appointmentTimestamp, formatAppointment, parseAppointment } from '../../../../../../packages/contracts/appointment';

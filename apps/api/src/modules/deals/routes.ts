@@ -1,3 +1,4 @@
+// Tiếp nhận yêu cầu đặt lịch, đổi giờ, cấp mã QR và xác nhận giao nhận.
 import { Router } from 'express';
 import { z } from 'zod';
 import { models } from '../../models.js';

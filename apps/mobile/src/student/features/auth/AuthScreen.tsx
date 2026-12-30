@@ -1,3 +1,4 @@
+// Hiển thị biểu mẫu đăng nhập, đăng ký và khôi phục mật khẩu.
 import { palette } from '../../palette';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Modal, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';

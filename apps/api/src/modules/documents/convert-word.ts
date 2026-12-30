@@ -1,3 +1,4 @@
+// Chuyển tài liệu Word sang PDF để đọc trên ứng dụng.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';

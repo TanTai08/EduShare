@@ -1,3 +1,4 @@
+// Chọn và chuẩn bị ảnh hoặc tệp gửi kèm tin nhắn.
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';

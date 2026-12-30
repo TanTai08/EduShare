@@ -1,3 +1,4 @@
+// Tạo báo cáo vi phạm và tài khoản hạn chế, đã khóa để thử trang quản trị.
 import type { danangBooks } from './danang-books.js';
 import { demoId } from './demo-fixtures.js';
 import { models } from './models.js';

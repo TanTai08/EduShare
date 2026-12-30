@@ -1,3 +1,4 @@
+// Xử lý ngày giờ và quy tắc đặt lịch giao nhận trên giao diện.
 import type { Appointment } from '../../../../../../packages/contracts/appointment';
 
 export type CalendarMonth = Pick<Appointment, 'year' | 'month'>;

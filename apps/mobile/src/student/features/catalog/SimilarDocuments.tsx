@@ -1,3 +1,4 @@
+// Gợi ý tài liệu cùng môn hoặc chủ đề với tài liệu đang xem.
 import { View } from 'react-native';
 import type { Listing } from '../../../../../../packages/contracts';
 import { Text } from '../../../components/Typography';

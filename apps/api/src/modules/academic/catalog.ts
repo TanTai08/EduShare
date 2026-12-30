@@ -1,3 +1,4 @@
+// Kết hợp danh mục trường, ngành toàn quốc đi kèm ứng dụng với dữ liệu MongoDB.
 import { readFileSync } from 'node:fs';
 import { Schema, model } from 'mongoose';
 import { z } from 'zod';

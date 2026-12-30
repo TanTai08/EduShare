@@ -1,3 +1,4 @@
+// Kiểm tra tài liệu khả dụng và chuẩn bị dữ liệu bài đăng trả về ứng dụng.
 import { visibleFeedback } from '../moderation/feedback.js';
 import type { InferSchemaType, PipelineStage, Types } from 'mongoose';
 import { bookCategoryAliases, bookListingCategory, listingCategory, listingTypes, pdfListingCategory, photoListingCategory, publishedListingTypes, type ListingType } from '../../../../../packages/contracts/index.js';

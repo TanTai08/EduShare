@@ -1,3 +1,4 @@
+// Tra cứu người dùng và thay đổi trạng thái tài khoản.
 import { ListEnd, type Feed } from './InfiniteList';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';

@@ -1,3 +1,4 @@
+// Hiển thị danh sách thông báo của sinh viên.
 import { Pressable, View } from 'react-native';
 import { Text } from '../../../components/Typography';
 import { status, type Deal, type ModerationNotice } from '../../models';

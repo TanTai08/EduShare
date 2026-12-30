@@ -1,3 +1,4 @@
+// Kiểm thử tính nhất quán giữa số dư EduPoints và sổ điểm.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';

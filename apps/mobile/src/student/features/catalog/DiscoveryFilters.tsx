@@ -1,3 +1,4 @@
+// Chọn điều kiện lọc và sắp xếp tài liệu trên trang khám phá.
 import { palette } from '../../palette';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';

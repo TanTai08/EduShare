@@ -1,3 +1,4 @@
+// Định dạng bố cục và các thành phần trên màn hình sinh viên.
 import { StyleSheet } from 'react-native';
 import { palette } from './Workspace';
 

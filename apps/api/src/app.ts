@@ -1,3 +1,4 @@
+// Khởi tạo Express, đăng ký middleware và các tuyến API của EduShare.
 import express from 'express';
 import cors from 'cors';
 import { pdfUploadMaxBase64 } from '../../../packages/contracts/index.js';

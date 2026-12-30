@@ -1,3 +1,4 @@
+// Định dạng văn bản và phông chữ dùng chung trong ứng dụng.
 import type { ComponentPropsWithRef } from 'react';
 import { StyleSheet, Text as NativeText, TextInput as NativeInput, type StyleProp, type TextStyle } from 'react-native';
 import { isLoaded } from 'expo-font';

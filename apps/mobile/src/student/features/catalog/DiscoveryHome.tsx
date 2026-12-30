@@ -1,3 +1,4 @@
+// Hiển thị trang chủ, mục Dành cho bạn và các danh sách tài liệu.
 import { UnreadBadge, type Counts } from '../account/Unread';
 import { SeeAll, PriceBadge, SellerRating, type Collection } from './CollectionRows';
 import { ListingTile, MobileShelf, CatalogCategories, RecentViews } from './MobileShelf';

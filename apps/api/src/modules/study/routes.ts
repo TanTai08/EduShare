@@ -1,3 +1,4 @@
+// Cung cấp API đọc trang, lấy thông tin và tóm tắt tài liệu.
 import { Router } from 'express';
 import { z } from 'zod';
 import { models } from '../../models.js';

@@ -1,3 +1,4 @@
+// Khai báo bảng màu cho giao diện làm việc.
 // Shared by student and admin screens on web and native.
 const yellow = '#FFCA28';
 const ink = '#1C1C1C';

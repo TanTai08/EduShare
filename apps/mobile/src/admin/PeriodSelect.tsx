@@ -1,3 +1,4 @@
+// Chọn khoảng thời gian xem dữ liệu quản trị.
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Typography';

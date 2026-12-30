@@ -1,3 +1,4 @@
+// Khai báo sách theo ngành cho bộ dữ liệu thử nghiệm tại Đà Nẵng.
 import { readFileSync } from 'node:fs';
 import { demoId } from './demo-fixtures.js';
 import { findSchool, listMajors } from './modules/academic/catalog.js';

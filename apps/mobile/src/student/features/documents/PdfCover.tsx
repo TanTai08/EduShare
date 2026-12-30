@@ -1,3 +1,4 @@
+// Hiển thị ảnh bìa tài liệu PDF.
 import { palette } from '../../palette';
 import { useState, type ComponentProps } from 'react';
 import { Image, StyleSheet, View,

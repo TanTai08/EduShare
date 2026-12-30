@@ -1,3 +1,4 @@
+// Trích xuất văn bản PDF và tạo bản tóm tắt kèm số trang bằng Gemini.
 import { PDFParse } from 'pdf-parse';
 import { z } from 'zod';
 import { models } from '../../models.js';

@@ -1,3 +1,4 @@
+// Sắp xếp vùng nội dung và điều hướng trong giao diện sinh viên.
 import { UnreadBadge, type Counts } from './features/account/Unread';
 import { palette } from './palette';
 import type { ComponentProps, ReactNode } from 'react';

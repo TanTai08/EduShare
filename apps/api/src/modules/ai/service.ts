@@ -1,3 +1,4 @@
+// Gọi OpenAI để tạo câu trả lời cho trợ lý EduShare.
 import { fail } from '../../middlewares/errors.js';
 
 export async function aiReply(instructions: string, content: object[]) {

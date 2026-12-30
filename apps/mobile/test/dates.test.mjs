@@ -1,3 +1,4 @@
+// Kiểm thử xử lý ngày và khoảng thời gian trên giao diện.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { monthDays, vnToday, offsetDay, periodQuery, timeLabel } from '../src/admin/dateSelection.ts';

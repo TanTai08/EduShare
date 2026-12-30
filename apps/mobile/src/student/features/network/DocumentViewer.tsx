@@ -1,3 +1,4 @@
+// Mở trình đọc tài liệu trên thiết bị di động.
 import { palette } from '../../palette';
 import { WebView } from 'react-native-webview';
 

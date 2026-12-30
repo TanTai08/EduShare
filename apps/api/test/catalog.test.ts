@@ -1,3 +1,4 @@
+// Kiểm thử danh mục trường, ngành và cách đọc dữ liệu tuyển sinh.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { startupError } from '../src/config/startup-error.js';

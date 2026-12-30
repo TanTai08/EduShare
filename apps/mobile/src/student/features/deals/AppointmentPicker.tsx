@@ -1,3 +1,4 @@
+// Chọn ngày và giờ hẹn giao nhận.
 import { palette } from '../../palette';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';

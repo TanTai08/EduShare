@@ -1,3 +1,4 @@
+// Kiểm tra và chuẩn hóa lựa chọn trường, ngành của sinh viên.
 import { z } from 'zod';
 import { academicRegions, customSchoolId, type EducationSelection } from '../../../../../packages/contracts/index.js';
 import { fail } from '../../middlewares/errors.js';

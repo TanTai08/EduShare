@@ -1,3 +1,4 @@
+// Hiển thị và quản lý thông tin tài khoản cá nhân.
 import { palette } from '../../palette';
 import type { ComponentProps } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';

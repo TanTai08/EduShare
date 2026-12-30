@@ -1,3 +1,4 @@
+// Hiển thị chi tiết tài liệu và các thao tác của sinh viên.
 import { palette } from '../../palette';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Typography';

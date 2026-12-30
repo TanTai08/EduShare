@@ -1,3 +1,4 @@
+// Kiểm thử chu kỳ làm mới và gộp yêu cầu đồng bộ.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { coalesce, pollingDelay } from '../src/student/features/network/syncPolicy.ts';

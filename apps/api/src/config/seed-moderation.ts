@@ -1,3 +1,4 @@
+// Tạo dữ liệu kiểm thử cho quy trình kiểm duyệt tài liệu.
 import { readFile } from 'node:fs/promises';
 import mongoose from 'mongoose';
 import { models } from '../models.js';

@@ -1,3 +1,4 @@
+// Xác thực phiên đăng nhập và kiểm tra quyền sinh viên, quản trị viên.
 import type { Request } from 'express';
 import { models } from '../models.js';
 import type { User } from '../modules/users/profile.js';

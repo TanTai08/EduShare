@@ -1,3 +1,4 @@
+// Kiểm thử các luồng nghiệp vụ xuyên suốt ứng dụng.
 import { danangBooks } from '../src/danang-books.js';
 import { seedDanangAdmin } from '../src/danang-admin.js';
 import { createCanvas } from '@napi-rs/canvas';

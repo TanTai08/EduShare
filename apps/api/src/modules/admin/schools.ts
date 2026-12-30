@@ -1,3 +1,4 @@
+// Tổng hợp số thành viên và bài đăng theo trường cho trang quản trị.
 import { dateWindow } from './dateWindow.js';
 import { Router } from 'express';
 import { z } from 'zod';

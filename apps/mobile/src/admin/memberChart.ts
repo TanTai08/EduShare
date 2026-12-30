@@ -1,3 +1,4 @@
+// Chuẩn bị dữ liệu biểu đồ thành viên.
 import type { Stats } from './models';
 
 // Group only the chart. CSV exports keep the API's daily rows.

@@ -1,3 +1,4 @@
+// Cấu hình kiểm duyệt AI, xem kết quả và yêu cầu quét lại tài liệu.
 import { screeningMetrics } from './metrics.js';
 import { adminScope } from '../admin/scope.js';
 import { Router } from 'express';

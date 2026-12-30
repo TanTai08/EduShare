@@ -1,3 +1,4 @@
+// Quản lý câu hỏi, lịch sử hội thoại và phản hồi của trợ lý AI.
 import { useEffect, useState } from 'react';
 import type { AiTurn, Page } from '../../models';
 import type { Api } from '../../../services/api';

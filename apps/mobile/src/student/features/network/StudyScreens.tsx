@@ -1,3 +1,4 @@
+// Hiển thị trình đọc PDF và bản tóm tắt AI có dẫn số trang.
 import { palette } from '../../palette';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';

@@ -1,3 +1,4 @@
+// Khởi tạo tài khoản, tài liệu và giao dịch để thử nghiệm ứng dụng.
 import { accounts } from './demo-accounts.js';
 import { addDemoReviews } from './demo-reviews.js';
 import { randomBytes, scryptSync } from 'node:crypto';

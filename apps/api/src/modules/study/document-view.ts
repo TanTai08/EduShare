@@ -1,3 +1,4 @@
+// Cung cấp trình xem tài liệu và các tài nguyên hiển thị PDF.
 import { randomBytes } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';

@@ -1,3 +1,4 @@
+// Xem lịch sử cộng, trừ và lọc giao dịch EduPoints.
 import { palette } from '../../palette';
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';

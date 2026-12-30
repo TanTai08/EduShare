@@ -1,3 +1,4 @@
+// Hiển thị số lượng mục chưa đọc.
 import { coalesce, pollingDelay } from '../network/syncPolicy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMemo, useEffect, useRef, useState } from 'react';

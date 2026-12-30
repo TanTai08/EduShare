@@ -1,3 +1,4 @@
+// Điều phối các màn hình, bộ lọc và dữ liệu trang quản trị.
 import { ScreeningStats } from './ScreeningStats';
 import { ListScroll, useFeed } from './InfiniteList';
 import {type Period,periodQuery,timeLabel} from './dateSelection';

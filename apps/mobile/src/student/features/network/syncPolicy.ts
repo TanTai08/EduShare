@@ -1,3 +1,4 @@
+// Điều chỉnh chu kỳ làm mới dữ liệu và gộp các yêu cầu đồng bộ.
 export function pollingDelay(connected: boolean, channel: 'chat' | 'deals' | 'summary') {
   if (connected) return 30_000;
   return channel === 'chat' ? 3000 : channel === 'deals' ? 4000 : 5000;

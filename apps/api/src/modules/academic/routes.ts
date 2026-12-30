@@ -1,3 +1,4 @@
+// Cung cấp API lấy khu vực, trường và ngành học theo trường.
 import { Router } from 'express';
 import { academicRegions } from '../../../../../packages/contracts/index.js';
 import { fail } from '../../middlewares/errors.js';

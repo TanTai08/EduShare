@@ -1,3 +1,4 @@
+// Gửi yêu cầu HTTP đến API và xử lý phản hồi, lỗi kết nối.
 import Constants from 'expo-constants';
 import { NativeModules, Platform } from 'react-native';
 import { resolveApiEndpoint } from './apiEndpoint';

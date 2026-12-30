@@ -1,3 +1,4 @@
+# Chạy toàn bộ thí nghiệm gợi ý ngoại tuyến trên dữ liệu mô phỏng.
 """Run the complete offline simulation without accessing app data."""
 import json
 import subprocess

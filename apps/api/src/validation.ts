@@ -1,3 +1,4 @@
+// Định nghĩa quy tắc kiểm tra mã định danh, văn bản và ảnh dùng chung.
 import { Types } from 'mongoose';
 import { z } from 'zod';
 

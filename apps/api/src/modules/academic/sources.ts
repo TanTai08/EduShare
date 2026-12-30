@@ -1,3 +1,4 @@
+// Đọc thông tin tuyển sinh từ các website trường tại Đà Nẵng bằng Cheerio.
 import { load, type CheerioAPI } from 'cheerio';
 import type { AcademicMajor, AcademicRegion, AcademicSchool } from '../../../../../packages/contracts/index.js';
 

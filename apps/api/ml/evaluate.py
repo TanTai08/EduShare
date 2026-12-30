@@ -1,3 +1,4 @@
+# So sánh bốn cách xếp hạng gợi ý trên cùng tập ứng viên theo thời gian.
 """Four-way temporal comparison on the same candidate sets."""
 import csv
 import json

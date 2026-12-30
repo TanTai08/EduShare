@@ -1,3 +1,4 @@
+// Hiển thị các chỉ số tổng quan của hệ thống EduShare.
 import type { ReactNode } from 'react';
 import { PostRow } from './PostRow';
 import { Pressable,View } from 'react-native';

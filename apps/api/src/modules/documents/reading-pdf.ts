@@ -1,3 +1,4 @@
+// Chuẩn bị bản PDF để đọc tài liệu trực tuyến.
 import mongoose from 'mongoose';
 import { hasPdfHeader, type DocumentFileFormat } from '../../../../../packages/contracts/index.js';
 import { fail } from '../../middlewares/errors.js';

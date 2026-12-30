@@ -1,3 +1,4 @@
+// Tạo mã định danh, dữ liệu cộng đồng và tệp PDF phục vụ kiểm thử.
 import { createHash } from 'node:crypto';
 import { Types } from 'mongoose';
 

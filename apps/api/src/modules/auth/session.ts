@@ -1,3 +1,4 @@
+// Quản lý phiên đăng nhập và mã xác thực của người dùng.
 import { createHash, randomBytes } from 'node:crypto';
 import { models } from '../../models.js';
 import { privateUser, type User } from '../users/profile.js';

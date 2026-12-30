@@ -1,3 +1,4 @@
+// Xuất dữ liệu báo cáo quản trị thành tệp CSV.
 import { Platform, Share } from 'react-native';
 import type { Api, Page } from './models';
 

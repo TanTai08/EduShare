@@ -1,3 +1,4 @@
+// Cung cấp API đăng, sửa, xem, lưu và tra cứu tài liệu.
 import { enqueue } from '../moderation/queue.js';
 import { coverFingerprint, ensureAvailable } from '../moderation/physical.js';
 import { Router } from 'express';

@@ -1,3 +1,4 @@
+// Hiển thị hội thoại với trợ lý AI và các tài liệu được gợi ý.
 import { palette } from '../../palette';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';

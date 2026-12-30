@@ -1,3 +1,4 @@
+// Chuẩn bị thông tin hồ sơ công khai và riêng tư của người dùng.
 import { models } from '../../models.js';
 import { findSchool, listMajors } from '../academic/catalog.js';
 

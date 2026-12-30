@@ -1,3 +1,4 @@
+// Khai báo kiểu dữ liệu và hằng số dùng chung giữa Frontend và Backend.
 export const pdfUploadMaxMb = 10;
 export const pdfUploadMaxBytes = pdfUploadMaxMb * 1_000_000;
 export const pdfUploadMaxBase64 = Math.ceil(pdfUploadMaxBytes / 3) * 4;

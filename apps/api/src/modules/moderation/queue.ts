@@ -1,3 +1,4 @@
+// Quản lý hàng đợi kiểm duyệt và phiên bản bài cần phân tích.
 import type { ClientSession } from 'mongoose';
 import { z } from 'zod';
 import { models } from '../../models.js';

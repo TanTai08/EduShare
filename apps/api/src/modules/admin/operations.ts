@@ -1,3 +1,4 @@
+// Tra cứu giao dịch, xử lý tranh chấp và đối soát sổ EduPoints.
 import { dateWindow } from './dateWindow.js';
 import { Router } from 'express';
 import mongoose from 'mongoose';

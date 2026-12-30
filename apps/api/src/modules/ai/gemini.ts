@@ -1,3 +1,4 @@
+// Gửi văn bản hoặc hình ảnh đến Gemini và xử lý phản hồi của mô hình.
 import { fail } from '../../middlewares/errors.js';
 
 const defaultModel = 'gemini-3.5-flash-lite';

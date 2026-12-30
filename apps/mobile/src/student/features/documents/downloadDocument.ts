@@ -1,3 +1,4 @@
+// Tải và lưu tài liệu trên thiết bị của sinh viên.
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';

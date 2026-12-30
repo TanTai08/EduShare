@@ -1,3 +1,4 @@
+// Kiểm thử xếp hạng và lọc tài liệu gợi ý.
 import { addDemoReviews, cleanDemoComments } from '../src/demo-reviews.js';
 import { communityDemoId } from '../src/demo-fixtures.js';
 import assert from 'node:assert/strict';

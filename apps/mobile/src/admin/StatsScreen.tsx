@@ -1,3 +1,4 @@
+// Trình bày biểu đồ và số liệu thống kê theo thời gian.
 import {PeriodSelect} from './PeriodSelect';
 import type {Period} from './dateSelection';
 import { memberChart } from './memberChart';

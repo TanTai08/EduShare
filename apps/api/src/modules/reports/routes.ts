@@ -1,3 +1,4 @@
+// Tiếp nhận báo cáo vi phạm và thông tin minh chứng.
 import { Router } from 'express';
 import { z } from 'zod';
 import { models } from '../../models.js';

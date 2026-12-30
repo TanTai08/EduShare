@@ -1,3 +1,4 @@
+// Kiểm thử cách xác định địa chỉ API trên thiết bị.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveApiEndpoint } from '../src/services/apiEndpoint.ts';

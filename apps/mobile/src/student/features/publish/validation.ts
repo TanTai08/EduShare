@@ -1,3 +1,4 @@
+// Kiểm tra thông tin trên biểu mẫu trước khi gửi tài liệu.
 import {
   isListingPdfUrl, listingPriceError, listingTextError, listingTextKeys, type ListingTextField, type ListingType,
 } from '../../../../../../packages/contracts';

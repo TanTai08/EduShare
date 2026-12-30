@@ -1,3 +1,4 @@
+// Kiểm thử các API của ứng dụng Express.
 import { gemini } from '../src/modules/ai/gemini.js';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';

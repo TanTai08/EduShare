@@ -1,3 +1,4 @@
+// Xử lý yêu cầu khôi phục mật khẩu và xác minh mã OTP.
 import { Router } from 'express';
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import mongoose from 'mongoose';

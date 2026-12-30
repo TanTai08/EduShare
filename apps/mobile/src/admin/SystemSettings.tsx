@@ -1,3 +1,4 @@
+// Hiển thị các tùy chọn cài đặt hệ thống cho quản trị viên.
 import { View } from 'react-native';
 import { Text } from '../components/Typography';
 import { type Api } from './models';

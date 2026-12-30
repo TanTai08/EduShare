@@ -1,3 +1,4 @@
+// Quản lý bài đăng cộng đồng, bình luận, cảm xúc và câu trả lời hay nhất.
 import { publishedListingTypes } from '../../../../../packages/contracts/index.js';
 import { Router } from 'express';
 import mongoose from 'mongoose';

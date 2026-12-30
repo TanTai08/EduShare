@@ -1,3 +1,4 @@
+// Quản lý EduPoints, cập nhật số dư và ghi sổ biến động điểm.
 import type mongoose from 'mongoose';
 import { models } from '../../models.js';
 import { fail } from '../../middlewares/errors.js';

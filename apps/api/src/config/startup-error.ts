@@ -1,3 +1,4 @@
+// Diễn giải lỗi kết nối và khởi tạo cơ sở dữ liệu.
 type Stage = 'connection' | 'indexes' | 'catalog-seed' | 'catalog-read';
 
 const stageLabels: Record<Stage, string> = {

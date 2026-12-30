@@ -1,3 +1,4 @@
+// Quản lý dữ liệu và thao tác trên biểu mẫu xác thực.
 import { useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { emptyEducation, type EducationDraft } from '../academic/EducationFields';

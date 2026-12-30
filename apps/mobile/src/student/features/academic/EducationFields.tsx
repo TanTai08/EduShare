@@ -1,3 +1,4 @@
+// Chọn khu vực, trường và ngành học trên biểu mẫu sinh viên.
 import { palette } from '../../palette';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';

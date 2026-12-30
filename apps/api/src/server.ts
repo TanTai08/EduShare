@@ -1,3 +1,4 @@
+// Khởi động API, kết nối MongoDB, bật Socket.IO và xử lý tác vụ nền.
 import { startWorker } from './modules/moderation/worker.js';
 import { expireRequests, reconcileRemovedDeals } from './modules/deals/service.js';
 import { createServer } from 'node:http';

@@ -1,3 +1,4 @@
+// Tập hợp các thành phần bố cục dùng chung giữa các màn hình quản trị.
 import { PanelGradient } from '../student/ui';
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, ActivityIndicator, Pressable, View } from 'react-native';

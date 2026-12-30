@@ -1,3 +1,4 @@
+// Kiểm tra luồng kiểm duyệt với dịch vụ AI thực tế.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';

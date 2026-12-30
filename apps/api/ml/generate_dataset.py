@@ -1,3 +1,4 @@
+# Tạo dữ liệu mô phỏng sinh viên, tài liệu và lịch sử tương tác.
 """Reproducible fictional students and choices. No access to MongoDB or the ranker."""
 import csv
 import json

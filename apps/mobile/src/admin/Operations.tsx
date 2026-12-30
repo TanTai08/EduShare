@@ -1,3 +1,4 @@
+// Tra cứu giao dịch, tranh chấp và sổ EduPoints trên trang quản trị.
 import { ListEnd, useFeed } from './InfiniteList';
 import {PeriodSelect} from './PeriodSelect';
 import {type Period,periodQuery} from './dateSelection';

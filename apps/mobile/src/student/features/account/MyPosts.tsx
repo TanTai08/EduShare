@@ -1,3 +1,4 @@
+// Theo dõi trạng thái và thao tác với tài liệu đã đăng.
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';

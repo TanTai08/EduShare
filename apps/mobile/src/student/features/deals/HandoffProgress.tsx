@@ -1,3 +1,4 @@
+// Hiển thị tiến độ giao nhận tài liệu theo trạng thái giao dịch.
 import { palette } from '../../palette';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Typography';

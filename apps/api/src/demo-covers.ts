@@ -1,3 +1,4 @@
+// Chọn và cập nhật ảnh bìa cho các bài đăng thử nghiệm.
 import { readFileSync } from 'node:fs';
 import { photocopyCategories, pointsCoverKind, textbookCategory } from '../../../packages/contracts/points-cover.js';
 import { demoId, communityDemoId, communityDemoRegions } from './demo-fixtures.js';

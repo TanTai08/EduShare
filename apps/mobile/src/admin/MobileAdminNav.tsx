@@ -1,3 +1,4 @@
+// Hiển thị thanh điều hướng quản trị trên màn hình điện thoại.
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Typography';

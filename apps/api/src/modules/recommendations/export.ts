@@ -1,3 +1,4 @@
+// Xuất dữ liệu gợi ý và tương tác để đánh giá thuật toán xếp hạng.
 import { writeFile } from 'node:fs/promises';
 import mongoose from 'mongoose';
 import { models } from '../../models.js';

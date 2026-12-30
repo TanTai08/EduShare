@@ -1,3 +1,4 @@
+// Hiển thị kệ tài liệu trên màn hình điện thoại.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { viewedIds } from './viewHistory';
 import { Feather, Ionicons } from '@expo/vector-icons';

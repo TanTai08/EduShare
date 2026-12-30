@@ -1,3 +1,4 @@
+// Kiểm thử thao tác với tài liệu và tệp đính kèm.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';

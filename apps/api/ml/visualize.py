@@ -1,3 +1,4 @@
+# Vẽ biểu đồ so sánh kết quả thực nghiệm gợi ý tài liệu.
 """Generate slide-ready figures and a three-page report for the synthetic experiment."""
 import json
 import os

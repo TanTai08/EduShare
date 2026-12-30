@@ -1,3 +1,4 @@
+// Mở trình đọc tài liệu trên trình duyệt web.
 import { palette } from '../../palette';
 import { useEffect, useRef } from 'react';
 

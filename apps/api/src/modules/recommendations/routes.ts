@@ -1,3 +1,4 @@
+// Trả danh sách tài liệu gợi ý và ghi nhận tương tác của sinh viên.
 import { readFileSync } from 'node:fs';
 import { Router } from 'express';
 import { Types } from 'mongoose';

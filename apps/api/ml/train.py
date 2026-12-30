@@ -1,3 +1,4 @@
+# Huấn luyện hồi quy logistic và so sánh với cách xếp hạng mặc định.
 """Compare logistic regression with the fixed ranking on later recommendation lists."""
 import json
 import math

@@ -1,3 +1,4 @@
+// Lắng nghe sự kiện Socket.IO để cập nhật dữ liệu theo thời gian thực.
 import { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { endpoint } from '../../../services/api';

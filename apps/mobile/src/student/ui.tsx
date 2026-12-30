@@ -1,3 +1,4 @@
+// Cung cấp các thành phần giao diện dùng chung cho sinh viên.
 import { palette } from './palette';
 import { useId } from 'react';
 import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';

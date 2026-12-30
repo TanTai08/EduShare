@@ -1,3 +1,4 @@
+// Lọc gợi ý theo ngành học, chủ đề và giới hạn tài liệu trùng trên trang chủ.
 import { normalize, type Item, type Signal, rank } from './rank.js';
 
 // Classify the material itself. A seller's degree is not a subject label.

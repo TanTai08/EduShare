@@ -1,3 +1,4 @@
+// Kết nối MongoDB và nạp danh mục trường, ngành khi khởi động.
 import mongoose from 'mongoose';
 import { models } from '../models.js';
 import { bundledCatalog, loadStoredCatalog, useBundledCatalog, writeCatalog } from '../modules/academic/catalog.js';

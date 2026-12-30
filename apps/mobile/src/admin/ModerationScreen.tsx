@@ -1,3 +1,4 @@
+// Xem chi tiết bài đăng để duyệt, từ chối hoặc yêu cầu chỉnh sửa.
 import { ListEnd, type Feed } from './InfiniteList';
 import { Evidence } from './Screening';
 import { createElement, useState, type ReactNode } from 'react';

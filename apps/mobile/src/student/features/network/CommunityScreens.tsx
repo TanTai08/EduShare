@@ -1,3 +1,4 @@
+// Hiển thị bài viết cộng đồng, bình luận và các nút thả cảm xúc.
 import { palette } from '../../palette';
 import { HandoffQr } from './DealQr';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';

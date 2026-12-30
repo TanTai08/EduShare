@@ -1,3 +1,4 @@
+// Tạo các ô nhập và nút điều khiển dùng chung cho biểu mẫu.
 import type { ReactNode } from 'react';
 import { Pressable, View, type PressableProps, type StyleProp,
   type TextInputProps, type TextStyle, type ViewStyle, } from 'react-native';

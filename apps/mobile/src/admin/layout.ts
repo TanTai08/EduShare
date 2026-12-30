@@ -1,3 +1,4 @@
+// Tính bố cục trang quản trị theo kích thước màn hình.
 import { StyleSheet } from 'react-native';
 import { colors } from './ui';
 

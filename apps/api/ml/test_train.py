@@ -1,3 +1,4 @@
+# Kiểm thử việc huấn luyện mô hình xếp hạng tài liệu.
 import unittest
 from train import train, evaluate
 

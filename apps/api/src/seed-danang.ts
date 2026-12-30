@@ -1,3 +1,4 @@
+// Thêm sách theo ngành và dữ liệu quản trị thử nghiệm tại Đà Nẵng.
 import { seedDanangAdmin } from './danang-admin.js';
 import { accounts } from './demo-accounts.js';
 import { demoId } from './demo-fixtures.js';

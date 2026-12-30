@@ -1,3 +1,4 @@
+// Cung cấp API duyệt bài, quản lý tài khoản, xử lý báo cáo và thống kê.
 import { visibleFeedback } from '../moderation/feedback.js';
 import { dateWindow } from './dateWindow.js';
 import { adminScope, filterOptions, activity } from './scope.js';

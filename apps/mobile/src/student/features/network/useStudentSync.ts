@@ -1,3 +1,4 @@
+// Đồng bộ dữ liệu giữa các màn hình sinh viên và máy chủ.
 import { useEffect, useRef } from 'react';
 import type { Api } from '../../../services/api';
 import type { Conversation, Deal, Message, Page } from '../../models';

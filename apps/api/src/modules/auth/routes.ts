@@ -1,3 +1,4 @@
+// Cung cấp API đăng ký, đăng nhập và đăng xuất tài khoản.
 import { Router } from 'express';
 import { models } from '../../models.js';
 import { auth } from '../../middlewares/auth.js';

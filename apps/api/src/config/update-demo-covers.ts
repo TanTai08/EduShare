@@ -1,3 +1,4 @@
+// Cập nhật ảnh bìa cho các tài liệu dùng khi trình diễn.
 import mongoose from 'mongoose';
 import { updateDemoCovers } from '../demo-covers.js';
 

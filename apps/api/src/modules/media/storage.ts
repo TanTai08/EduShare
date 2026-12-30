@@ -1,3 +1,4 @@
+// Lưu, đọc và xóa ảnh hoặc tệp tài liệu trên hệ thống lưu trữ và Cloudinary.
 import { imageSize } from 'image-size';
 import { loadImage } from '@napi-rs/canvas';
 import { createHash, randomUUID } from 'node:crypto';

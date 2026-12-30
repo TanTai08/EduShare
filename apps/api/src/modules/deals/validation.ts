@@ -1,3 +1,4 @@
+// Kiểm tra thông tin đặt lịch và thao tác giao dịch.
 import { z } from 'zod';
 import { appointmentTimestamp, parseAppointment, pastAppointmentMessage } from '../../../../../packages/contracts/appointment.js';
 import { objectId, text } from '../../validation.js';

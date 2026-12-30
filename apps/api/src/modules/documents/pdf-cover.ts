@@ -1,3 +1,4 @@
+// Tạo ảnh bìa từ trang đầu tài liệu PDF.
 import { PDFParse } from 'pdf-parse';
 import { models } from '../../models.js';
 import { pdfBytes } from '../media/storage.js';

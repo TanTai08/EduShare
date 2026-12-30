@@ -1,3 +1,4 @@
+// Khởi tạo dữ liệu bài viết, bình luận và cảm xúc cho cộng đồng.
 import { cleanDemoComments } from './demo-reviews.js';
 import { randomBytes, scryptSync } from 'node:crypto';
 import mongoose, { type Types } from 'mongoose';

@@ -1,3 +1,4 @@
+// Đồng bộ ngành học từ nguồn tuyển sinh hoặc nhập danh mục trường đi kèm.
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import mongoose from 'mongoose';

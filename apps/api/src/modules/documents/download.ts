@@ -1,3 +1,4 @@
+// Xử lý yêu cầu tải tệp tài liệu về thiết bị.
 import type { Response } from 'express';
 import type { models } from '../../models.js';
 import { readingFileName, readingPdfBytes } from './reading-pdf.js';

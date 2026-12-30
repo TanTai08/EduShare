@@ -1,3 +1,4 @@
+// So sánh ảnh bìa bằng lưới 24 × 24 để nhận biết ảnh gần giống.
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { imageSize } from 'image-size';
 
